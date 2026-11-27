@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-07",
+  "updatedAt": "2026-11-28",
   "uploads": [
     {
       "id": "2010-03-28-2eb885",
@@ -3140,6 +3140,20 @@
         {
           "platform": "bilibili",
           "id": "BV1St4h6BEJH"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-22-70107a",
+      "date": "2026-11-22",
+      "videos": [
+        {
+          "platform": "youtube",
+          "id": "3ZWeKCqRahM"
+        },
+        {
+          "platform": "bilibili",
+          "id": "BV1CkyYzZE5A"
         }
       ]
     }

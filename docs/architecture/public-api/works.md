@@ -71,12 +71,16 @@ collector's copy of the release's artwork rather than the publisher's file
 `GET /api/works/upload-list` returns `updatedAt` and `uploads`, the
 collection's uploads oldest first, each `{id, date, song, originalArtist,
 kind, with, niconico, youtube, youtubeMembers, bilibili, bilibiliTitle,
-albums, tracks, cover, gone, archives}`. `cover` is a Works image the collection packaged
-for the upload (an official large image of one of its videos), or `null`.
-`gone` lists the platforms (`niconico`, `youtube`, `bilibili`) whose video
-the collection found deleted, empty when none, and `archives` is
-`{niconico}`, the Wayback copy of a deleted niconico video's watch page on
-`web.archive.org`, or `null`
+tmbox, albums, tracks, cover, gone, archives}`. `cover` is a Works image the collection packaged
+for the upload (an official large image of one of its videos, or a deleted
+video's archived thumbnail, re-upload image or illustration, the last two
+with `thirdParty` true), or `null`.
+`tmbox` is the upload's track number on TmBox, a closed audio-sharing site,
+or `null`. `gone` lists the platforms (`niconico`, `tmbox`, `youtube`,
+`bilibili`) whose video the collection found deleted, empty when none, and
+`archives` is `{niconico, tmbox}`, each the Wayback copy of a deleted
+niconico video's watch page or TmBox track's page on `web.archive.org`, or
+`null`
 ([Deleted uploads](../../development/works-archive.md#deleted-uploads)). `kind` is `cover`, `original`, `mv`, `project`,
 `compilation`, `game` or `composition`. Videos are platform IDs, never URLs:
 `niconico` and `bilibili` are an ID or `null`, `youtube` and

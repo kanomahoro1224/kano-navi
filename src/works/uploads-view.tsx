@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react"
 import { useMemo, useState } from "react"
-import { Disc3, ListMusic, Tv, type LucideIcon } from "lucide-react"
+import { AudioLines, Disc3, ListMusic, Tv, type LucideIcon } from "lucide-react"
 
 import { useAppSettings } from "@/app-settings"
 import {
@@ -53,6 +53,7 @@ const FILTERS: KindFilter[] = ["all", "cover", "original", "mv", "other"]
 
 const platformMarks = {
   niconico: Tv,
+  tmbox: AudioLines,
   youtube: YouTubeLogo,
   bilibili: BilibiliLogo,
 }
@@ -80,8 +81,9 @@ function watchLabel(
 /**
  * The upload's packaged cover, else the thumbnail this server cached for one
  * of its videos; otherwise a printed sleeve with the song's title, in one of
- * the page's tones. Without a packaged cover, nothing shows while the
- * server's answer is on its way.
+ * the page's tones. An upload only on TmBox, which showed each track as a
+ * jewel case with its disc sliding out, gets that case instead. Without a
+ * packaged cover, nothing shows while the server's answer is on its way.
  */
 function UploadArt({
   upload,
@@ -119,6 +121,7 @@ function UploadArt({
       />
     )
   if (loading) return <span className="upload-wait" aria-hidden="true" />
+  if (tmboxOnly(upload)) return <UploadCase upload={upload} />
   return (
     <span
       className={`upload-print is-tone-${uploadTone(upload.id)}`}
@@ -132,6 +135,31 @@ function UploadArt({
         <span className="upload-print-artist">{upload.originalArtist}</span>
       ) : null}
       <span className="upload-print-year">{upload.date.slice(0, 4)}</span>
+    </span>
+  )
+}
+
+/** Whether TmBox is the only site the upload is on. */
+const tmboxOnly = (upload: Upload) =>
+  Boolean(upload.tmbox) &&
+  uploadLinks(upload).every((link) => link.platform === "tmbox")
+
+/** A TmBox track as a jewel case, its sleeve printed with the title. */
+function UploadCase({ upload }: { upload: Upload }) {
+  const { t } = useAppSettings()
+  return (
+    <span
+      className={`upload-case is-tone-${uploadTone(upload.id)}`}
+      aria-hidden="true"
+    >
+      <span className="upload-case-disc" />
+      <span className="upload-case-box">
+        <span className="upload-case-kind">
+          {t(`works.kind.${upload.kind}`)}
+        </span>
+        <span className="upload-case-title">{upload.song}</span>
+        <span className="upload-case-year">{upload.date.slice(0, 4)}</span>
+      </span>
     </span>
   )
 }

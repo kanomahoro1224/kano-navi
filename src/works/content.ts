@@ -2,7 +2,12 @@ import { cdnUrl } from "../lib/cdn.ts"
 import type { Locale } from "../types.ts"
 import personal from "./personal.json" with { type: "json" }
 import summary from "./summary.json" with { type: "json" }
-import type { PersonalRelease, UploadVideos, WorksCover } from "./types.ts"
+import type {
+  PersonalRelease,
+  UploadPlatform,
+  UploadVideos,
+  WorksCover,
+} from "./types.ts"
 
 /** Kano's own releases, oldest first as the collection lists them. */
 export const personalReleases = personal as PersonalRelease[]
@@ -112,9 +117,9 @@ export function discsOf<T extends { disc: number; no: number }>(tracks: T[]) {
     }))
 }
 
-export function uploadLinks(upload: UploadVideos) {
+export function uploadLinks(upload: UploadVideos & { tmbox?: string | null }) {
   const links: {
-    platform: "niconico" | "youtube" | "bilibili"
+    platform: UploadPlatform
     /** The platform's video ID. */
     id: string
     href: string
@@ -126,6 +131,13 @@ export function uploadLinks(upload: UploadVideos) {
       platform: "niconico",
       id: upload.niconico,
       href: `https://www.nicovideo.jp/watch/${upload.niconico}`,
+    })
+  // TmBox has closed, so its track links to the web archive's copy.
+  if (upload.tmbox)
+    links.push({
+      platform: "tmbox",
+      id: upload.tmbox,
+      href: `https://web.archive.org/web/2013/http://tmbox.net/pl/${upload.tmbox}`,
     })
   for (const id of upload.youtube)
     links.push({

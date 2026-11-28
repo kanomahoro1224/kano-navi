@@ -254,6 +254,8 @@ export type Upload = {
   bilibili: string | null
   /** The bilibili title when it differs from the song. */
   bilibiliTitle: string
+  /** The track number on TmBox, a closed audio-sharing site. */
+  tmbox: string | null
   /** The albums that include this recording, as the collection names them. */
   albums: string[]
   /** The songs a compilation holds. */
@@ -265,12 +267,16 @@ export type Upload = {
    */
   cover?: WorksCover
   /** The platforms whose video of this upload is deleted. */
-  gone?: WorksPlatform[]
+  gone?: UploadPlatform[]
   /** The Wayback copy of a deleted video's page. */
-  archives?: { niconico?: string }
+  archives?: { niconico?: string; tmbox?: string }
 }
 
+/** The video platforms the server joins with stored videos. */
 export type WorksPlatform = "youtube" | "niconico" | "bilibili"
+
+/** Every site an upload can be on: the video platforms and TmBox. */
+export type UploadPlatform = WorksPlatform | "tmbox"
 
 /** One video of an upload, in the order covers are tried. */
 export type WorksVideoRef = {

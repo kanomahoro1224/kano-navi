@@ -41,11 +41,12 @@ packaged, and how an instance gets its covers.
   kind code (`cover`, `original`, `mv`, `project`, `compilation`, `game`,
   `composition`), collaborators, the niconico, YouTube, YouTube
   members-only and bilibili video
-  IDs, the bilibili title, the albums that include the recording, for a
+  IDs, the bilibili title, the track number on TmBox (a closed
+  audio-sharing site Kano posted to in 2012 and 2013), the albums that include the recording, for a
   compilation its songs, a packaged cover when the collection has one
   (see [Upload Covers](#upload-covers)), and the platforms whose video is
-  deleted with the Wayback copy of a deleted niconico video's page (see
-  [Deleted Uploads](#deleted-uploads)). One recording posted to several
+  deleted with the Wayback copy of a deleted niconico video's or TmBox
+  track's page (see [Deleted Uploads](#deleted-uploads)). One recording posted to several
   sites is one record.
 - `src/works/summary.json` holds the counts and the first and last years the
   page header shows before the longer sections load, and `updatedAt`, the
@@ -56,8 +57,10 @@ packaged, and how an instance gets its covers.
   `youtube`, `niconico` or `bilibili`, `id`, `members` for a
   members-only YouTube video, and `cover` for a deleted niconico video whose
   own thumbnail the collection found larger) in cover order: YouTube,
-  YouTube members-only, niconico, then bilibili. The server embeds it to
-  join the list with stored videos (see [Upload Covers](#upload-covers)).
+  YouTube members-only, niconico, then bilibili. TmBox tracks are not
+  videos and stay out, so a TmBox-only upload lists none. The server embeds
+  it to join the list with stored videos (see
+  [Upload Covers](#upload-covers)).
 - `backend/internal/works/catalog.json` and `upload-list.json` are the
   bodies of `GET /api/works` and `GET /api/works/upload-list`
   ([Public API](../architecture/public-api/journey.md)).
@@ -120,15 +123,22 @@ Market date.
 An upload can carry a packaged cover: an image of one of its own videos,
 found and checked by the collection. It is an official large image where the
 platform keeps only a small thumbnail, or, for a deleted video, its own
-thumbnail as a web archive kept it. The optional `投稿作品/upload_covers.csv` (`video`, `file`,
+thumbnail as a web archive kept it. A deleted niconico video that no web
+archive kept a thumbnail of may instead take the image of a re-upload of it
+on Youku or Bilibili, or, for a video of a single illustration, that
+illustration from an image board; that cover is marked as a third-party
+file. The optional `投稿作品/upload_covers.csv` (`video`, `file`,
 `source_page`; the collection also keeps the image's `image_url` and a
 `note`, which are not published) names the video, the file in
 `投稿作品/covers/` and the video's page. Packaging adds the file to the
 covers in `data/works/` and gives the upload a `cover` (a Works image whose
 source is that page). A row whose video is no upload's, whose file lies
-elsewhere or is not a JPEG or PNG, whose page is not that video's own on
-YouTube, niconico or Bilibili, or a second cover for one upload stops
-packaging. The page shows a packaged cover before anything the server
+elsewhere or is not a JPEG or PNG, whose page is neither that video's own on
+YouTube, niconico or Bilibili nor, for a deleted niconico video, a re-upload's
+page (`https://v.youku.com/v_show/id_<id>.html` or
+`https://www.bilibili.com/video/<BV id>`) or illustration's page
+(`https://e-shuushuu.net/image/<number>/`), or a second cover for one upload
+stops packaging. The page shows a packaged cover before anything the server
 caches.
 
 Packaging publishes no other video thumbnails; each instance caches them. The
@@ -143,7 +153,8 @@ A YouTube cover is the largest size YouTube has, up to 1280×720; a niconico
 one is the `.L` size (360×270), or the plain 130×100 that older videos
 have, and a larger niconico image comes only as a packaged cover.
 Until one is ready, and for an upload whose every video is gone, the page
-prints a sleeve with its title.
+prints a sleeve with its title; an upload only on TmBox, which has no video,
+shows as a jewel case with its title instead.
 
 A deleted niconico video's thumbnail can live on as the cover of a
 re-upload on Bilibili, at a larger size. The optional
@@ -162,20 +173,24 @@ pairing is listed for the operator
 
 ## Deleted Uploads
 
-The optional `gone` column of `投稿作品/works.csv` lists, separated by
-semicolons, the platforms (`niconico`, `youtube`, `bilibili`) whose video of
-the upload is deleted; `youtube` covers its members-only videos too. The
-optional `archive` column is the Wayback copy of a deleted niconico video's
-watch page, `https://web.archive.org/web/<14-digit timestamp>/` followed by
-that video's own `nicovideo.jp/watch/<id>` page. Packaging writes them as
-the upload's `gone` and `archives.niconico`. An unknown platform, one named
-twice or one the upload has no video on, an archive of another page or
-without `niconico` in `gone`, stops packaging.
+The optional `tmbox` column of `投稿作品/works.csv` is the upload's track
+number on TmBox. The optional `gone` column lists, separated by
+semicolons, the platforms (`niconico`, `tmbox`, `youtube`, `bilibili`) whose
+video of the upload is deleted; `youtube` covers its members-only videos
+too. The optional `archive` column is the Wayback copy of a deleted
+niconico video's or TmBox track's page,
+`https://web.archive.org/web/<14-digit timestamp>/` followed by that video's
+own `nicovideo.jp/watch/<id>` or `tmbox.net/pl/<number>` page. Packaging
+writes them as the upload's `tmbox`, `gone` and `archives.niconico` or
+`archives.tmbox`. A track number that is not a number, an unknown platform,
+one named twice or one the upload has no video on, an archive of another
+page or without its platform in `gone`, stops packaging.
 
 The page counts a video as deleted when the collection lists its platform in
 `gone` or the server stored it as `removed`. A deleted video's site mark is
-dimmed, and a deleted niconico video with an archive links to its Wayback
-copy instead of niconico. An upload whose every video is deleted is marked
+dimmed, and a deleted niconico video or TmBox track with an archive links to
+its Wayback copy instead of its site. TmBox has closed, so a TmBox track
+without an archive links to the web archive's 2013 copy of its page. An upload whose every video is deleted is marked
 deleted and kept by the deleted filter; otherwise an upload whose stored
 YouTube videos are all private or removed is marked as no longer watchable.
 

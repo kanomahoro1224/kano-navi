@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react"
 import type { Locale, Translator } from "@/types"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ArrowUpRight, Disc3, Tv } from "lucide-react"
+import { ArrowUpRight, AudioLines, Disc3, Tv } from "lucide-react"
 
 import {
   BilibiliLogo,
@@ -201,6 +201,7 @@ function ReleaseCard({
 
 const listenMarks = {
   niconico: Tv,
+  tmbox: AudioLines,
   youtube: YouTubeLogo,
   bilibili: BilibiliLogo,
 }

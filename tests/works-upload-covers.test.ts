@@ -80,3 +80,48 @@ test("an upload cover must name its upload, its folder and its video's page", as
     /two covers: sm9/u,
   )
 })
+
+test("a deleted niconico video may take a re-upload's image or its illustration as a third-party cover", async () => {
+  const row = (source_page: string) => ({
+    video: "sm9",
+    file: "covers/a.jpg",
+    source_page,
+  })
+  const youku = "https://v.youku.com/v_show/id_XMTAbCdEf12.html"
+  const reupload = "https://www.bilibili.com/video/BV1yy411c7mD"
+  const illustration = "https://e-shuushuu.net/image/315389/"
+  for (const page of [youku, reupload, illustration]) {
+    const [upload] = uploads()
+    upload.gone = ["niconico"]
+    await attachUploadCovers([row(page)], [upload], async () => media)
+    assert.equal(upload.cover?.source, page)
+    assert.equal(upload.cover?.thirdParty, true)
+  }
+
+  // A live niconico video, another platform's ID or another site is refused.
+  await assert.rejects(
+    attachUploadCovers([row(youku)], uploads(), async () => media),
+  )
+  const [other] = uploads()
+  other.gone = ["niconico", "bilibili"]
+  await assert.rejects(
+    attachUploadCovers(
+      [{ ...row(youku), video: "BV1xx411c7mD" }],
+      [other],
+      async () => media,
+    ),
+  )
+  for (const page of [
+    "https://v.youku.com/v_show/id_XMTAbCdEf12.html?spm=1",
+    "https://example.com/v_show/id_XMTAbCdEf12.html",
+    "https://example.invalid/video/sm9",
+    "https://e-shuushuu.net/images?id=315389",
+  ]) {
+    const [upload] = uploads()
+    upload.gone = ["niconico"]
+    await assert.rejects(
+      attachUploadCovers([row(page)], [upload], async () => media),
+      page,
+    )
+  }
+})

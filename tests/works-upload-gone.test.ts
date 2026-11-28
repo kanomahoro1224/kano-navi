@@ -115,3 +115,45 @@ test("an upload is deleted when every video is gone in the collection or removed
     false,
   )
 })
+
+test("a TmBox track is gone with a Wayback copy of its own page, or links to the web archive", () => {
+  const tmboxArchive =
+    "https://web.archive.org/web/20130101000000/http://tmbox.net/pl/42"
+  const item = upload({ niconico: null, youtubeMembers: [], tmbox: "42" })
+  markGone(item, { gone: "tmbox", archive: tmboxArchive })
+  assert.deepEqual(item.gone, ["tmbox"])
+  assert.deepEqual(item.archives, { tmbox: tmboxArchive })
+  const [link] = uploadLinks(item)
+  assert.equal(link.platform, "tmbox")
+  assert.equal(linkHref(item, link), tmboxArchive)
+  assert.equal(uploadDeleted(item, undefined), true)
+
+  // Without an archive the link asks the web archive for the closed page.
+  const bare = upload({ youtubeMembers: [], tmbox: "42" })
+  markGone(bare, { gone: "niconico;tmbox" })
+  assert.deepEqual(bare.gone, ["niconico", "tmbox"])
+  assert.deepEqual(
+    uploadLinks(bare).map((entry) => linkHref(bare, entry)),
+    [
+      "https://www.nicovideo.jp/watch/sm9",
+      "https://web.archive.org/web/2013/http://tmbox.net/pl/42",
+    ],
+  )
+
+  assert.throws(() => markGone(upload(), { gone: "tmbox" }))
+  for (const bad of [
+    "https://web.archive.org/web/20130101000000/http://tmbox.net/pl/43",
+    "https://web.archive.org/web/20130101000000/http://tmbox.net/user/42",
+  ])
+    assert.throws(
+      () => markGone(upload({ tmbox: "42" }), { gone: "tmbox", archive: bad }),
+      bad,
+    )
+  // A TmBox archive needs its track gone.
+  assert.throws(() =>
+    markGone(upload({ tmbox: "42" }), {
+      gone: "niconico",
+      archive: tmboxArchive,
+    }),
+  )
+})

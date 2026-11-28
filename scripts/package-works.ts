@@ -997,6 +997,7 @@ const uploadKinds: Record<string, UploadKind> = {
 const niconicoId = /^(sm|so|nm)\d+$/u
 const youtubeId = /^[\w-]{11}$/u
 const bilibiliId = /^BV[0-9A-Za-z]{10}$/u
+const tmboxId = /^[0-9]+$/u
 
 function checkId(value: string, pattern: RegExp) {
   if (value && !pattern.test(value)) throw new Error(`Not a video id: ${value}`)
@@ -1104,6 +1105,7 @@ async function uploads(root: string) {
       youtubeMembers,
       bilibili: checkId(row.bilibili, bilibiliId) || null,
       bilibiliTitle: row.bilibili_title,
+      tmbox: checkId(row.tmbox ?? "", tmboxId) || null,
       albums: split(row.album, /、/u),
       tracks: split(row.tracks, /；/u),
     }

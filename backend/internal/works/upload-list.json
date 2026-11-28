@@ -13,6 +13,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -28,7 +29,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100803061546/https://www.nicovideo.jp/watch/sm9310687"
+        "niconico": "https://web.archive.org/web/20100803061546/https://www.nicovideo.jp/watch/sm9310687",
+        "tmbox": null
       }
     },
     {
@@ -43,12 +45,24 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
-      "cover": null,
+      "cover": {
+        "url": "/media/works/99a31ba41582.jpg",
+        "width": 1012,
+        "height": 923,
+        "mimeType": "image/jpeg",
+        "caption": null,
+        "sourceUrl": "https://e-shuushuu.net/image/315389/",
+        "sourceLabel": null,
+        "credit": null,
+        "thirdParty": true
+      },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100907021808/https://www.nicovideo.jp/watch/sm9486142"
+        "niconico": "https://web.archive.org/web/20100907021808/https://www.nicovideo.jp/watch/sm9486142",
+        "tmbox": null
       }
     },
     {
@@ -63,6 +77,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -78,7 +93,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100924131032/https://www.nicovideo.jp/watch/sm9813674"
+        "niconico": "https://web.archive.org/web/20100924131032/https://www.nicovideo.jp/watch/sm9813674",
+        "tmbox": null
       }
     },
     {
@@ -93,6 +109,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -108,7 +125,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100731185222/https://www.nicovideo.jp/watch/sm9813915"
+        "niconico": "https://web.archive.org/web/20100731185222/https://www.nicovideo.jp/watch/sm9813915",
+        "tmbox": null
       }
     },
     {
@@ -123,6 +141,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -138,7 +157,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100401155231/https://www.nicovideo.jp/watch/sm10163511"
+        "niconico": "https://web.archive.org/web/20100401155231/https://www.nicovideo.jp/watch/sm10163511",
+        "tmbox": null
       }
     },
     {
@@ -153,11 +173,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2010-04-03-cedf4c",
@@ -171,11 +192,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2010-05-23-ff2ba3",
@@ -189,6 +211,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -204,7 +227,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100908083811/https://www.nicovideo.jp/watch/sm10822034"
+        "niconico": "https://web.archive.org/web/20100908083811/https://www.nicovideo.jp/watch/sm10822034",
+        "tmbox": null
       }
     },
     {
@@ -219,11 +243,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2010-05-27-134462",
@@ -237,12 +262,14 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20210228043523/https://www.nicovideo.jp/watch/sm10862294"
+        "niconico": "https://web.archive.org/web/20210228043523/https://www.nicovideo.jp/watch/sm10862294",
+        "tmbox": null
       }
     },
     {
@@ -257,6 +284,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -272,7 +300,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100601114505/https://www.nicovideo.jp/watch/sm10868381"
+        "niconico": "https://web.archive.org/web/20100601114505/https://www.nicovideo.jp/watch/sm10868381",
+        "tmbox": null
       }
     },
     {
@@ -287,6 +316,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -302,7 +332,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20210228135546/https://www.nicovideo.jp/watch/sm10896946"
+        "niconico": "https://web.archive.org/web/20210228135546/https://www.nicovideo.jp/watch/sm10896946",
+        "tmbox": null
       }
     },
     {
@@ -317,12 +348,14 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100702043015/https://www.nicovideo.jp/watch/sm11186225"
+        "niconico": "https://web.archive.org/web/20100702043015/https://www.nicovideo.jp/watch/sm11186225",
+        "tmbox": null
       }
     },
     {
@@ -337,11 +370,22 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
-      "cover": null,
+      "cover": {
+        "url": "/media/works/730a0f18cc00.jpg",
+        "width": 448,
+        "height": 252,
+        "mimeType": "image/jpeg",
+        "caption": null,
+        "sourceUrl": "https://v.youku.com/v_show/id_XMTk1NzcxMDUy.html",
+        "sourceLabel": null,
+        "credit": null,
+        "thirdParty": true
+      },
       "gone": ["niconico"],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2010-07-03-548db1",
@@ -355,11 +399,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2010-07-23-0c3599",
@@ -373,6 +418,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [
         "ばんび～の（2011）",
         "すきなの。（2012）",
@@ -383,7 +429,7 @@
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2010-07-24-be3766",
@@ -397,11 +443,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2010-07-25-b00e0f",
@@ -415,12 +462,14 @@
       "youtubeMembers": ["FH9wiV3gYNI"],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100729101434/https://www.nicovideo.jp/watch/sm11515804"
+        "niconico": "https://web.archive.org/web/20100729101434/https://www.nicovideo.jp/watch/sm11515804",
+        "tmbox": null
       }
     },
     {
@@ -435,11 +484,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["ばんび～の（2011）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2010-08-08-bab825",
@@ -453,11 +503,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["ハートフルシーケンス（2011）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2010-08-10-7da3e0",
@@ -471,6 +522,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [
         "ばんび～の（2011）",
         "Sevencolors Works 2010-2011 Best（2011）"
@@ -489,7 +541,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100820043145/https://www.nicovideo.jp/watch/sm11695337"
+        "niconico": "https://web.archive.org/web/20100820043145/https://www.nicovideo.jp/watch/sm11695337",
+        "tmbox": null
       }
     },
     {
@@ -504,6 +557,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -519,7 +573,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100912183003/https://www.nicovideo.jp/watch/sm12035486"
+        "niconico": "https://web.archive.org/web/20100912183003/https://www.nicovideo.jp/watch/sm12035486",
+        "tmbox": null
       }
     },
     {
@@ -534,12 +589,14 @@
       "youtubeMembers": ["ssl2SwzZa7g"],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20100923024858/https://www.nicovideo.jp/watch/sm12123072"
+        "niconico": "https://web.archive.org/web/20100923024858/https://www.nicovideo.jp/watch/sm12123072",
+        "tmbox": null
       }
     },
     {
@@ -554,6 +611,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -569,7 +627,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20101003214426/https://www.nicovideo.jp/watch/sm12262325"
+        "niconico": "https://web.archive.org/web/20101003214426/https://www.nicovideo.jp/watch/sm12262325",
+        "tmbox": null
       }
     },
     {
@@ -584,11 +643,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2010-10-12-e46083",
@@ -602,6 +662,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -617,7 +678,40 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20101017032600/https://www.nicovideo.jp/watch/sm12410179"
+        "niconico": "https://web.archive.org/web/20101017032600/https://www.nicovideo.jp/watch/sm12410179",
+        "tmbox": null
+      }
+    },
+    {
+      "id": "2010-10-24-a74464",
+      "date": "2010-10-24",
+      "song": "ネコネコ☆スーパーフィーバーナイト",
+      "originalArtist": "samfree",
+      "kind": "cover",
+      "with": "",
+      "niconico": "sm12529105",
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": null,
+      "albums": [],
+      "tracks": [],
+      "cover": {
+        "url": "/media/works/8da3213c6ee8.jpg",
+        "width": 130,
+        "height": 100,
+        "mimeType": "image/jpeg",
+        "caption": null,
+        "sourceUrl": "https://www.nicovideo.jp/watch/sm12529105",
+        "sourceLabel": null,
+        "credit": null,
+        "thirdParty": false
+      },
+      "gone": ["niconico"],
+      "archives": {
+        "niconico": "https://web.archive.org/web/20101028000218/https://www.nicovideo.jp/watch/sm12529105",
+        "tmbox": null
       }
     },
     {
@@ -632,12 +726,14 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20101030213926/https://www.nicovideo.jp/watch/sm12547989"
+        "niconico": "https://web.archive.org/web/20101030213926/https://www.nicovideo.jp/watch/sm12547989",
+        "tmbox": null
       }
     },
     {
@@ -652,6 +748,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -667,7 +764,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20101213160522/https://www.nicovideo.jp/watch/sm12974785"
+        "niconico": "https://web.archive.org/web/20101213160522/https://www.nicovideo.jp/watch/sm12974785",
+        "tmbox": null
       }
     },
     {
@@ -682,11 +780,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["ばんび～の（2011）", "three（2019）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-01-01-d694ba",
@@ -700,11 +799,31 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["ばんび～の（2011）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
+    },
+    {
+      "id": "2011-01-16-cd0398",
+      "date": "2011-01-16",
+      "song": "Smiling ～Show Time！～",
+      "originalArtist": "",
+      "kind": "cover",
+      "with": "16 人合唱",
+      "niconico": "sm13327906",
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": null,
+      "albums": [],
+      "tracks": [],
+      "cover": null,
+      "gone": [],
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-01-20-8d6684",
@@ -718,6 +837,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -733,7 +853,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20110125202431/https://www.nicovideo.jp/watch/sm13358101"
+        "niconico": "https://web.archive.org/web/20110125202431/https://www.nicovideo.jp/watch/sm13358101",
+        "tmbox": null
       }
     },
     {
@@ -748,12 +869,14 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20110125005217/https://www.nicovideo.jp/watch/sm13390396"
+        "niconico": "https://web.archive.org/web/20110125005217/https://www.nicovideo.jp/watch/sm13390396",
+        "tmbox": null
       }
     },
     {
@@ -768,6 +891,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -783,7 +907,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20110214111559/https://www.nicovideo.jp/watch/sm13538363"
+        "niconico": "https://web.archive.org/web/20110214111559/https://www.nicovideo.jp/watch/sm13538363",
+        "tmbox": null
       }
     },
     {
@@ -798,11 +923,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-03-04-4b7c09",
@@ -816,11 +942,31 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["passion -Dancing battle girls-（2011）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
+    },
+    {
+      "id": "2011-03-08-2b849c",
+      "date": "2011-03-08",
+      "song": "スノートリック",
+      "originalArtist": "すこっぷ",
+      "kind": "cover",
+      "with": "6 人合唱",
+      "niconico": "sm13808108",
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": null,
+      "albums": [],
+      "tracks": [],
+      "cover": null,
+      "gone": [],
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-03-22-e983df",
@@ -834,11 +980,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["メリー（2015）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-04-08-71e07d",
@@ -852,11 +999,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-04-19-fa9e00",
@@ -870,13 +1018,34 @@
       "youtubeMembers": ["Zm4cYn_5Djw"],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20110424133106/https://www.nicovideo.jp/watch/sm14205759"
+        "niconico": "https://web.archive.org/web/20110424133106/https://www.nicovideo.jp/watch/sm14205759",
+        "tmbox": null
       }
+    },
+    {
+      "id": "2011-05-11-ff5a41",
+      "date": "2011-05-11",
+      "song": "メイドの星からS・O・S",
+      "originalArtist": "かたほとりP＆Nimo",
+      "kind": "cover",
+      "with": "9 人合唱",
+      "niconico": "sm14418250",
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": null,
+      "albums": [],
+      "tracks": [],
+      "cover": null,
+      "gone": [],
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-05-28-5ba21b",
@@ -890,11 +1059,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-05-31-d42c92",
@@ -908,12 +1078,14 @@
       "youtubeMembers": ["caA93c0j1L4"],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20110607225303/https://www.nicovideo.jp/watch/sm14612609"
+        "niconico": "https://web.archive.org/web/20110607225303/https://www.nicovideo.jp/watch/sm14612609",
+        "tmbox": null
       }
     },
     {
@@ -928,11 +1100,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-06-25-069e61",
@@ -946,11 +1119,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-06-30-bbf463",
@@ -964,6 +1138,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -979,7 +1154,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20110705001943/https://www.nicovideo.jp/watch/sm14887043"
+        "niconico": "https://web.archive.org/web/20110705001943/https://www.nicovideo.jp/watch/sm14887043",
+        "tmbox": null
       }
     },
     {
@@ -994,11 +1170,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-07-21-c58639",
@@ -1012,11 +1189,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-07-28-57287a",
@@ -1030,11 +1208,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["three（2019）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-08-14-48f321",
@@ -1048,11 +1227,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["Sweet Ices Cream（2011）", "rye（2018）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-08-17-1e6f40",
@@ -1066,11 +1246,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-08-22-d843aa",
@@ -1084,11 +1265,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-09-03-feeffe",
@@ -1102,11 +1284,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-09-07-f6f415",
@@ -1120,6 +1303,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -1135,7 +1319,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20151118062724/https://www.nicovideo.jp/watch/sm15538906"
+        "niconico": "https://web.archive.org/web/20151118062724/https://www.nicovideo.jp/watch/sm15538906",
+        "tmbox": null
       }
     },
     {
@@ -1150,11 +1335,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["Sweet Ices Cream（2011）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-10-13-014b61",
@@ -1168,11 +1354,44 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["Sweet Ices Cream（2011）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
+    },
+    {
+      "id": "2011-11-03-1af802",
+      "date": "2011-11-03",
+      "song": "光の旋律",
+      "originalArtist": "Kalafina",
+      "kind": "cover",
+      "with": "",
+      "niconico": "sm16065104",
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": null,
+      "albums": [],
+      "tracks": [],
+      "cover": {
+        "url": "/media/works/3ad716126a70.jpg",
+        "width": 130,
+        "height": 100,
+        "mimeType": "image/jpeg",
+        "caption": null,
+        "sourceUrl": "https://www.nicovideo.jp/watch/sm16065104",
+        "sourceLabel": null,
+        "credit": null,
+        "thirdParty": false
+      },
+      "gone": ["niconico"],
+      "archives": {
+        "niconico": "https://web.archive.org/web/20210228034315/https://www.nicovideo.jp/watch/sm16065104",
+        "tmbox": null
+      }
     },
     {
       "id": "2011-11-08-f9e156",
@@ -1186,11 +1405,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-11-15-15aec0",
@@ -1204,11 +1424,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2011-12-13-8363dc",
@@ -1222,6 +1443,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["終末一般論（2011）"],
       "tracks": [],
       "cover": {
@@ -1237,7 +1459,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20120229190819/https://www.nicovideo.jp/watch/sm16417348"
+        "niconico": "https://web.archive.org/web/20120229190819/https://www.nicovideo.jp/watch/sm16417348",
+        "tmbox": null
       }
     },
     {
@@ -1252,11 +1475,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["曖昧ばんび～な（2012）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-01-11-1f6759",
@@ -1270,11 +1494,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-01-29-ce9fba",
@@ -1288,11 +1513,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-02-05-cf43b3",
@@ -1306,11 +1532,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["曖昧ばんび～な（2012）", "rye（2018）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-02-18-b58029",
@@ -1324,11 +1551,34 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["曖昧ばんび～な（2012）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
+    },
+    {
+      "id": "2012-04-02-19eca4",
+      "date": "2012-04-02",
+      "song": "ギー太に首ったけ",
+      "originalArtist": "平沢唯（豊崎愛生）",
+      "kind": "cover",
+      "with": "",
+      "niconico": null,
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": "62514",
+      "albums": [],
+      "tracks": [],
+      "cover": null,
+      "gone": ["tmbox"],
+      "archives": {
+        "niconico": null,
+        "tmbox": "https://web.archive.org/web/20130627234626/http://tmbox.net/pl/62514"
+      }
     },
     {
       "id": "2012-04-17-eaab48",
@@ -1342,11 +1592,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-04-19-fc20b1",
@@ -1360,11 +1611,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["フキゲンアンテナ（2012）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-05-01-d384d2",
@@ -1378,6 +1630,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -1393,7 +1646,8 @@
       },
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20120508090044/https://www.nicovideo.jp/watch/sm17700421"
+        "niconico": "https://web.archive.org/web/20120508090044/https://www.nicovideo.jp/watch/sm17700421",
+        "tmbox": null
       }
     },
     {
@@ -1408,11 +1662,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-05-21-ef8be0",
@@ -1426,11 +1681,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-06-16-7b3156",
@@ -1444,11 +1700,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-07-02-ecbb37",
@@ -1462,11 +1719,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": "98191",
       "albums": [],
       "tracks": [],
       "cover": null,
-      "gone": [],
-      "archives": { "niconico": null }
+      "gone": ["tmbox"],
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-07-20-af7055",
@@ -1480,11 +1738,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["曖昧ばんび～な（2012）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-07-29-37619f",
@@ -1498,11 +1757,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1u7411H7b9",
       "bilibiliTitle": "[鹿乃]《 lrony 》",
+      "tmbox": null,
       "albums": ["曖昧ばんび～な（2012）", "one（2017）", "鹿乃BEST（2022）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-08-13-6c5351",
@@ -1516,11 +1776,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["曖昧ばんび～な（2012）", "rye（2018）", "鹿乃BEST（2022）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-08-20-239df0",
@@ -1534,11 +1795,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-08-28-321698",
@@ -1552,11 +1814,139 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
+    },
+    {
+      "id": "2012-09-11-3fe0e2",
+      "date": "2012-09-11",
+      "song": "遥かな海に孵る",
+      "originalArtist": "",
+      "kind": "original",
+      "with": "サイダーの海",
+      "niconico": "sm18855325",
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": null,
+      "albums": ["遥かな海に孵る（2012）"],
+      "tracks": [],
+      "cover": {
+        "url": "/media/works/6cdbd0e40704.jpg",
+        "width": 960,
+        "height": 540,
+        "mimeType": "image/jpeg",
+        "caption": null,
+        "sourceUrl": "https://www.nicovideo.jp/watch/sm18855325",
+        "sourceLabel": null,
+        "credit": null,
+        "thirdParty": false
+      },
+      "gone": [],
+      "archives": { "niconico": null, "tmbox": null }
+    },
+    {
+      "id": "2012-09-15-19e9c1",
+      "date": "2012-09-15",
+      "song": "ドレミファロンド",
+      "originalArtist": "40mP",
+      "kind": "cover",
+      "with": "",
+      "niconico": null,
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": "132880",
+      "albums": [],
+      "tracks": [],
+      "cover": null,
+      "gone": ["tmbox"],
+      "archives": {
+        "niconico": null,
+        "tmbox": "https://web.archive.org/web/20121029002724/http://tmbox.net/pl/132880"
+      }
+    },
+    {
+      "id": "2012-09-17-d176b2",
+      "date": "2012-09-17",
+      "song": "EARTH DAY",
+      "originalArtist": "はりーP",
+      "kind": "cover",
+      "with": "",
+      "niconico": null,
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": "133989",
+      "albums": [],
+      "tracks": [],
+      "cover": null,
+      "gone": ["tmbox"],
+      "archives": {
+        "niconico": null,
+        "tmbox": "https://web.archive.org/web/20121029002713/http://tmbox.net/pl/133989"
+      }
+    },
+    {
+      "id": "2012-09-26-d7fdbb",
+      "date": "2012-09-26",
+      "song": "あいからかいあ",
+      "originalArtist": "MARUDARUMA",
+      "kind": "cover",
+      "with": "",
+      "niconico": "sm18980754",
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": null,
+      "albums": [],
+      "tracks": [],
+      "cover": {
+        "url": "/media/works/ff416aaf3a2f.jpg",
+        "width": 130,
+        "height": 100,
+        "mimeType": "image/jpeg",
+        "caption": null,
+        "sourceUrl": "https://www.nicovideo.jp/watch/sm18980754",
+        "sourceLabel": null,
+        "credit": null,
+        "thirdParty": false
+      },
+      "gone": ["niconico"],
+      "archives": {
+        "niconico": "https://web.archive.org/web/20120929034349/https://www.nicovideo.jp/watch/sm18980754",
+        "tmbox": null
+      }
+    },
+    {
+      "id": "2012-09-29-0ba6c2",
+      "date": "2012-09-29",
+      "song": "鹿乃が男の子になったそうです",
+      "originalArtist": "",
+      "kind": "cover",
+      "with": "",
+      "niconico": null,
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": "139622",
+      "albums": [],
+      "tracks": [],
+      "cover": null,
+      "gone": ["tmbox"],
+      "archives": {
+        "niconico": null,
+        "tmbox": "https://web.archive.org/web/20130305125255/http://tmbox.net/pl/139622"
+      }
     },
     {
       "id": "2012-10-08-4d35f8",
@@ -1570,11 +1960,34 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
+    },
+    {
+      "id": "2012-10-14-326ca9",
+      "date": "2012-10-14",
+      "song": "ルートスフィア",
+      "originalArtist": "",
+      "kind": "cover",
+      "with": "",
+      "niconico": null,
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": "146597",
+      "albums": [],
+      "tracks": [],
+      "cover": null,
+      "gone": ["tmbox"],
+      "archives": {
+        "niconico": null,
+        "tmbox": "https://web.archive.org/web/20130305144059/http://tmbox.net/pl/146597"
+      }
     },
     {
       "id": "2012-11-01-b708ac",
@@ -1588,11 +2001,12 @@
       "youtubeMembers": ["8l4mPYhRMJw"],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-11-05-a582f7",
@@ -1606,11 +2020,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-12-04-2316f8",
@@ -1624,11 +2039,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-12-18-8631bc",
@@ -1642,6 +2058,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [
         "戯言クライン（2013）",
         "天声絶唱 REFERENCE ～BEST OF 歌ってみた～（2015）"
@@ -1649,7 +2066,7 @@
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2012-12-27-3868de",
@@ -1663,11 +2080,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["すきなの。（2012）", "rye（2018）", "鹿乃BEST（2022）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2013-01-13-48633f",
@@ -1681,11 +2099,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["すきなの。（2012）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2013-02-23-5a463b",
@@ -1699,11 +2118,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2013-02-26-f5691b",
@@ -1717,11 +2137,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2013-05-15-1e6b9c",
@@ -1735,11 +2156,56 @@
       "youtubeMembers": [],
       "bilibili": "BV1PJ41157dw",
       "bilibiliTitle": "[鹿乃]《 Sadistic Love 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
+    },
+    {
+      "id": "2013-05-22-cf7849",
+      "date": "2013-05-22",
+      "song": "U&I",
+      "originalArtist": "放課後ティータイム",
+      "kind": "cover",
+      "with": "",
+      "niconico": null,
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": "279479",
+      "albums": [],
+      "tracks": [],
+      "cover": null,
+      "gone": ["tmbox"],
+      "archives": {
+        "niconico": null,
+        "tmbox": "https://web.archive.org/web/20130610083022/http://tmbox.net/pl/279479"
+      }
+    },
+    {
+      "id": "2013-06-03-1b8724",
+      "date": "2013-06-03",
+      "song": "僕は初音ミクとキスをした",
+      "originalArtist": "みきとP",
+      "kind": "cover",
+      "with": "",
+      "niconico": null,
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": "288863",
+      "albums": [],
+      "tracks": [],
+      "cover": null,
+      "gone": ["tmbox"],
+      "archives": {
+        "niconico": null,
+        "tmbox": "https://web.archive.org/web/20130609085937/http://tmbox.net/pl/288863"
+      }
     },
     {
       "id": "2013-06-18-77701a",
@@ -1753,11 +2219,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2013-06-30-60adf8",
@@ -1771,11 +2238,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2013-07-11-eddd40",
@@ -1789,11 +2257,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["戯言クライン（2013）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2013-08-08-446f54",
@@ -1807,11 +2276,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["戯言クライン（2013）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2013-10-16-e794e0",
@@ -1825,11 +2295,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["rye（2018）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2013-12-06-e03d49",
@@ -1843,11 +2314,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["或る街の白昼夢（2013）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2014-03-15-7a28ef",
@@ -1861,11 +2333,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["クライヤ（2015）", "rye（2018）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2014-05-21-1222b1",
@@ -1879,11 +2352,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1BJ411j7aQ",
       "bilibiliTitle": "[鹿乃]《 多愁善感的爱慕心 》",
+      "tmbox": null,
       "albums": ["センチメンタルな愛慕心（2015）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2014-08-22-b495b0",
@@ -1897,11 +2371,31 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
+    },
+    {
+      "id": "2014-08-31-4e6e22",
+      "date": "2014-08-31",
+      "song": "ようかい体操第一",
+      "originalArtist": "Dream5",
+      "kind": "cover",
+      "with": "96猫",
+      "niconico": "sm24364340",
+      "youtube": [],
+      "youtubeMembers": [],
+      "bilibili": null,
+      "bilibiliTitle": "",
+      "tmbox": null,
+      "albums": [],
+      "tracks": [],
+      "cover": null,
+      "gone": [],
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2014-10-04-71956d",
@@ -1915,11 +2409,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2015-04-08-11a802",
@@ -1933,11 +2428,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2015-04-19-fe49db",
@@ -1951,11 +2447,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2015-05-20-d1842c",
@@ -1969,11 +2466,12 @@
       "youtubeMembers": [],
       "bilibili": "BV15f4y167sa",
       "bilibiliTitle": "Stella-rium【鹿乃】",
+      "tmbox": null,
       "albums": ["Stella-rium（2015）", "nowhere（2016）", "鹿乃BEST（2022）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2015-05-21-e22cb1",
@@ -1987,11 +2485,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["Stella-rium（2015）", "nowhere（2016）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2015-10-09-7127bd",
@@ -2005,6 +2504,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [
         "ディアブレイブ（2015）",
         "nowhere（2016）",
@@ -2013,7 +2513,7 @@
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2015-11-06-cf0749",
@@ -2027,6 +2527,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [
         "ディアブレイブ（2015）",
         "nowhere（2016）",
@@ -2035,7 +2536,7 @@
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2015-11-18-3717a3",
@@ -2049,11 +2550,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["ディアブレイブ（2015）", "nowhere（2016）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2015-12-22-e94ae8",
@@ -2067,11 +2569,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["メリー（2015）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2016-04-15-af08d9",
@@ -2085,11 +2588,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1LU4y1s7og",
       "bilibiliTitle": "Primastella【鹿乃】",
+      "tmbox": null,
       "albums": ["nowhere（2016）", "鹿乃BEST（2022）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2016-05-10-e2a9a6",
@@ -2103,6 +2607,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1MV411b7bF",
       "bilibiliTitle": "【鹿乃】活在当下的少女/今をかける少女",
+      "tmbox": null,
       "albums": ["nowhere（2016）"],
       "tracks": [],
       "cover": {
@@ -2117,7 +2622,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2016-08-12-2a6c25",
@@ -2131,6 +2636,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [
         "nameless（2016）",
         "アルストロメリア（2017）",
@@ -2139,7 +2645,7 @@
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2016-08-31-80bac7",
@@ -2153,11 +2659,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["nameless（2016）", "アルストロメリア（2017）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2016-11-26-95f067",
@@ -2171,12 +2678,14 @@
       "youtubeMembers": ["Yxa9xhaxKs0"],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": ["niconico"],
       "archives": {
-        "niconico": "https://web.archive.org/web/20161127070407/https://www.nicovideo.jp/watch/sm30117694"
+        "niconico": "https://web.archive.org/web/20161127070407/https://www.nicovideo.jp/watch/sm30117694",
+        "tmbox": null
       }
     },
     {
@@ -2191,11 +2700,12 @@
       "youtubeMembers": [],
       "bilibili": "BV187411T7UY",
       "bilibiliTitle": "[鹿乃]《 sanctuary 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2017-04-14-752606",
@@ -2209,6 +2719,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [
         "day by day（2017）",
         "アルストロメリア（2017）",
@@ -2217,7 +2728,7 @@
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2017-05-15-b05d21",
@@ -2231,11 +2742,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2017-05-17-7309d4",
@@ -2249,6 +2761,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [
         "day by day（2017）",
         "アルストロメリア（2017）",
@@ -2257,7 +2770,7 @@
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2017-05-21-061e5f",
@@ -2271,11 +2784,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2017-09-27-efcce7",
@@ -2289,11 +2803,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2017-11-17-5507f6",
@@ -2307,11 +2822,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["アルストロメリア（2017）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2017-12-13-5920b7",
@@ -2325,11 +2841,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["アルストロメリア（2017）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2018-05-29-cb1428",
@@ -2343,6 +2860,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [
         "春に落ちて（2018）",
         "rye（2018）",
@@ -2352,7 +2870,7 @@
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2018-06-17-2271b6",
@@ -2366,6 +2884,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1nW411c7PW",
       "bilibiliTitle": "[鹿乃]《 ハイタ 歌ってみた 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -2380,7 +2899,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2018-07-06-8543b4",
@@ -2394,11 +2913,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1gs411p7rs",
       "bilibiliTitle": "[鹿乃]《 メルティランドナイトメア 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2018-08-21-964f8f",
@@ -2412,11 +2932,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1sW411Q7yu",
       "bilibiliTitle": "[鹿乃]《 君がいる世界へ 一花依世界 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2018-10-24-05fdc9",
@@ -2430,11 +2951,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1wt411d7A3",
       "bilibiliTitle": "[鹿乃]《 それがあなたの幸せとしても 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2018-10-25-d2a15b",
@@ -2448,11 +2970,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["HOPE（2018）", "rye（2018）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2018-12-06-c93e3d",
@@ -2466,11 +2989,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Kt411Y7XP",
       "bilibiliTitle": "[鹿乃]《 『「Q」＆「A」』 》",
+      "tmbox": null,
       "albums": ["rye（2018）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2018-12-19-50b8bf",
@@ -2484,11 +3008,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Nt411Y745",
       "bilibiliTitle": "[鹿乃]《 HOPE 》",
+      "tmbox": null,
       "albums": ["HOPE（2018）", "rye（2018）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-01-26-2e0b1a",
@@ -2502,6 +3027,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1ct411t74U",
       "bilibiliTitle": "[鹿乃 feat.洛天依]《 灰と境界 》",
+      "tmbox": null,
       "albums": ["blue（2019）"],
       "tracks": [],
       "cover": {
@@ -2516,7 +3042,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-02-08-bea020",
@@ -2530,11 +3056,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1vb411676h",
       "bilibiliTitle": "[鹿乃]《 乙女解剖 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-02-14-e14285",
@@ -2548,11 +3075,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1jb41127DC",
       "bilibiliTitle": "[鹿乃.作曲＆miku.演唱]《 No Sweet N❤︎Life 》",
+      "tmbox": null,
       "albums": ["blue（2019）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-04-19-132dc0",
@@ -2566,6 +3094,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1nb411L7ha",
       "bilibiliTitle": "[鹿乃]《 勾指起誓 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -2580,7 +3109,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-06-14-5ec188",
@@ -2594,11 +3123,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1N4411N7bK",
       "bilibiliTitle": "[鹿乃]《 ワールドエンド・ガールズライク 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-07-12-9e74d8",
@@ -2612,11 +3142,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1et41157Js",
       "bilibiliTitle": "[鹿乃 feat.洛天依]《 Photographer 》",
+      "tmbox": null,
       "albums": ["blue（2019）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-08-01-1c7bc9",
@@ -2630,11 +3161,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Gt411F7LW",
       "bilibiliTitle": "[鹿乃]《 自我介绍歌 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-08-11-4a2fbd",
@@ -2648,11 +3180,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1d4411D7Qz",
       "bilibiliTitle": "[鹿乃]《 地球最後の告白を 》",
+      "tmbox": null,
       "albums": ["three（2019）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-08-30-f0859d",
@@ -2666,6 +3199,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1U441117TN",
       "bilibiliTitle": "[鹿乃]《 ルカルカ☆ナイトフィーバー 》",
+      "tmbox": null,
       "albums": ["いつかの約束を君に（2019）"],
       "tracks": [],
       "cover": {
@@ -2680,7 +3214,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-09-23-b510df",
@@ -2694,11 +3228,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1EJ411M7VG",
       "bilibiliTitle": "[鹿乃]《 说好不哭 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-10-02-b2fb0f",
@@ -2712,11 +3247,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1uE411Q7uc",
       "bilibiliTitle": "[鹿乃]《 告白气球 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-11-05-e7500d",
@@ -2730,11 +3266,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1nE411B7UN",
       "bilibiliTitle": "[鹿乃]《 被生命所厌恶 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-11-09-7b650a",
@@ -2748,11 +3285,12 @@
       "youtubeMembers": [],
       "bilibili": "BV15E411v7fR",
       "bilibiliTitle": "[鹿乃]《 爱能做到的还有什么 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2019-11-14-4afd23",
@@ -2766,11 +3304,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1wJ411D7uR",
       "bilibiliTitle": "[鹿乃＆小东人鱼＆花丸晴琉＆野野宫ののの]《 FlowerPop Girl 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-01-09-ce794b",
@@ -2784,11 +3323,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1sJ411G7ib",
       "bilibiliTitle": "[鹿乃]《 灰色と青 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-01-24-8ee30a",
@@ -2802,11 +3342,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1t7411a75K",
       "bilibiliTitle": "[鹿乃]《 好想爱这个世界啊 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-01-24-a19afc",
@@ -2820,11 +3361,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1KJ411C7qF",
       "bilibiliTitle": "[鹿乃与拜年祭]《 星之回响 》",
+      "tmbox": null,
       "albums": ["星之回响（2020）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-01-26-8d8905",
@@ -2838,11 +3380,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1x7411k7Ww",
       "bilibiliTitle": "[鹿乃]《 买买买 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-02-06-502a7d",
@@ -2856,11 +3399,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1x7411H7yA",
       "bilibiliTitle": "[鹿乃]《 午夜0点的无力的神明午前0時の無力な神様 》",
+      "tmbox": null,
       "albums": ["yuanfen（2020）", "鹿乃BEST（2022）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-02-14-a6537a",
@@ -2874,11 +3418,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1R7411u7xQ",
       "bilibiliTitle": "[鹿乃＆神乐七奈]《 自言自语 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-03-19-ed8d0c",
@@ -2892,11 +3437,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1XE411P7kd",
       "bilibiliTitle": "[鹿乃＆MUE]《 Gimme×Gimme 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-03-23-a7b7d6",
@@ -2910,11 +3456,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1tE411c74Q",
       "bilibiliTitle": "[鹿乃]《 童话 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-03-26-2201fe",
@@ -2928,11 +3475,12 @@
       "youtubeMembers": [],
       "bilibili": "BV127411C7jS",
       "bilibiliTitle": "[鹿乃]《 处处吻 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-04-10-eb0dbe",
@@ -2946,11 +3494,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1dK4y1r7Wc",
       "bilibiliTitle": "[鹿乃＆小东人鱼＆花丸晴琉＆野野宫ののの]《 瞬间天堂 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-04-11-42d32a",
@@ -2964,11 +3513,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Fe41147h8",
       "bilibiliTitle": "[鹿乃]《 別の人の彼女になったよ我成了别人的女朋友 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-05-08-433c5a",
@@ -2982,11 +3532,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1zV411d7KJ",
       "bilibiliTitle": "[鹿乃]《 猫猫的宇宙论 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-05-23-03848b",
@@ -3000,11 +3551,12 @@
       "youtubeMembers": [],
       "bilibili": "BV11V411C7BQ",
       "bilibiliTitle": "[鹿乃]《 花に亡霊花上的亡灵 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-05-28-2d6f56",
@@ -3018,11 +3570,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1EQ4y1P7cb",
       "bilibiliTitle": "[鹿乃]《 言って。说吧。 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-06-17-6e5038",
@@ -3036,11 +3589,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1mz4y1Q7yF",
       "bilibiliTitle": "[鹿乃]《 等她 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-06-19-b14687",
@@ -3054,11 +3608,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1kk4y1z7gH",
       "bilibiliTitle": "[鹿乃]《 想见你想见你想见你 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-06-25-8be4fd",
@@ -3072,11 +3627,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1cC4y1Y7JD",
       "bilibiliTitle": "[鹿乃]《 Turing Love 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-06-25-922cea",
@@ -3090,6 +3646,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1Ga4y1e7F5",
       "bilibiliTitle": "【鹿乃】直播歌曲CUT合集（更新2020/10/07）【Bambi】",
+      "tmbox": null,
       "albums": [],
       "tracks": [
         "小さな恋のうた",
@@ -3114,7 +3671,7 @@
       ],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-07-09-fb9be1",
@@ -3128,11 +3685,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Aa4y1a7NH",
       "bilibiliTitle": "[鹿乃]《 那些花儿 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-07-30-557aa5",
@@ -3146,6 +3704,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1np4y1q7xs",
       "bilibiliTitle": "[鹿乃]《 花言巧语Negotiation 》",
+      "tmbox": null,
       "albums": [
         "なだめスかし Negotiation（2020）",
         "鹿乃BEST（2022）",
@@ -3154,7 +3713,7 @@
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-08-07-f45e21",
@@ -3168,11 +3727,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1UT4y157ns",
       "bilibiliTitle": "[鹿乃]《 ここから、ここから 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-08-25-9e02a7",
@@ -3186,11 +3746,12 @@
       "youtubeMembers": [],
       "bilibili": "BV19C4y1t7YU",
       "bilibiliTitle": "[鹿乃＆hanser]《 drop pop candy 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-08-30-019bb4",
@@ -3204,11 +3765,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1oa4y177tH",
       "bilibiliTitle": "[鹿乃]《 达啦崩吧铃铛版 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-09-01-5a02e7",
@@ -3222,11 +3784,12 @@
       "youtubeMembers": [],
       "bilibili": "BV12k4y127mJ",
       "bilibiliTitle": "[鹿乃]《 只给予你的晴天 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-09-22-34b6fd",
@@ -3240,11 +3803,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1bh411X76h",
       "bilibiliTitle": "鹿乃酱的音乐混剪 2020remix",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-09-27-3194f7",
@@ -3258,11 +3822,12 @@
       "youtubeMembers": [],
       "bilibili": "BV19V411m79M",
       "bilibiliTitle": "[鹿乃]《 回忆一夏 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-10-04-766a27",
@@ -3276,11 +3841,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1my4y1k7JC",
       "bilibiliTitle": "[鹿乃]《 unravel 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-10-17-5d579f",
@@ -3294,11 +3860,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1By4y1C72f",
       "bilibiliTitle": "[鹿乃]《 KING 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-10-23-9f83a3",
@@ -3312,11 +3879,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1cA411j72F",
       "bilibiliTitle": "[鹿乃]《 谎言是恋爱的开始 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-11-05-7f2977",
@@ -3330,11 +3898,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1CZ4y1V7Su",
       "bilibiliTitle": "[鹿乃]《 飞鸟和蝉 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-11-11-a6f7a0",
@@ -3348,11 +3917,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-11-13-ca0163",
@@ -3366,11 +3936,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1fr4y1F79m",
       "bilibiliTitle": "[鹿乃＆小东人鱼]《 寄明月 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-12-11-db5912",
@@ -3384,11 +3955,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1kK41137bj",
       "bilibiliTitle": "[鹿乃]《 Dreamin ChuChu 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2020-12-19-88d361",
@@ -3402,6 +3974,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1Nr4y1F7zS",
       "bilibiliTitle": "【鹿乃x墨韵】 纸鸢——首次合作国风新曲！",
+      "tmbox": null,
       "albums": [
         "纸鸢（2020）",
         "创世之音 bilibili虚拟主播演唱会节目音频（2021，live）"
@@ -3409,7 +3982,7 @@
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-01-06-f14c27",
@@ -3423,11 +3996,12 @@
       "youtubeMembers": [],
       "bilibili": "BV18t4y1r7yp",
       "bilibiliTitle": "[鹿乃]《 compass song 》",
+      "tmbox": null,
       "albums": ["コンパスソング（2021）", "鹿乃BEST（2022）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-01-15-2e8bc9",
@@ -3441,11 +4015,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1B5411n7h1",
       "bilibiliTitle": "[鹿乃＆泠鸢yousa]《 不识月 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-02-05-17442c",
@@ -3459,11 +4034,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-02-10-cb1b87",
@@ -3477,11 +4053,12 @@
       "youtubeMembers": [],
       "bilibili": "BV16v4y1o7j1",
       "bilibiliTitle": "[鹿乃]《 SAKURAいきものがかり 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-02-11-82c7a2",
@@ -3495,11 +4072,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1zp4y1W7qf",
       "bilibiliTitle": "[鹿乃＆hanser＆泠鸢yousa＆祖娅纳惜]《 吉祥话 》",
+      "tmbox": null,
       "albums": ["2021哔哩哔哩拜年纪（2021）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-02-27-e109a8",
@@ -3513,11 +4091,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-03-15-830ce2",
@@ -3531,11 +4110,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Tv41187TJ",
       "bilibiliTitle": "《テロメアの産声/Telomere's first cry》翻唱【鹿乃】",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-03-20-2a07e6",
@@ -3549,11 +4129,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-04-06-edabfe",
@@ -3567,11 +4148,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-04-09-71e723",
@@ -3585,11 +4167,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1AZ4y1w7ca",
       "bilibiliTitle": "[鹿乃]《 被劈腿了可我还是爱你。 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-04-24-aad47e",
@@ -3603,11 +4186,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1m54y1L7wh",
       "bilibiliTitle": "[鹿乃]《 再见宣言  グッバイ宣言 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-05-02-ee92fb",
@@ -3621,11 +4205,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1GA41157bn",
       "bilibiliTitle": "[鹿乃]《 吸血鬼  ヴァンパイア 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-05-14-2c7f76",
@@ -3639,11 +4224,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Gh411v7zy",
       "bilibiliTitle": "[鹿乃]《 45秒で何ができる？ 45秒能做什么呢？ 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-05-21-1e5f5e",
@@ -3657,11 +4243,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1864y1y7hV",
       "bilibiliTitle": "[鹿乃]《 キュートなカノジョ 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-05-27-c6f20d",
@@ -3675,11 +4262,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Bg411378E",
       "bilibiliTitle": "[鹿乃＆MUE＆汤圆]《 Ready Steady 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-06-12-eb591f",
@@ -3693,11 +4281,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Y64y1674x",
       "bilibiliTitle": "[鹿乃]《 bullet 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-06-25-591003",
@@ -3711,11 +4300,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1V64y19758",
       "bilibiliTitle": "[鹿乃]《 每天每天  てねてね 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-07-16-bfeaf4",
@@ -3729,11 +4319,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1py4y1T7L8",
       "bilibiliTitle": "[鹿乃]《 起风了 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-08-03-bcee7f",
@@ -3747,11 +4338,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1c44y127wD",
       "bilibiliTitle": "[鹿乃]《 一剪梅 》",
+      "tmbox": null,
       "albums": ["情书（2021）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-08-09-8be83b",
@@ -3765,11 +4357,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1964y1W7rV",
       "bilibiliTitle": "[鹿乃]《 星语心愿 》",
+      "tmbox": null,
       "albums": ["情书（2021）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-08-28-a19a4a",
@@ -3783,11 +4376,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Cb4y1m7HJ",
       "bilibiliTitle": "[鹿乃]《 水星记 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-09-04-4563f4",
@@ -3801,11 +4395,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Bv411P7fb",
       "bilibiliTitle": "[鹿乃]《 示弱 ヨワネハキ 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-09-10-7b9186",
@@ -3819,11 +4414,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1VL411x7Zc",
       "bilibiliTitle": "[鹿乃]《 Darling Danceダーリンダンス 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-09-25-281349",
@@ -3837,11 +4433,12 @@
       "youtubeMembers": [],
       "bilibili": "BV19341127GM",
       "bilibiliTitle": "[鹿乃]《 伪物フォニイphony 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-10-06-9bd205",
@@ -3855,11 +4452,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1m341117JC",
       "bilibiliTitle": "[鹿乃]《 CHO-DARI- 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-10-29-43922a",
@@ -3873,11 +4471,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1TL4y1z7Ya",
       "bilibiliTitle": "弹弹木吉他哼哼歌【鹿乃】",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-11-05-0d4884",
@@ -3891,11 +4490,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Lh411t7SN",
       "bilibiliTitle": "[鹿乃＆扇宝]《 回响 》",
+      "tmbox": null,
       "albums": ["星梦偶像计划广播剧原声带 Vol.1下（2021）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-11-09-70811c",
@@ -3909,11 +4509,12 @@
       "youtubeMembers": [],
       "bilibili": "BV13F411Y7Vc",
       "bilibiliTitle": "因为看了紫罗兰永恒花园，所以稍微唱一点。",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-11-21-055cd8",
@@ -3927,11 +4528,12 @@
       "youtubeMembers": [],
       "bilibili": "BV19f4y1N7Re",
       "bilibiliTitle": "稍微弹唱了一下，这样就能混进兽娘动物园啦",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-11-25-6dabce",
@@ -3945,11 +4547,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1gU4y1T7pE",
       "bilibiliTitle": "[鹿乃]《 Oz. 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-12-03-9c4247",
@@ -3963,11 +4566,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1ES4y1X7yN",
       "bilibiliTitle": "[鹿乃]《 热爱105°C的你 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-12-10-212047",
@@ -3981,11 +4585,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-12-18-7977e0",
@@ -3999,11 +4604,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1KP4y1H7KD",
       "bilibiliTitle": "[鹿乃＆物述有栖＆风见kuku]《 马儿蹦跳传说 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2021-12-30-12d0b0",
@@ -4017,11 +4623,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Dq4y1m75s",
       "bilibiliTitle": "[鹿乃]《 路过人间 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-01-29-ecbf47",
@@ -4035,11 +4642,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Pq4y1h75p",
       "bilibiliTitle": "[鹿乃]《 海怪红色预警-日语版 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-02-02-311b2f",
@@ -4053,11 +4661,12 @@
       "youtubeMembers": [],
       "bilibili": "BV12Y411t7Tm",
       "bilibiliTitle": "[鹿乃]《 反方向的鐘 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-02-05-af771c",
@@ -4071,11 +4680,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Hq4y1b7PM",
       "bilibiliTitle": "[鹿乃]《 一梦千宵 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-02-22-0ddaab",
@@ -4089,11 +4699,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1c44y1n7Ny",
       "bilibiliTitle": "[鹿乃]《 我想变成猫 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-03-11-62d641",
@@ -4107,11 +4718,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1qP4y1M7G7",
       "bilibiliTitle": "[鹿乃]《 Stay Alive 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-04-01-55bd07",
@@ -4125,11 +4737,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1U94y1o7kP",
       "bilibiliTitle": "【鹿乃】翻唱《你不必强迫自己去笑》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-04-05-421f44",
@@ -4143,6 +4756,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1E34y1x7dy",
       "bilibiliTitle": "难眠之夜的催眠BGM【鹿乃弹唱合集】",
+      "tmbox": null,
       "albums": [],
       "tracks": [
         "セプテンバーさん",
@@ -4176,7 +4790,7 @@
       ],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-04-09-4e2dc2",
@@ -4190,11 +4804,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1zr4y1n7sM",
       "bilibiliTitle": "[鹿乃]《 曾经我也想过一了百了 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-05-07-2ff9b0",
@@ -4208,11 +4823,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1jT4y167Ux",
       "bilibiliTitle": "[鹿乃]《 Sincerely 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-05-30-a72c54",
@@ -4226,11 +4842,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-06-11-58e649",
@@ -4244,11 +4861,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1uv4y1G7K2",
       "bilibiliTitle": "[鹿乃]《 灰姑娘男孩 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-07-11-908494",
@@ -4262,11 +4880,12 @@
       "youtubeMembers": [],
       "bilibili": "BV19G411H7XH",
       "bilibiliTitle": "[鹿乃]《 I LOVE U 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-07-16-fd0c39",
@@ -4280,11 +4899,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1ke4y1R7Vp",
       "bilibiliTitle": "[鹿乃]《 最伟大的作品 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-08-12-51e054",
@@ -4298,6 +4918,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1RV4y1x7Ct",
       "bilibiliTitle": "[鹿乃]《 Identity _ アイデンティティ 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -4312,7 +4933,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-08-25-d03644",
@@ -4326,6 +4947,7 @@
       "youtubeMembers": [],
       "bilibili": "BV13V4y1x77w",
       "bilibiliTitle": "[鹿乃]《 魔法少女与巧克力 _ 魔法少女とチョコレゐト 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -4340,7 +4962,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-08-25-913a1c",
@@ -4354,11 +4976,12 @@
       "youtubeMembers": [],
       "bilibili": "BV12g411r7mB",
       "bilibiliTitle": "【鹿乃×こはならむ】翻唱《ねぇねぇねぇ（呐呐呐。 ）》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-08-27-fb196a",
@@ -4372,6 +4995,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1GP411L7f3",
       "bilibiliTitle": "[鹿乃＆lon]《 summertime 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -4386,7 +5010,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-09-01-e8c706",
@@ -4400,11 +5024,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1aD4y167ju",
       "bilibiliTitle": "[鹿乃]《 一个想成为开朗JK的孤僻JK 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-09-09-e5a98f",
@@ -4418,6 +5043,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -4432,7 +5058,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-09-10-31e38e",
@@ -4446,6 +5072,7 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -4460,7 +5087,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-09-19-ba4322",
@@ -4474,11 +5101,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1YP4y1o73e",
       "bilibiliTitle": "【MMD】《再见宣言 / グッバイ宣言》鹿乃/MKLNtic",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-10-07-959e75",
@@ -4492,11 +5120,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1514y1h7Af",
       "bilibiliTitle": "[鹿乃]《 一期一会 Celebration 》",
+      "tmbox": null,
       "albums": ["いちごいちえ Celebration（2022）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-10-09-37a222",
@@ -4510,6 +5139,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1Qe4y1q7fA",
       "bilibiliTitle": "[鹿乃＆lon]《 HELLO MY TREAT 》",
+      "tmbox": null,
       "albums": ["はっぴーらいふ（2022）"],
       "tracks": [],
       "cover": {
@@ -4524,7 +5154,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-10-19-28e652",
@@ -4538,11 +5168,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1dt4y1M74z",
       "bilibiliTitle": "[鹿乃]《 青鸟 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-10-20-4f5c61",
@@ -4556,11 +5187,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1AV4y1G7zQ",
       "bilibiliTitle": "[鹿乃]《 ALIVE 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-10-23-2dc67b",
@@ -4574,11 +5206,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-11-20-79f439",
@@ -4592,11 +5225,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1C24y1y7D1",
       "bilibiliTitle": "[鹿乃]《 青春コンプレックス 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-12-17-4a44f1",
@@ -4610,11 +5244,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1JR4y1k7A4",
       "bilibiliTitle": "[鹿乃]《 再会 (produced by Ayase) 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-12-23-2d004b",
@@ -4628,11 +5263,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Hg411J79a",
       "bilibiliTitle": "[鹿乃＆lon＆hanser]《 爱言叶Ⅳ 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2022-12-31-3722aa",
@@ -4646,13 +5282,14 @@
       "youtubeMembers": [],
       "bilibili": "BV1xv4y1B7sc",
       "bilibiliTitle": "[鹿乃]【原神】《 今宵Dance～烟花开啦 》",
+      "tmbox": null,
       "albums": [
         "Stellar Gift (Genshin Impact HoYoFair 2024 New Year Fan Music Special Collection)（2024）"
       ],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-01-22-a34229",
@@ -4666,11 +5303,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1bA411d7Vr",
       "bilibiliTitle": "[鹿乃]《 啾，多样性。 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-04-16-6dab60",
@@ -4684,11 +5322,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1TM4y1y7g5",
       "bilibiliTitle": "[鹿乃]《 单相思 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-04-29-9bb044",
@@ -4702,11 +5341,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Cg4y1L7pa",
       "bilibiliTitle": "[鹿乃]《 我、和我们 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-05-06-b3743b",
@@ -4720,11 +5360,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1VM4y1b7XP",
       "bilibiliTitle": "[鹿乃]《 Beat Eater 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-06-10-9859dd",
@@ -4738,11 +5379,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1ws4y1v7Yk",
       "bilibiliTitle": "[鹿乃]《 强风大背头 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-06-20-4a6ad7",
@@ -4756,11 +5398,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1BW4y1S7UD",
       "bilibiliTitle": "[鹿乃]《 我们都拥有海洋 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-06-24-c16d91",
@@ -4774,11 +5417,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Yo4y1P7hz",
       "bilibiliTitle": "[鹿乃＆lon]《 像神一样呐 _ 神っぽいな 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-06-29-b33f26",
@@ -4792,11 +5436,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1sh4y1M7KT",
       "bilibiliTitle": "[鹿乃]《secret base ～君がくれたもの～》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-06-30-9154b6",
@@ -4810,11 +5455,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Ws4y1F7Gn",
       "bilibiliTitle": "[鹿乃]《偶像 _ アイドル》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-07-12-ae1a0e",
@@ -4828,11 +5474,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1kM4y1j7Qq",
       "bilibiliTitle": "鹿乃 翻唱《你诞生的那一天 / 君が生まれた日》acousti ver.",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-08-10-97d47a",
@@ -4846,11 +5493,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Gh4y1k7jo",
       "bilibiliTitle": "[鹿乃]《主播女孩重度依赖 _ INTERNET OVERDOSE》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-08-20-acf4df",
@@ -4864,11 +5512,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1DX4y1W71F",
       "bilibiliTitle": "[鹿乃]《 早起椰树头 _ 寝起きヤシの木》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2023-11-03-aff020",
@@ -4882,11 +5531,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-04-20-0cba5d",
@@ -4900,11 +5550,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1cE421K7Tf",
       "bilibiliTitle": "[鹿乃]《Stereophonic _ ステレオフォニック》",
+      "tmbox": null,
       "albums": ["ステレオフォニック（2024）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-04-27-dffd13",
@@ -4918,11 +5569,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1QC411n7az",
       "bilibiliTitle": "[鹿乃]《 大人渣 _ ド屑 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-05-05-0b1604",
@@ -4936,11 +5588,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1bM4m1Z7gk",
       "bilibiliTitle": "[鹿乃] 《 兔子洞 _ ラビットホール 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-05-17-f7280a",
@@ -4954,11 +5607,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Hz42127dT",
       "bilibiliTitle": "[鹿乃]《 うぉんちゅーばっど _ want you bad 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-05-29-d62d27",
@@ -4972,11 +5626,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1MJ4m1A7st",
       "bilibiliTitle": "[鹿乃]《_Stand_By_Me_acoustic_ver._》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-06-15-f5d096",
@@ -4990,11 +5645,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1o1421k7m8",
       "bilibiliTitle": "[鹿乃]《  咒语 _ お呪い  》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-08-15-bb3b27",
@@ -5008,11 +5664,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-08-28-669c0d",
@@ -5026,11 +5683,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Ln4y1Z7cZ",
       "bilibiliTitle": "[鹿乃]《 Metome _ メトメ 》",
+      "tmbox": null,
       "albums": ["メトメ（2024）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-09-18-bd0748",
@@ -5044,11 +5702,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-09-22-964350",
@@ -5062,11 +5721,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1hktDesEH4",
       "bilibiliTitle": "[鹿乃＆lon]【原神】《泡泡时光》",
+      "tmbox": null,
       "albums": ["Genshin Impact HoYoFair: Flame Fusion（2024）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-10-23-2a1ffc",
@@ -5080,11 +5740,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1QPyZYaE7K",
       "bilibiliTitle": "[鹿乃]《 愛と哀 》",
+      "tmbox": null,
       "albums": ["愛と哀（2024）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-11-24-4b42e6",
@@ -5098,11 +5759,12 @@
       "youtubeMembers": [],
       "bilibili": "BV14cB2YVE2H",
       "bilibiliTitle": "[鹿乃]《永远在一起吧！_ ずうっといっしょ！》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-12-14-5a9def",
@@ -5116,11 +5778,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1LkqzYMEQL",
       "bilibiliTitle": "[鹿乃]《 萌萌点火Fire _ モエチャッカファイア - 弌誠 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2024-12-18-a6c443",
@@ -5134,11 +5797,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1yjkFYnE1T",
       "bilibiliTitle": "[鹿乃]【鸣潮】《 CAMELLIA  》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-01-01-6beb53",
@@ -5152,11 +5816,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1n86dYwEGw",
       "bilibiliTitle": "[鹿乃]【星穹铁道 HoYoFair】《 飞月之旅 _ To the Moon 》",
+      "tmbox": null,
       "albums": ["Star Rail HoYoFair Music Selection #3 \"Monkey 42\"（2025）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-01-25-83006b",
@@ -5170,11 +5835,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1U8ffYeE3E",
       "bilibiliTitle": "[鹿乃]《 杂鱼 Nice Try _ みむかｩわナイストライ 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-02-01-fca891",
@@ -5188,11 +5854,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1bNFuehEyA",
       "bilibiliTitle": "[鹿乃]《视奸 _ モニタリング _ Monitoring 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-02-06-c759db",
@@ -5206,11 +5873,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1UbNneGEmr",
       "bilibiliTitle": "[鹿乃]《Tetoris _ テトリス 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-02-11-5457df",
@@ -5224,11 +5892,12 @@
       "youtubeMembers": [],
       "bilibili": "BV17dNoe8EUM",
       "bilibiliTitle": "[鹿乃]《Doppel原画与复制Gänger _ ドッペル原画と複製ゲンガー》",
+      "tmbox": null,
       "albums": ["ドッペル原画と複製ゲンガー（2025）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-03-08-8c472e",
@@ -5242,11 +5911,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "[鹿乃＆4円]琥珀色の街、上海蟹の朝_くるり",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-07-02-61f562",
@@ -5260,11 +5930,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1AEg6zfELy",
       "bilibiliTitle": "[鹿乃]《Hiraeth》",
+      "tmbox": null,
       "albums": ["Hiraeth（2025）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-07-18-342822",
@@ -5278,11 +5949,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1uYg3zdEeH",
       "bilibiliTitle": "[鹿乃]《 失恋之歌入耳良多 而我早已哭泣不止  失恋ソング沢山聴いて 泣いてばかりの私はもう 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-07-19-4fce1f",
@@ -5296,11 +5968,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-07-25-82936c",
@@ -5314,11 +5987,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1pCbmz8ENG",
       "bilibiliTitle": "[鹿乃]《 夏霞 piano arrange 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-08-06-702e9c",
@@ -5332,11 +6006,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1J8tJzkEDu",
       "bilibiliTitle": "[鹿乃]《glow》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-08-09-ebec80",
@@ -5350,11 +6025,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1katWzdE5i",
       "bilibiliTitle": "[鹿乃]《Cherry Pop  チェリーポップ 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-08-22-c14f42",
@@ -5368,11 +6044,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1VvYZznEbf",
       "bilibiliTitle": "[鹿乃]《心拍数♯0822》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-08-22-66b26b",
@@ -5386,11 +6063,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1RKYRzkEW6",
       "bilibiliTitle": "[鹿乃]《时之奇旅》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-08-30-b87616",
@@ -5404,11 +6082,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1K8hvzBE5Z",
       "bilibiliTitle": "[鹿乃]《求婚  propose  プロポーズ》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-09-09-03bfd2",
@@ -5422,11 +6101,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1q2YwzvEG7",
       "bilibiliTitle": "[鹿乃]《プロポーズ  Propose》名取 ver",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-09-25-0ce139",
@@ -5440,11 +6120,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1yQnszjEkB",
       "bilibiliTitle": "[鹿乃]《Pale moonlight》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-10-11-9462ee",
@@ -5458,11 +6139,12 @@
       "youtubeMembers": ["mKhOBDgi2Nk"],
       "bilibili": "BV12B4xziE2w",
       "bilibiliTitle": "鹿乃 翻唱《 p.h.》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-11-22-504c70",
@@ -5476,11 +6158,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1yNUnBnEd1",
       "bilibiliTitle": "[鹿乃]《Fairy Winking》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-12-24-9bc969",
@@ -5494,11 +6177,12 @@
       "youtubeMembers": ["Tqayjs6Tfjw"],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": ["two（2018）"],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-12-25-97d3a5",
@@ -5512,11 +6196,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1x5BQBEEYU",
       "bilibiliTitle": "[鹿乃]《UNDEAD》Band ver",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2025-12-27-9d86c2",
@@ -5530,11 +6215,12 @@
       "youtubeMembers": [],
       "bilibili": "BV11EBkB9Epk",
       "bilibiliTitle": "[鹿乃]《反语  アイロニ》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-01-28-ebdeba",
@@ -5548,11 +6234,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1x86KBtEAc",
       "bilibiliTitle": "[鹿乃＆真白花音]《呐呐呐》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-02-01-f70fa1",
@@ -5566,11 +6253,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1Bs6tB3EeB",
       "bilibiliTitle": "[鹿乃]《IRIS OUT》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-03-29-c22916",
@@ -5584,11 +6272,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1znXSBqEmx",
       "bilibiliTitle": "[鹿乃]《丁香花  ライラック》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-04-11-a0255f",
@@ -5602,11 +6291,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1rQQTBHEQ4",
       "bilibiliTitle": "[鹿乃]《妄想感伤代偿联盟》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-05-02-a9e36f",
@@ -5620,11 +6310,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1o9RgBtEak",
       "bilibiliTitle": "[鹿乃]《宣告春天  春を告げる 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-07-12-1172e3",
@@ -5638,11 +6329,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1UqNg6xEGt",
       "bilibiliTitle": "[鹿乃]《雨声残响  雨き声残響》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-07-19-62d3e4",
@@ -5656,11 +6348,12 @@
       "youtubeMembers": [],
       "bilibili": "BV18gKB6rERv",
       "bilibiliTitle": "[鹿乃]《乾燥花  ドライフラワー 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-07-26-f89d44",
@@ -5674,11 +6367,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1rV3762EDi",
       "bilibiliTitle": "[鹿乃]《DAYBREAK FRONTLINE》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-08-13-d82ef2",
@@ -5692,11 +6386,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-08-22-8ba18e",
@@ -5710,11 +6405,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1bF8269Ehz",
       "bilibiliTitle": "[鹿乃]《Hello／How are you》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-09-21-0256af",
@@ -5728,11 +6424,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1kkhv6JEyk",
       "bilibiliTitle": "[鹿乃]《高嶺の花子さん》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-10-24-9dedef",
@@ -5746,6 +6443,7 @@
       "youtubeMembers": [],
       "bilibili": "BV1CmHw6eEGE",
       "bilibiliTitle": "鹿乃 翻唱《奏》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": {
@@ -5760,7 +6458,7 @@
         "thirdParty": false
       },
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-10-29-ca14fc",
@@ -5774,11 +6472,12 @@
       "youtubeMembers": [],
       "bilibili": null,
       "bilibiliTitle": "",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-11-07-633bf7",
@@ -5792,11 +6491,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1St4h6BEJH",
       "bilibiliTitle": "鹿乃 翻唱《 晴る / 放晴 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-11-22-70107a",
@@ -5810,11 +6510,12 @@
       "youtubeMembers": [],
       "bilibili": "BV1CkyYzZE5A",
       "bilibiliTitle": "鹿乃 翻唱《 月兔回旋于空中 / 回る空うさぎ 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     },
     {
       "id": "2026-11-28-f0eca1",
@@ -5828,11 +6529,12 @@
       "youtubeMembers": [],
       "bilibili": "BV11514z2EAA",
       "bilibiliTitle": "鹿乃 翻唱《 创圣的大天使 / 創聖のアクエリオン 》",
+      "tmbox": null,
       "albums": [],
       "tracks": [],
       "cover": null,
       "gone": [],
-      "archives": { "niconico": null }
+      "archives": { "niconico": null, "tmbox": null }
     }
   ]
 }

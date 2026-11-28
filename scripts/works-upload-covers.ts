@@ -1,7 +1,9 @@
 // Packaged upload covers: an image of one of the upload's own videos that the
 // collection found and checked (an official large image where the platform
-// keeps only a small thumbnail, or the archived thumbnail of a deleted
-// video), read from the optional 投稿作品/upload_covers.csv and packaged into
+// keeps only a small thumbnail, the archived thumbnail of a deleted video, or
+// for a deleted niconico video without one, an image of a re-upload of it or
+// the illustration the video showed),
+// read from the optional 投稿作品/upload_covers.csv and packaged into
 // data/works/ like release covers.
 import type { Upload, WorksMedia } from "../src/works/types.ts"
 
@@ -11,6 +13,16 @@ const sourceHosts = new Set([
   "www.nicovideo.jp",
   "www.bilibili.com",
 ])
+
+/**
+ * Third-party pages a deleted niconico video's cover may name: a re-upload
+ * on Youku or Bilibili, or the illustration the video showed on e-shuushuu.
+ */
+const thirdPartyPages = [
+  /^https:\/\/v\.youku\.com\/v_show\/id_[A-Za-z0-9]+={0,2}\.html$/u,
+  /^https:\/\/www\.bilibili\.com\/video\/BV[0-9A-Za-z]{10}\/?$/u,
+  /^https:\/\/e-shuushuu\.net\/image\/[0-9]+\/$/u,
+]
 
 /** The upload a video ID belongs to. */
 function uploadOfVideo(uploaded: Upload[], video: string) {
@@ -29,6 +41,8 @@ function uploadOfVideo(uploaded: Upload[], video: string) {
  * collection also keeps `image_url` and a `note`, which are not published)
  * its packaged cover. The file lies in 投稿作品/covers/, the source page is
  * the page of one of the upload's own videos, and an upload has one cover.
+ * A deleted niconico video may instead name a re-upload's page or an
+ * illustration's page; its image is then a third-party copy.
  * `read` packages a file of the collection and returns its media.
  */
 export async function attachUploadCovers(
@@ -49,11 +63,16 @@ export async function attachUploadCovers(
     } catch {
       throw new Error(`An upload cover has no source page: ${row.video}`)
     }
-    if (
-      page.protocol !== "https:" ||
-      !sourceHosts.has(page.hostname) ||
-      !page.href.includes(row.video)
-    )
+    const own =
+      page.protocol === "https:" &&
+      sourceHosts.has(page.hostname) &&
+      page.href.includes(row.video)
+    const thirdParty =
+      !own &&
+      row.video === upload.niconico &&
+      Boolean(upload.gone?.includes("niconico")) &&
+      thirdPartyPages.some((pattern) => pattern.test(page.href))
+    if (!own && !thirdParty)
       throw new Error(
         `An upload cover's source is not its video's page: ${row.video}`,
       )
@@ -63,7 +82,7 @@ export async function attachUploadCovers(
       width: media.width,
       height: media.height,
       source: page.href,
-      thirdParty: false,
+      thirdParty,
     }
   }
 }

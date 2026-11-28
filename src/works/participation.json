@@ -5130,6 +5130,36 @@
     ]
   },
   {
+    "id": "2014-08-08-9f5d57",
+    "date": "2014-08-08",
+    "title": "メリーメリー ver.鹿乃",
+    "roles": ["vocal"],
+    "forms": ["digital"],
+    "unit": null,
+    "label": "鹿乃",
+    "event": "",
+    "catalog": "",
+    "source": "https://music.apple.com/jp/album/905158819",
+    "cover": {
+      "media": "b599721491d3.jpg",
+      "width": 600,
+      "height": 600,
+      "source": "https://music.apple.com/jp/album/905158819",
+      "sourceLabel": "Apple Music",
+      "thirdParty": true
+    },
+    "tracks": [
+      {
+        "disc": 1,
+        "no": 1,
+        "title": "メリーメリー ver.鹿乃",
+        "credit": "鹿乃",
+        "kano": true,
+        "kanoCredits": []
+      }
+    ]
+  },
+  {
     "id": "2014-08-17-9e8e8e",
     "date": "2014-08-17",
     "title": "カラフルワンダーノート",

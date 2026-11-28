@@ -1,8 +1,8 @@
 {
   "updatedAt": "2026-11-28",
   "summary": {
-    "personal": 46,
-    "participation": 92,
+    "personal": 45,
+    "participation": 93,
     "uploads": 314,
     "firstYear": 2010,
     "lastYear": 2026
@@ -1439,75 +1439,6 @@
       "editions": [],
       "storeBonuses": [],
       "stores": []
-    },
-    {
-      "id": "2014-08-08-9f5d57",
-      "date": "2014-08-08",
-      "title": "メリーメリー ver.鹿乃",
-      "format": "single",
-      "digital": true,
-      "cancelled": false,
-      "unit": null,
-      "label": {
-        "ja": "自主制作 (℗ 2014 鹿乃)",
-        "zh-CN": "自主发行 (℗ 2014 鹿乃)",
-        "en": "Self-released (℗ 2014 鹿乃)"
-      },
-      "catalog": {
-        "ja": "Apple 905158819",
-        "zh-CN": "Apple 905158819",
-        "en": "Apple 905158819"
-      },
-      "covers": [
-        {
-          "url": "/media/works/b599721491d3.jpg",
-          "width": 600,
-          "height": 600,
-          "mimeType": "image/jpeg",
-          "caption": {
-            "ja": "配信ジャケット",
-            "zh-CN": "数字版封面",
-            "en": "Digital cover"
-          },
-          "sourceUrl": "https://music.apple.com/jp/album/905158819",
-          "sourceLabel": null,
-          "credit": null,
-          "thirdParty": true
-        }
-      ],
-      "disc": null,
-      "printedDisc": true,
-      "cutout": null,
-      "tracks": [
-        {
-          "disc": 1,
-          "discLabel": null,
-          "no": 1,
-          "title": "メリーメリー ver.鹿乃",
-          "credit": {
-            "ja": "原曲: 一億円P",
-            "zh-CN": "原曲: 一億円P",
-            "en": "Original: 一億円P"
-          },
-          "note": { "ja": "カバー", "zh-CN": "翻唱", "en": "Cover" },
-          "listen": null
-        }
-      ],
-      "discs": [],
-      "editions": [],
-      "storeBonuses": [],
-      "stores": [
-        {
-          "item": null,
-          "links": [
-            {
-              "platform": "apple_music",
-              "url": "https://music.apple.com/jp/album/905158819",
-              "hiRes": false
-            }
-          ]
-        }
-      ]
     },
     {
       "id": "2014-12-30-89f0ef",
@@ -24507,6 +24438,39 @@
           "title": "World on Color",
           "credit": "伊東歌詞太郎",
           "kano": false,
+          "kanoCredits": []
+        }
+      ]
+    },
+    {
+      "id": "2014-08-08-9f5d57",
+      "date": "2014-08-08",
+      "title": "メリーメリー ver.鹿乃",
+      "roles": ["vocal"],
+      "forms": ["digital"],
+      "unit": null,
+      "label": "鹿乃",
+      "event": "",
+      "catalog": "",
+      "sourceUrl": "https://music.apple.com/jp/album/905158819",
+      "cover": {
+        "url": "/media/works/b599721491d3.jpg",
+        "width": 600,
+        "height": 600,
+        "mimeType": "image/jpeg",
+        "caption": null,
+        "sourceUrl": "https://music.apple.com/jp/album/905158819",
+        "sourceLabel": "Apple Music",
+        "credit": null,
+        "thirdParty": true
+      },
+      "tracks": [
+        {
+          "disc": 1,
+          "no": 1,
+          "title": "メリーメリー ver.鹿乃",
+          "credit": "鹿乃",
+          "kano": true,
           "kanoCredits": []
         }
       ]

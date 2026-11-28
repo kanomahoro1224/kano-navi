@@ -258,6 +258,16 @@ export type Upload = {
   albums: string[]
   /** The songs a compilation holds. */
   tracks: string[]
+  /**
+   * An image of one of its videos the collection packaged: an official large
+   * image where the platform keeps only a small thumbnail, or the archived
+   * thumbnail of a deleted video. It wins over the server's cached cover.
+   */
+  cover?: WorksCover
+  /** The platforms whose video of this upload is deleted. */
+  gone?: WorksPlatform[]
+  /** The Wayback copy of a deleted video's page. */
+  archives?: { niconico?: string }
 }
 
 export type WorksPlatform = "youtube" | "niconico" | "bilibili"
@@ -268,6 +278,11 @@ export type WorksVideoRef = {
   id: string
   /** A YouTube video only channel members can watch. */
   members?: boolean
+  /**
+   * A deleted niconico video's own thumbnail at a larger size, on a Bilibili
+   * re-upload's cover; the server's cover step queues it in place of a lookup.
+   */
+  cover?: string
 }
 
 export type WorksMedia = {

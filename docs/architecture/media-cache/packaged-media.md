@@ -56,16 +56,26 @@ media step, before its download, walks each upload's videos in cover order
 (`PlanWorkCovers` in `internal/store/sqlite/works_covers.go`):
 
 - a video whose stored row has a ready thumbnail, or whose works image is
-  ready, is the upload's cover;
+  ready, is the upload's cover (a stored YouTube thumbnail is cached at the
+  largest size YouTube has, whichever size its row names, see
+  [Lifecycle](lifecycle.md));
 - a stored video whose own thumbnail is still pending or failing waits for
   it, so the shared image is never fetched twice;
 - a YouTube video with neither gets its fixed thumbnail address,
   `https://i.ytimg.com/vi/<id>/maxresdefault.jpg`, registered at once (it
-  steps down to `hqdefault` like any YouTube thumbnail);
-- a niconico or Bilibili video is looked up first: niconico's public
+  steps down to `sddefault` and `hqdefault` like any YouTube thumbnail);
+- a niconico video with a packaged `cover` (a deleted video's thumbnail found
+  larger on a Bilibili re-upload, see
+  [Upload covers](../../development/works-archive.md#upload-covers)) has that
+  address on `*.hdslb.com` registered at once, without a lookup, even when an
+  earlier lookup found the video deleted;
+- any other niconico or Bilibili video is looked up first: niconico's public
   `getthumbinfo` answer names its thumbnail on `nicovideo.cdn.nimg.jp`
   (the large `.L` size is asked for, stepping down to the plain one, which is
-  all older videos have), and Bilibili's view answer names its cover on
+  all older videos have; niconico's `.original` images are signed addresses
+  on another host, and for older videos only an upscale of the small
+  thumbnail, so a genuine large one comes as a packaged upload cover), and
+  Bilibili's view answer names its cover on
   `*.hdslb.com` (see [Sources](../sources/shop.md#works-cover-lookups));
 - a video whose image is missing, at its source or as a ready row whose
   cached file is gone, or whose lookup found it deleted, is passed over for

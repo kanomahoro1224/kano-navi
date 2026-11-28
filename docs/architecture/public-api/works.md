@@ -71,15 +71,22 @@ collector's copy of the release's artwork rather than the publisher's file
 `GET /api/works/upload-list` returns `updatedAt` and `uploads`, the
 collection's uploads oldest first, each `{id, date, song, originalArtist,
 kind, with, niconico, youtube, youtubeMembers, bilibili, bilibiliTitle,
-albums, tracks}`. `kind` is `cover`, `original`, `mv`, `project`,
+albums, tracks, cover, gone, archives}`. `cover` is a Works image the collection packaged
+for the upload (an official large image of one of its videos), or `null`.
+`gone` lists the platforms (`niconico`, `youtube`, `bilibili`) whose video
+the collection found deleted, empty when none, and `archives` is
+`{niconico}`, the Wayback copy of a deleted niconico video's watch page on
+`web.archive.org`, or `null`
+([Deleted uploads](../../development/works-archive.md#deleted-uploads)). `kind` is `cover`, `original`, `mv`, `project`,
 `compilation`, `game` or `composition`. Videos are platform IDs, never URLs:
 `niconico` and `bilibili` are an ID or `null`, `youtube` and
 `youtubeMembers` lists of IDs. `originalArtist`, `with` and `bilibiliTitle`
 are free text, empty when there is none; `albums` (the albums that include
 the recording) and `tracks` (a compilation's songs) are lists of free-text
 names as the collection writes them, not release IDs. The list never joins
-stored data; [`/api/works/uploads`](#works-uploads) adds each upload's cover
-and stored videos by the same upload ID.
+stored data; [`/api/works/uploads`](#works-uploads) adds the cover this
+server cached for each upload and its stored videos by the same upload ID.
+A page shows the packaged `cover` before the cached one.
 
 ## Works Uploads
 

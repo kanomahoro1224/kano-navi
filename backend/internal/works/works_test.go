@@ -24,6 +24,20 @@ func TestParseKeepsWellFormedUploadsAndVideos(t *testing.T) {
 	}
 }
 
+func TestParseKeepsOnlyBilibiliCoversOfNiconicoVideos(t *testing.T) {
+	const cover = "https://i0.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg"
+	index := Parse([]byte(`{"updatedAt":"2026-10-29","uploads":[
+		{"id":"2026-01-01-abcdef","date":"2026-01-01","videos":[
+			{"platform":"youtube","id":"aaaaaaaaaaa","cover":"` + cover + `"},
+			{"platform":"niconico","id":"sm9","cover":"` + cover + `"},
+			{"platform":"niconico","id":"sm10","cover":"http://i0.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg"},
+			{"platform":"niconico","id":"sm11","cover":"https://example.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg"}]}]}`))
+	videos := index.Uploads[0].Videos
+	if len(videos) != 4 || videos[0].Cover != "" || videos[1].Cover != cover || videos[2].Cover != "" || videos[3].Cover != "" {
+		t.Fatalf("videos=%#v", videos)
+	}
+}
+
 func TestPackagedIndexIsReadable(t *testing.T) {
 	index := Packaged()
 	if index.UpdatedAt == "" || len(index.Uploads) == 0 {

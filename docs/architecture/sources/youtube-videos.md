@@ -31,10 +31,12 @@ the page localizes by more than the query, so localized titles need the key.
 
 Video thumbnails are registered and linked to their rows, then the bounded media
 stage downloads pending files from YouTube's `*.ytimg.com` thumbnail CDN
-subdomains (including `i.ytimg.com` and its numbered hosts). A size YouTube
-never generated falls back to the next smaller one, and the thumbnail of an
-upcoming or recent video is revalidated because its URL stays the same when the
-creator replaces the image; see [Media cache](../media-cache.md).
+subdomains (including `i.ytimg.com` and its numbered hosts). The feed names
+`hqdefault`, so the larger sizes are asked for first and a size YouTube never
+generated falls back to the next smaller one. The thumbnail of an upcoming or
+recent video is revalidated because its URL stays the same when the creator
+replaces the image, and a file cached smaller than `maxresdefault` is checked
+again every 30 days; see [Media cache](../media-cache.md).
 
 ## Shorts
 

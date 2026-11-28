@@ -3,7 +3,7 @@
   "summary": {
     "personal": 46,
     "participation": 92,
-    "uploads": 258,
+    "uploads": 299,
     "firstYear": 2010,
     "lastYear": 2026
   },
@@ -170,7 +170,12 @@
             "en": "Original: nana"
           },
           "note": { "ja": "カバー", "zh-CN": "翻唱", "en": "Cover" },
-          "listen": null
+          "listen": {
+            "niconico": "sm11695337",
+            "youtube": [],
+            "youtubeMembers": [],
+            "bilibili": null
+          }
         },
         {
           "disc": 1,

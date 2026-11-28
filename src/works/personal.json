@@ -174,7 +174,13 @@
           {
             "phrase": "coverSong"
           }
-        ]
+        ],
+        "listen": {
+          "niconico": "sm11695337",
+          "youtube": [],
+          "youtubeMembers": [],
+          "bilibili": null
+        }
       },
       {
         "disc": 1,

@@ -24,6 +24,11 @@ const (
 	// mediaLiveWindow is how long after its start or publication a video's
 	// thumbnail is revalidated; an upcoming stream's is revalidated until then.
 	mediaLiveWindow = 24 * time.Hour
+	// mediaUpgradeAfter spaces the checks of a YouTube thumbnail cached
+	// narrower than maxresdefault for a larger size YouTube may have.
+	mediaUpgradeAfter = 30 * 24 * time.Hour
+	// youtubeMaxresWidth is the width of a maxresdefault thumbnail.
+	youtubeMaxresWidth = 1280
 )
 
 // retryableMediaErrors are the download failures retried with backoff.
@@ -48,7 +53,9 @@ func (s *Store) PendingMedia(ctx context.Context, limit int) ([]PendingMedia, er
 	// check or an operator's refresh request. A ready thumbnail whose last
 	// revalidation failed with a code that is not retried waits for such a
 	// watch-page read, never for the timer, so one bad answer cannot stop its
-	// checks for good.
+	// checks for good. A linked YouTube fixed-size thumbnail whose cached file
+	// is narrower than maxresdefault is checked every 30 days, so the larger
+	// size the downloader asks for first replaces it once YouTube has one.
 	rows, err := s.db.QueryContext(ctx, `SELECT id,source,source_url,etag,last_modified FROM (
 		SELECT a.id,a.source,a.source_url,a.last_checked_at,a.created_at,
 		CASE WHEN a.status='ready' THEN COALESCE(a.etag,'') ELSE '' END AS etag,
@@ -72,8 +79,12 @@ func (s *Store) PendingMedia(ctx context.Context, limit int) ([]PendingMedia, er
 			OR (a.status='ready' AND (a.last_error IS NULL OR a.last_error NOT IN`+retryableMediaErrors+`) AND a.source='youtube'
 				AND EXISTS (SELECT 1 FROM media_links ml JOIN videos v ON v.id=ml.owner_id WHERE ml.media_id=a.id AND ml.owner_type='video' AND ml.role='thumbnail'
 					AND julianday(v.live_checked_at)>julianday(COALESCE(a.last_checked_at,a.fetched_at,a.created_at))))
+			OR (a.status='ready' AND a.last_error IS NULL AND a.source='youtube' AND a.width>0 AND a.width<?
+				AND (a.source_url GLOB '*/maxresdefault*' OR a.source_url GLOB '*/sddefault*' OR a.source_url GLOB '*/hqdefault*')
+				AND julianday(COALESCE(a.last_checked_at,a.fetched_at,a.created_at))<=julianday(?)
+				AND EXISTS (SELECT 1 FROM media_links ml WHERE ml.media_id=a.id))
 		)
-	) ORDER BY last_checked_at IS NOT NULL,COALESCE(owner_instant,0) DESC,COALESCE(last_checked_at,created_at),id LIMIT ?`, workflowTime(now), workflowTime(now.Add(-24*time.Hour)), recheck, recheck, live, limit)
+	) ORDER BY last_checked_at IS NOT NULL,COALESCE(owner_instant,0) DESC,COALESCE(last_checked_at,created_at),id LIMIT ?`, workflowTime(now), workflowTime(now.Add(-24*time.Hour)), recheck, recheck, live, youtubeMaxresWidth, workflowTime(now.Add(-mediaUpgradeAfter)), limit)
 	if err != nil {
 		return nil, ErrSourceWrite
 	}

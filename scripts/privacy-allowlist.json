@@ -323,7 +323,7 @@
     },
     {
       "host": "web.archive.org",
-      "reason": "Internet Archive captures that the LINE BLOG archive was recovered from, linked as provenance."
+      "reason": "Internet Archive captures that the LINE BLOG archive was recovered from, linked as provenance, and the Works page's links to captures of deleted niconico watch pages; the server never requests them."
     },
     {
       "host": "www.lisani.jp",

@@ -190,14 +190,43 @@ func ThumbnailFallbacks(raw string) []string {
 	return out
 }
 
-// fetchAsset requests the asset and, while YouTube or niconico reports a size
-// as missing, the next smaller one. The bytes stay under the original URL, so a later
-// revalidation picks up the larger size once YouTube generates it.
+// ThumbnailUpgrades lists the larger sizes of a YouTube thumbnail URL to try,
+// largest first, before the URL itself: a feed or an API answer can name
+// hqdefault or sddefault for a video that also has a larger file. Other URLs
+// have none.
+func ThumbnailUpgrades(raw string) []string {
+	u, err := url.Parse(raw)
+	if err != nil || !strings.HasSuffix(strings.ToLower(u.Hostname()), ".ytimg.com") {
+		return nil
+	}
+	m := thumbnailPath.FindStringSubmatch(u.Path)
+	if m == nil {
+		return nil
+	}
+	dir, id, size, live, ext := m[1], m[2], m[3], m[4], m[5]
+	out := []string{}
+	for _, candidate := range thumbnailSizes {
+		if candidate == size {
+			break
+		}
+		out = append(out, "https://"+u.Host+"/"+dir+"/"+id+"/"+candidate+live+"."+ext)
+	}
+	return out
+}
+
+// fetchAsset requests the larger sizes of a YouTube thumbnail, then the asset
+// itself and, while YouTube or niconico reports a size as missing, the next
+// smaller one; the first file served wins. The bytes stay under the original
+// URL, so a later revalidation picks up the larger size once YouTube
+// generates it.
 func (c *Client) fetchAsset(ctx context.Context, asset sqlite.PendingMedia) (Download, error) {
-	d, err := c.fetch(ctx, asset.SourceURL, asset.ETag, asset.LastModified)
-	for _, next := range ThumbnailFallbacks(asset.SourceURL) {
+	candidates := append(ThumbnailUpgrades(asset.SourceURL), asset.SourceURL)
+	candidates = append(candidates, ThumbnailFallbacks(asset.SourceURL)...)
+	var d Download
+	var err error
+	for i, next := range candidates {
 		var e *Error
-		if !errors.As(err, &e) || e.Code != "media_missing" {
+		if i > 0 && (!errors.As(err, &e) || e.Code != "media_missing") {
 			break
 		}
 		d, err = c.fetch(ctx, next, asset.ETag, asset.LastModified)

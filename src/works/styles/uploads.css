@@ -335,6 +335,11 @@ span.upload-links {
   text-decoration: line-through;
 }
 
+/* An upload whose every video is deleted. */
+.works-deleted {
+  color: var(--danger);
+}
+
 /* The sunken ground of the art, while the server's covers are on their way. */
 .upload-wait {
   position: absolute;

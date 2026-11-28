@@ -31,7 +31,7 @@ type WorkVideoRef struct{ Platform, ID string }
 func (r WorkVideoRef) owner() string { return r.Platform + ":" + r.ID }
 
 // WorkCoverPlan is what one media step does for the works list before
-// downloading: the YouTube thumbnails it queued, the lookups it should make
+// downloading: the YouTube thumbnails and packaged covers it queued, the lookups it should make
 // (newest upload first), and how the uploads stand.
 type WorkCoverPlan struct {
 	Queued  int
@@ -251,7 +251,9 @@ func (s *Store) workVideoCover(ctx context.Context, state *workCoverState, video
 	if storedWaiting {
 		return workCover{waiting: true}
 	}
-	if video.Platform == works.YouTube {
+	// A YouTube thumbnail and a packaged cover have a fixed address, queued
+	// without a lookup; a packaged cover stands in for a deleted video's.
+	if video.Platform == works.YouTube || video.Cover != "" {
 		return workCover{lookup: true}
 	}
 	lookup, ok := state.lookups[storedKey(video.Platform, video.ID)]
@@ -294,8 +296,9 @@ func youtubeWorkThumbnail(id string) string {
 	return "https://i.ytimg.com/vi/" + id + "/maxresdefault.jpg"
 }
 
-// PlanWorkCovers queues the YouTube thumbnails the works list needs and
-// returns the niconico and Bilibili lookups that are due, newest upload first.
+// PlanWorkCovers queues the YouTube thumbnails and packaged covers the works
+// list needs and returns the niconico and Bilibili lookups that are due,
+// newest upload first.
 func (s *Store) PlanWorkCovers(ctx context.Context, index works.Index, now time.Time) (WorkCoverPlan, error) {
 	out := WorkCoverPlan{Lookups: []WorkVideoRef{}}
 	if s == nil || !s.workflowWritable {
@@ -306,7 +309,11 @@ func (s *Store) PlanWorkCovers(ctx context.Context, index works.Index, now time.
 	if err != nil {
 		return out, err
 	}
-	queue := []WorkVideoRef{}
+	type queuedCover struct {
+		ref         WorkVideoRef
+		source, url string
+	}
+	queue := []queuedCover{}
 	uploads := slices.Clone(index.Uploads)
 	slices.SortStableFunc(uploads, func(a, b works.Upload) int { return strings.Compare(b.Date, a.Date) })
 	for _, upload := range uploads {
@@ -319,7 +326,10 @@ func (s *Store) PlanWorkCovers(ctx context.Context, index works.Index, now time.
 		case next == nil:
 			out.Uncovered++
 		case next.Platform == works.YouTube:
-			queue = append(queue, WorkVideoRef{next.Platform, next.ID})
+			queue = append(queue, queuedCover{WorkVideoRef{next.Platform, next.ID}, "youtube", youtubeWorkThumbnail(next.ID)})
+			out.Waiting++
+		case next.Cover != "":
+			queue = append(queue, queuedCover{WorkVideoRef{next.Platform, next.ID}, next.Platform, next.Cover})
 			out.Waiting++
 		default:
 			out.Lookups = append(out.Lookups, WorkVideoRef{next.Platform, next.ID})
@@ -338,8 +348,8 @@ func (s *Store) PlanWorkCovers(ctx context.Context, index works.Index, now time.
 		return out, err
 	}
 	stamp := workflowTime(now)
-	for _, ref := range queue {
-		if err = replaceMediaLink(ctx, tx, "youtube", youtubeWorkThumbnail(ref.ID), workVideoOwner, ref.owner(), "thumbnail", 0, stamp); err != nil {
+	for _, item := range queue {
+		if err = replaceMediaLink(ctx, tx, item.source, item.url, workVideoOwner, item.ref.owner(), "thumbnail", 0, stamp); err != nil {
 			return out, ErrSourceWrite
 		}
 	}

@@ -156,6 +156,7 @@ export const worksMessages = {
     "works.platform.bilibili": "bilibili",
     "works.noLink": "无公开链接",
     "works.videoGone": "已无法观看",
+    "works.deleted": "已删除",
     "works.recent.title": "最新投稿",
     "works.recent.since": "{date} 之后 · {count} 首",
     "works.recent.more": "再显示 {count} 首",
@@ -317,6 +318,7 @@ export const worksMessages = {
     "works.platform.bilibili": "bilibili",
     "works.noLink": "公開リンクなし",
     "works.videoGone": "視聴できません",
+    "works.deleted": "削除済み",
     "works.recent.title": "新しい投稿",
     "works.recent.since": "{date}以降 · {count} 曲",
     "works.recent.more": "あと {count} 曲を表示",
@@ -480,6 +482,7 @@ export const worksMessages = {
     "works.platform.bilibili": "bilibili",
     "works.noLink": "No public link",
     "works.videoGone": "No longer watchable",
+    "works.deleted": "Deleted",
     "works.recent.title": "Newer uploads",
     "works.recent.since": ({ date, count }: { date: any; count: any }) =>
       `After ${date} · ${count} ${count === 1 ? "song" : "songs"}`,

@@ -1,5 +1,128 @@
 [
   {
+    "id": "2010-01-06-76fee5",
+    "date": "2010-01-06",
+    "song": "恋愛サーキュレーション",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm9310687",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100803061546/https://www.nicovideo.jp/watch/sm9310687"
+    },
+    "cover": {
+      "media": "5a5234773e13.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm9310687",
+      "thirdParty": false
+    }
+  },
+  {
+    "id": "2010-01-25-77766c",
+    "date": "2010-01-25",
+    "song": "君の知らない物語",
+    "originalArtist": "supercell",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm9486142",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100907021808/https://www.nicovideo.jp/watch/sm9486142"
+    }
+  },
+  {
+    "id": "2010-02-23-1c3115",
+    "date": "2010-02-23",
+    "song": "なきむしのはつこい",
+    "originalArtist": "EasyPop",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm9813674",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100924131032/https://www.nicovideo.jp/watch/sm9813674"
+    },
+    "cover": {
+      "media": "7665e6810ab9.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm9813674",
+      "thirdParty": false
+    }
+  },
+  {
+    "id": "2010-02-23-6084d4",
+    "date": "2010-02-23",
+    "song": "シザーハンズ",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm9813915",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100731185222/https://www.nicovideo.jp/watch/sm9813915"
+    },
+    "cover": {
+      "media": "39b6ad87af90.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm9813915",
+      "thirdParty": false
+    }
+  },
+  {
+    "id": "2010-03-26-216d00",
+    "date": "2010-03-26",
+    "song": "どうでもいい！",
+    "originalArtist": "ぶりる",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm10163511",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100401155231/https://www.nicovideo.jp/watch/sm10163511"
+    },
+    "cover": {
+      "media": "7402047acf9d.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm10163511",
+      "thirdParty": false
+    }
+  },
+  {
     "id": "2010-03-28-2eb885",
     "date": "2010-03-28",
     "song": "ミラーボールガール",
@@ -15,6 +138,47 @@
     "tracks": []
   },
   {
+    "id": "2010-04-03-cedf4c",
+    "date": "2010-04-03",
+    "song": "愛に届かない",
+    "originalArtist": "EasyPop",
+    "kind": "cover",
+    "with": "",
+    "niconico": "nm10261567",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": []
+  },
+  {
+    "id": "2010-05-23-ff2ba3",
+    "date": "2010-05-23",
+    "song": "ほらほら",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm10822034",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100908083811/https://www.nicovideo.jp/watch/sm10822034"
+    },
+    "cover": {
+      "media": "aa947c794389.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm10822034",
+      "thirdParty": false
+    }
+  },
+  {
     "id": "2010-05-25-348136",
     "date": "2010-05-25",
     "song": "ヒャクニチソウ",
@@ -22,6 +186,127 @@
     "kind": "cover",
     "with": "",
     "niconico": "sm10842424",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": []
+  },
+  {
+    "id": "2010-05-27-134462",
+    "date": "2010-05-27",
+    "song": "虹色アフタヌーン",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm10862294",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20210228043523/https://www.nicovideo.jp/watch/sm10862294"
+    }
+  },
+  {
+    "id": "2010-05-28-16998d",
+    "date": "2010-05-28",
+    "song": "おちゃめ機能",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm10868381",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100601114505/https://www.nicovideo.jp/watch/sm10868381"
+    },
+    "cover": {
+      "media": "632632fe12fe.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm10868381",
+      "thirdParty": false
+    }
+  },
+  {
+    "id": "2010-05-30-1905e3",
+    "date": "2010-05-30",
+    "song": "カントリーガール",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm10896946",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20210228135546/https://www.nicovideo.jp/watch/sm10896946"
+    },
+    "cover": {
+      "media": "23d88a607723.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm10896946",
+      "thirdParty": false
+    }
+  },
+  {
+    "id": "2010-06-26-5878d7",
+    "date": "2010-06-26",
+    "song": "The cherry blossom front",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm11186225",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100702043015/https://www.nicovideo.jp/watch/sm11186225"
+    }
+  },
+  {
+    "id": "2010-07-02-bcbd62",
+    "date": "2010-07-02",
+    "song": "恋の特急みらくるメッセンジャー！",
+    "originalArtist": "ぶりる",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm11249532",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"]
+  },
+  {
+    "id": "2010-07-03-548db1",
+    "date": "2010-07-03",
+    "song": "ふでペン ～ボールペン～",
+    "originalArtist": "放課後ティータイム",
+    "kind": "cover",
+    "with": "コノイ",
+    "niconico": "sm11257483",
     "youtube": [],
     "youtubeMembers": [],
     "bilibili": null,
@@ -66,6 +351,25 @@
     "tracks": []
   },
   {
+    "id": "2010-07-25-b00e0f",
+    "date": "2010-07-25",
+    "song": "GO!GO!MANIAC",
+    "originalArtist": "放課後ティータイム",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm11515804",
+    "youtube": [],
+    "youtubeMembers": ["FH9wiV3gYNI"],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100729101434/https://www.nicovideo.jp/watch/sm11515804"
+    }
+  },
+  {
     "id": "2010-08-03-488478",
     "date": "2010-08-03",
     "song": "セカイにただヒトリの",
@@ -96,6 +400,106 @@
     "tracks": []
   },
   {
+    "id": "2010-08-10-7da3e0",
+    "date": "2010-08-10",
+    "song": "リフレクション",
+    "originalArtist": "Sevencolors",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm11695337",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [
+      "ばんび～の（2011）",
+      "Sevencolors Works 2010-2011 Best（2011）"
+    ],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100820043145/https://www.nicovideo.jp/watch/sm11695337"
+    },
+    "cover": {
+      "media": "393b25c047ec.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm11695337",
+      "thirdParty": false
+    }
+  },
+  {
+    "id": "2010-09-08-35969c",
+    "date": "2010-09-08",
+    "song": "ショコラ",
+    "originalArtist": "TOKOTOKO（西沢さんP）",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm12035486",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100912183003/https://www.nicovideo.jp/watch/sm12035486"
+    },
+    "cover": {
+      "media": "53903d841b30.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm12035486",
+      "thirdParty": false
+    }
+  },
+  {
+    "id": "2010-09-16-4e2c56",
+    "date": "2010-09-16",
+    "song": "ARPK",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm12123072",
+    "youtube": [],
+    "youtubeMembers": ["ssl2SwzZa7g"],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20100923024858/https://www.nicovideo.jp/watch/sm12123072"
+    }
+  },
+  {
+    "id": "2010-09-28-5c0ca7",
+    "date": "2010-09-28",
+    "song": "アンチクロロベンゼン",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm12262325",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20101003214426/https://www.nicovideo.jp/watch/sm12262325"
+    },
+    "cover": {
+      "media": "dc2896ab54a4.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm12262325",
+      "thirdParty": false
+    }
+  },
+  {
     "id": "2010-10-04-17e495",
     "date": "2010-10-04",
     "song": "檸檬",
@@ -109,6 +513,77 @@
     "bilibiliTitle": "",
     "albums": [],
     "tracks": []
+  },
+  {
+    "id": "2010-10-12-e46083",
+    "date": "2010-10-12",
+    "song": "ホノカ",
+    "originalArtist": "アリエP",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm12410179",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20101017032600/https://www.nicovideo.jp/watch/sm12410179"
+    },
+    "cover": {
+      "media": "f2235150b61f.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm12410179",
+      "thirdParty": false
+    }
+  },
+  {
+    "id": "2010-10-25-ef3140",
+    "date": "2010-10-25",
+    "song": "ウソナキスト",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm12547989",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20101030213926/https://www.nicovideo.jp/watch/sm12547989"
+    }
+  },
+  {
+    "id": "2010-12-08-b7f4c5",
+    "date": "2010-12-08",
+    "song": "One Night Disco",
+    "originalArtist": "nana",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm12974785",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20101213160522/https://www.nicovideo.jp/watch/sm12974785"
+    },
+    "cover": {
+      "media": "d491389e16d1.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm12974785",
+      "thirdParty": false
+    }
   },
   {
     "id": "2010-12-16-c0917a",
@@ -141,6 +616,77 @@
     "tracks": []
   },
   {
+    "id": "2011-01-20-8d6684",
+    "date": "2011-01-20",
+    "song": "モノクロスロード",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm13358101",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20110125202431/https://www.nicovideo.jp/watch/sm13358101"
+    },
+    "cover": {
+      "media": "b9c5d6065da1.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm13358101",
+      "thirdParty": false
+    }
+  },
+  {
+    "id": "2011-01-23-adc233",
+    "date": "2011-01-23",
+    "song": "ストロボラスト",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm13390396",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20110125005217/https://www.nicovideo.jp/watch/sm13390396"
+    }
+  },
+  {
+    "id": "2011-02-08-ced0c3",
+    "date": "2011-02-08",
+    "song": "スキキライ",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm13538363",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20110214111559/https://www.nicovideo.jp/watch/sm13538363"
+    },
+    "cover": {
+      "media": "9c822678cff5.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm13538363",
+      "thirdParty": false
+    }
+  },
+  {
     "id": "2011-02-23-5d1d83",
     "date": "2011-02-23",
     "song": "世界は難しく出来てない",
@@ -153,6 +699,21 @@
     "bilibili": null,
     "bilibiliTitle": "",
     "albums": [],
+    "tracks": []
+  },
+  {
+    "id": "2011-03-04-4b7c09",
+    "date": "2011-03-04",
+    "song": "空想少女",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm13769807",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": ["passion -Dancing battle girls-（2011）"],
     "tracks": []
   },
   {
@@ -186,6 +747,25 @@
     "tracks": []
   },
   {
+    "id": "2011-04-19-fa9e00",
+    "date": "2011-04-19",
+    "song": "コネクト - DANCE mix -",
+    "originalArtist": "ClariS",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm14205759",
+    "youtube": [],
+    "youtubeMembers": ["Zm4cYn_5Djw"],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20110424133106/https://www.nicovideo.jp/watch/sm14205759"
+    }
+  },
+  {
     "id": "2011-05-28-5ba21b",
     "date": "2011-05-28",
     "song": "よるがくればまた",
@@ -193,6 +773,40 @@
     "kind": "cover",
     "with": "",
     "niconico": "sm14581269",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": []
+  },
+  {
+    "id": "2011-05-31-d42c92",
+    "date": "2011-05-31",
+    "song": "Human",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm14612609",
+    "youtube": [],
+    "youtubeMembers": ["caA93c0j1L4"],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20110607225303/https://www.nicovideo.jp/watch/sm14612609"
+    }
+  },
+  {
+    "id": "2011-06-21-17453f",
+    "date": "2011-06-21",
+    "song": "te-yut-te",
+    "originalArtist": "フェイP",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm14811214",
     "youtube": [],
     "youtubeMembers": [],
     "bilibili": null,
@@ -214,6 +828,32 @@
     "bilibiliTitle": "",
     "albums": [],
     "tracks": []
+  },
+  {
+    "id": "2011-06-30-bbf463",
+    "date": "2011-06-30",
+    "song": "ジュブナイル",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm14887043",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20110705001943/https://www.nicovideo.jp/watch/sm14887043"
+    },
+    "cover": {
+      "media": "0026f7f41ce5.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm14887043",
+      "thirdParty": false
+    }
   },
   {
     "id": "2011-07-02-0b1bd6",
@@ -306,6 +946,47 @@
     "tracks": []
   },
   {
+    "id": "2011-09-03-feeffe",
+    "date": "2011-09-03",
+    "song": "トゥインクル",
+    "originalArtist": "Junky",
+    "kind": "cover",
+    "with": "なゆごろう",
+    "niconico": "sm15503840",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": []
+  },
+  {
+    "id": "2011-09-07-f6f415",
+    "date": "2011-09-07",
+    "song": "東京テディベア",
+    "originalArtist": "Neru",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm15538906",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20151118062724/https://www.nicovideo.jp/watch/sm15538906"
+    },
+    "cover": {
+      "media": "53082811e9fb.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm15538906",
+      "thirdParty": false
+    }
+  },
+  {
     "id": "2011-09-09-5bbe81",
     "date": "2011-09-09",
     "song": "intention",
@@ -364,6 +1045,32 @@
     "bilibiliTitle": "",
     "albums": [],
     "tracks": []
+  },
+  {
+    "id": "2011-12-13-8363dc",
+    "date": "2011-12-13",
+    "song": "ラストループ",
+    "originalArtist": "",
+    "kind": "mv",
+    "with": "",
+    "niconico": "sm16417348",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": ["終末一般論（2011）"],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20120229190819/https://www.nicovideo.jp/watch/sm16417348"
+    },
+    "cover": {
+      "media": "ff3a89d200be.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm16417348",
+      "thirdParty": false
+    }
   },
   {
     "id": "2011-12-23-6ea335",
@@ -469,6 +1176,32 @@
     "bilibiliTitle": "",
     "albums": ["フキゲンアンテナ（2012）"],
     "tracks": []
+  },
+  {
+    "id": "2012-05-01-d384d2",
+    "date": "2012-05-01",
+    "song": "怪盗・窪園チヨコは絶対ミスらない",
+    "originalArtist": "ぽわぽわP",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm17700421",
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20120508090044/https://www.nicovideo.jp/watch/sm17700421"
+    },
+    "cover": {
+      "media": "7f5a8c165920.jpg",
+      "width": 130,
+      "height": 100,
+      "source": "https://www.nicovideo.jp/watch/sm17700421",
+      "thirdParty": false
+    }
   },
   {
     "id": "2012-05-12-29c851",
@@ -1056,7 +1789,14 @@
     "bilibili": "BV1MV411b7bF",
     "bilibiliTitle": "【鹿乃】活在当下的少女/今をかける少女",
     "albums": ["nowhere（2016）"],
-    "tracks": []
+    "tracks": [],
+    "cover": {
+      "media": "94df4f8d8c97.jpg",
+      "width": 1153,
+      "height": 721,
+      "source": "https://www.bilibili.com/video/BV1MV411b7bF",
+      "thirdParty": false
+    }
   },
   {
     "id": "2016-08-12-2a6c25",
@@ -1091,6 +1831,25 @@
     "bilibiliTitle": "",
     "albums": ["nameless（2016）", "アルストロメリア（2017）"],
     "tracks": []
+  },
+  {
+    "id": "2016-11-26-95f067",
+    "date": "2016-11-26",
+    "song": "妄想感傷代償連盟",
+    "originalArtist": "DECO*27",
+    "kind": "cover",
+    "with": "",
+    "niconico": "sm30117694",
+    "youtube": [],
+    "youtubeMembers": ["Yxa9xhaxKs0"],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": [],
+    "gone": ["niconico"],
+    "archives": {
+      "niconico": "https://web.archive.org/web/20161127070407/https://www.nicovideo.jp/watch/sm30117694"
+    }
   },
   {
     "id": "2017-03-18-560874",
@@ -1253,7 +2012,14 @@
     "bilibili": "BV1nW411c7PW",
     "bilibiliTitle": "[鹿乃]《 ハイタ 歌ってみた 》",
     "albums": [],
-    "tracks": []
+    "tracks": [],
+    "cover": {
+      "media": "42cdd2faef91.jpg",
+      "width": 1320,
+      "height": 825,
+      "source": "https://www.bilibili.com/video/BV1nW411c7PW",
+      "thirdParty": false
+    }
   },
   {
     "id": "2018-07-06-8543b4",
@@ -1358,7 +2124,14 @@
     "bilibili": "BV1ct411t74U",
     "bilibiliTitle": "[鹿乃 feat.洛天依]《 灰と境界 》",
     "albums": ["blue（2019）"],
-    "tracks": []
+    "tracks": [],
+    "cover": {
+      "media": "f50177028c19.jpg",
+      "width": 1000,
+      "height": 625,
+      "source": "https://www.bilibili.com/video/BV1ct411t74U",
+      "thirdParty": false
+    }
   },
   {
     "id": "2019-02-08-bea020",
@@ -1403,7 +2176,14 @@
     "bilibili": "BV1nb411L7ha",
     "bilibiliTitle": "[鹿乃]《 勾指起誓 》",
     "albums": [],
-    "tracks": []
+    "tracks": [],
+    "cover": {
+      "media": "9ac1acf91ab4.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "https://www.bilibili.com/video/BV1nb411L7ha",
+      "thirdParty": false
+    }
   },
   {
     "id": "2019-06-14-5ec188",
@@ -1478,7 +2258,14 @@
     "bilibili": "BV1U441117TN",
     "bilibiliTitle": "[鹿乃]《 ルカルカ☆ナイトフィーバー 》",
     "albums": ["いつかの約束を君に（2019）"],
-    "tracks": []
+    "tracks": [],
+    "cover": {
+      "media": "56f25800bffe.jpg",
+      "width": 1920,
+      "height": 1080,
+      "source": "https://www.bilibili.com/video/BV1U441117TN",
+      "thirdParty": false
+    }
   },
   {
     "id": "2019-09-23-b510df",
@@ -1811,6 +2598,41 @@
     "tracks": []
   },
   {
+    "id": "2020-06-25-922cea",
+    "date": "2020-06-25",
+    "song": "直播歌曲CUT合集",
+    "originalArtist": "",
+    "kind": "compilation",
+    "with": "",
+    "niconico": null,
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": "BV1Ga4y1e7F5",
+    "bilibiliTitle": "【鹿乃】直播歌曲CUT合集（更新2020/10/07）【Bambi】",
+    "albums": [],
+    "tracks": [
+      "小さな恋のうた",
+      "Cagayake!GIRLS",
+      "チカっとチカ千花っ",
+      "U&I",
+      "ギー太に首ったけ",
+      "ふわふわ時間",
+      "今をかける少女",
+      "アイロニ",
+      "花に亡霊",
+      "この世界を愛したい",
+      "会いたい",
+      "心做し",
+      "なだめスかし Negotiation",
+      "エンディングノート",
+      "夏祭り",
+      "secret base",
+      "ソラニン",
+      "変わらないもの",
+      "unravel"
+    ]
+  },
+  {
     "id": "2020-07-09-fb9be1",
     "date": "2020-07-09",
     "song": "那些花儿",
@@ -1995,6 +2817,21 @@
     "tracks": []
   },
   {
+    "id": "2020-11-11-a6f7a0",
+    "date": "2020-11-11",
+    "song": "天使と悪魔",
+    "originalArtist": "40mP",
+    "kind": "project",
+    "with": "結目ユイ、YuNi",
+    "niconico": null,
+    "youtube": ["tSAokx35HM8"],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": []
+  },
+  {
     "id": "2020-11-13-ca0163",
     "date": "2020-11-13",
     "song": "寄明月",
@@ -2073,6 +2910,21 @@
     "tracks": []
   },
   {
+    "id": "2021-02-05-17442c",
+    "date": "2021-02-05",
+    "song": "インサイド",
+    "originalArtist": "",
+    "kind": "project",
+    "with": "GALDE'rLa、YuNi",
+    "niconico": null,
+    "youtube": ["VBaasesFvbM"],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": []
+  },
+  {
     "id": "2021-02-10-cb1b87",
     "date": "2021-02-10",
     "song": "SAKURA",
@@ -2103,6 +2955,21 @@
     "tracks": []
   },
   {
+    "id": "2021-02-27-e109a8",
+    "date": "2021-02-27",
+    "song": "Selfish Flower",
+    "originalArtist": "",
+    "kind": "project",
+    "with": "花泉じょあ、YuNi",
+    "niconico": null,
+    "youtube": ["87GCf6lmlIY"],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": []
+  },
+  {
     "id": "2021-03-15-830ce2",
     "date": "2021-03-15",
     "song": "テロメアの産声",
@@ -2114,6 +2981,21 @@
     "youtubeMembers": [],
     "bilibili": "BV1Tv41187TJ",
     "bilibiliTitle": "《テロメアの産声/Telomere's first cry》翻唱【鹿乃】",
+    "albums": [],
+    "tracks": []
+  },
+  {
+    "id": "2021-03-20-2a07e6",
+    "date": "2021-03-20",
+    "song": "センゴクフードファイター",
+    "originalArtist": "",
+    "kind": "project",
+    "with": "黄ノ星つくり、YuNi",
+    "niconico": null,
+    "youtube": ["DWqYgvOKWKs"],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
     "albums": [],
     "tracks": []
   },
@@ -2373,6 +3255,21 @@
     "tracks": []
   },
   {
+    "id": "2021-10-29-43922a",
+    "date": "2021-10-29",
+    "song": "弹弹木吉他哼哼歌",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": null,
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": "BV1TL4y1z7Ya",
+    "bilibiliTitle": "弹弹木吉他哼哼歌【鹿乃】",
+    "albums": [],
+    "tracks": []
+  },
+  {
     "id": "2021-11-05-0d4884",
     "date": "2021-11-05",
     "song": "回响",
@@ -2385,6 +3282,36 @@
     "bilibili": "BV1Lh411t7SN",
     "bilibiliTitle": "[鹿乃＆扇宝]《 回响 》",
     "albums": ["星梦偶像计划广播剧原声带 Vol.1下（2021）"],
+    "tracks": []
+  },
+  {
+    "id": "2021-11-09-70811c",
+    "date": "2021-11-09",
+    "song": "Sincerely",
+    "originalArtist": "",
+    "kind": "cover",
+    "with": "",
+    "niconico": null,
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": "BV13F411Y7Vc",
+    "bilibiliTitle": "因为看了紫罗兰永恒花园，所以稍微唱一点。",
+    "albums": [],
+    "tracks": []
+  },
+  {
+    "id": "2021-11-21-055cd8",
+    "date": "2021-11-21",
+    "song": "ようこそジャパリパークへ",
+    "originalArtist": "どうぶつビスケッツ×PPP",
+    "kind": "cover",
+    "with": "",
+    "niconico": null,
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": "BV19f4y1N7Re",
+    "bilibiliTitle": "稍微弹唱了一下，这样就能混进兽娘动物园啦",
+    "albums": [],
     "tracks": []
   },
   {
@@ -2414,6 +3341,21 @@
     "youtubeMembers": [],
     "bilibili": "BV1ES4y1X7yN",
     "bilibiliTitle": "[鹿乃]《 热爱105°C的你 》",
+    "albums": [],
+    "tracks": []
+  },
+  {
+    "id": "2021-12-10-212047",
+    "date": "2021-12-10",
+    "song": "偽りの街",
+    "originalArtist": "すこっぷ",
+    "kind": "project",
+    "with": "巻乃もなか、YuNi",
+    "niconico": null,
+    "youtube": ["zP2yzgTh56E"],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
     "albums": [],
     "tracks": []
   },
@@ -2612,6 +3554,21 @@
     "tracks": []
   },
   {
+    "id": "2022-05-30-a72c54",
+    "date": "2022-05-30",
+    "song": "境界に立つ",
+    "originalArtist": "蝶々",
+    "kind": "project",
+    "with": "CanCana、YuNi",
+    "niconico": null,
+    "youtube": ["M-cUwrRxBBc"],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "albums": [],
+    "tracks": []
+  },
+  {
     "id": "2022-06-11-58e649",
     "date": "2022-06-11",
     "song": "シンデレラボーイ",
@@ -2669,7 +3626,14 @@
     "bilibili": "BV1RV4y1x7Ct",
     "bilibiliTitle": "[鹿乃]《 Identity _ アイデンティティ 》",
     "albums": [],
-    "tracks": []
+    "tracks": [],
+    "cover": {
+      "media": "df2881eb02e9.jpg",
+      "width": 1280,
+      "height": 720,
+      "source": "https://www.nicovideo.jp/watch/sm40903382",
+      "thirdParty": false
+    }
   },
   {
     "id": "2022-08-25-d03644",
@@ -2683,6 +3647,28 @@
     "youtubeMembers": [],
     "bilibili": "BV13V4y1x77w",
     "bilibiliTitle": "[鹿乃]《 魔法少女与巧克力 _ 魔法少女とチョコレゐト 》",
+    "albums": [],
+    "tracks": [],
+    "cover": {
+      "media": "08201395f9a4.jpg",
+      "width": 960,
+      "height": 540,
+      "source": "https://www.nicovideo.jp/watch/sm40971345",
+      "thirdParty": false
+    }
+  },
+  {
+    "id": "2022-08-25-913a1c",
+    "date": "2022-08-25",
+    "song": "ねぇねぇねぇ。",
+    "originalArtist": "ピノキオピー",
+    "kind": "cover",
+    "with": "こはならむ",
+    "niconico": null,
+    "youtube": [],
+    "youtubeMembers": [],
+    "bilibili": "BV12g411r7mB",
+    "bilibiliTitle": "【鹿乃×こはならむ】翻唱《ねぇねぇねぇ（呐呐呐。 ）》",
     "albums": [],
     "tracks": []
   },
@@ -2699,7 +3685,14 @@
     "bilibili": "BV1GP411L7f3",
     "bilibiliTitle": "[鹿乃＆lon]《 summertime 》",
     "albums": [],
-    "tracks": []
+    "tracks": [],
+    "cover": {
+      "media": "c6dfd0aac106.jpg",
+      "width": 960,
+      "height": 540,
+      "source": "https://www.nicovideo.jp/watch/sm40988121",
+      "thirdParty": false
+    }
   },
   {
     "id": "2022-09-01-e8c706",
@@ -2729,7 +3722,14 @@
     "bilibili": null,
     "bilibiliTitle": "",
     "albums": [],
-    "tracks": []
+    "tracks": [],
+    "cover": {
+      "media": "5f6edf1c10c4.jpg",
+      "width": 1280,
+      "height": 720,
+      "source": "https://www.nicovideo.jp/watch/sm41050672",
+      "thirdParty": false
+    }
   },
   {
     "id": "2022-09-10-31e38e",
@@ -2744,7 +3744,14 @@
     "bilibili": null,
     "bilibiliTitle": "",
     "albums": [],
-    "tracks": []
+    "tracks": [],
+    "cover": {
+      "media": "d69d53b3704e.jpg",
+      "width": 960,
+      "height": 540,
+      "source": "https://www.nicovideo.jp/watch/sm41060113",
+      "thirdParty": false
+    }
   },
   {
     "id": "2022-09-19-ba4322",
@@ -2789,7 +3796,14 @@
     "bilibili": "BV1Qe4y1q7fA",
     "bilibiliTitle": "[鹿乃＆lon]《 HELLO MY TREAT 》",
     "albums": ["はっぴーらいふ（2022）"],
-    "tracks": []
+    "tracks": [],
+    "cover": {
+      "media": "5c5e637d6262.jpg",
+      "width": 960,
+      "height": 540,
+      "source": "https://www.nicovideo.jp/watch/sm41204631",
+      "thirdParty": false
+    }
   },
   {
     "id": "2022-10-19-28e652",
@@ -3634,51 +4648,6 @@
     "tracks": []
   },
   {
-    "id": "2026-01-10-76e440",
-    "date": "2026-01-10",
-    "song": "Human",
-    "originalArtist": "",
-    "kind": "cover",
-    "with": "",
-    "niconico": null,
-    "youtube": [],
-    "youtubeMembers": ["caA93c0j1L4"],
-    "bilibili": null,
-    "bilibiliTitle": "",
-    "albums": [],
-    "tracks": []
-  },
-  {
-    "id": "2026-01-10-eeabdc",
-    "date": "2026-01-10",
-    "song": "ARPK",
-    "originalArtist": "",
-    "kind": "cover",
-    "with": "",
-    "niconico": null,
-    "youtube": [],
-    "youtubeMembers": ["ssl2SwzZa7g"],
-    "bilibili": null,
-    "bilibiliTitle": "",
-    "albums": [],
-    "tracks": []
-  },
-  {
-    "id": "2026-01-10-e8773a",
-    "date": "2026-01-10",
-    "song": "GO!GO!MANIAC",
-    "originalArtist": "放課後ティータイム",
-    "kind": "cover",
-    "with": "",
-    "niconico": null,
-    "youtube": [],
-    "youtubeMembers": ["FH9wiV3gYNI"],
-    "bilibili": null,
-    "bilibiliTitle": "",
-    "albums": [],
-    "tracks": []
-  },
-  {
     "id": "2026-01-28-ebdeba",
     "date": "2026-01-28",
     "song": "呐呐呐",
@@ -3694,21 +4663,6 @@
     "tracks": []
   },
   {
-    "id": "2026-01-28-a81139",
-    "date": "2026-01-28",
-    "song": "コネクト - DANCE mix -",
-    "originalArtist": "ClariS",
-    "kind": "cover",
-    "with": "",
-    "niconico": null,
-    "youtube": [],
-    "youtubeMembers": ["Zm4cYn_5Djw"],
-    "bilibili": null,
-    "bilibiliTitle": "",
-    "albums": [],
-    "tracks": []
-  },
-  {
     "id": "2026-02-01-f70fa1",
     "date": "2026-02-01",
     "song": "IRIS OUT",
@@ -3720,21 +4674,6 @@
     "youtubeMembers": [],
     "bilibili": "BV1Bs6tB3EeB",
     "bilibiliTitle": "[鹿乃]《IRIS OUT》",
-    "albums": [],
-    "tracks": []
-  },
-  {
-    "id": "2026-03-04-aa33e6",
-    "date": "2026-03-04",
-    "song": "妄想感傷代償連盟",
-    "originalArtist": "DECO*27",
-    "kind": "cover",
-    "with": "",
-    "niconico": null,
-    "youtube": [],
-    "youtubeMembers": ["Yxa9xhaxKs0"],
-    "bilibili": null,
-    "bilibiliTitle": "",
     "albums": [],
     "tracks": []
   },
@@ -3886,7 +4825,14 @@
     "bilibili": "BV1CmHw6eEGE",
     "bilibiliTitle": "鹿乃 翻唱《奏》",
     "albums": [],
-    "tracks": []
+    "tracks": [],
+    "cover": {
+      "media": "030c13522370.jpg",
+      "width": 1280,
+      "height": 720,
+      "source": "https://www.youtube.com/watch?v=e6acfMolexU",
+      "thirdParty": false
+    }
   },
   {
     "id": "2026-10-29-ca14fc",
@@ -3930,6 +4876,21 @@
     "youtubeMembers": [],
     "bilibili": "BV1CkyYzZE5A",
     "bilibiliTitle": "鹿乃 翻唱《 月兔回旋于空中 / 回る空うさぎ 》",
+    "albums": [],
+    "tracks": []
+  },
+  {
+    "id": "2026-11-28-f0eca1",
+    "date": "2026-11-28",
+    "song": "創聖のアクエリオン",
+    "originalArtist": "AKINO",
+    "kind": "cover",
+    "with": "",
+    "niconico": null,
+    "youtube": ["GHikg4z5AdU"],
+    "youtubeMembers": [],
+    "bilibili": "BV11514z2EAA",
+    "bilibiliTitle": "鹿乃 翻唱《 创圣的大天使 / 創聖のアクエリオン 》",
     "albums": [],
     "tracks": []
   }

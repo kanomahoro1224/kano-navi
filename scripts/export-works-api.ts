@@ -256,6 +256,9 @@ export function worksUploadListBody() {
       bilibiliTitle: upload.bilibiliTitle,
       albums: upload.albums,
       tracks: upload.tracks,
+      cover: upload.cover ? worksApiImage(upload.cover) : null,
+      gone: upload.gone ?? [],
+      archives: { niconico: upload.archives?.niconico ?? null },
     })),
   }
 }

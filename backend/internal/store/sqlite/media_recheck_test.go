@@ -107,3 +107,56 @@ func TestRemainingMediaCountsOnlyNeverCheckedQueuedAssets(t *testing.T) {
 		t.Fatalf("remaining=%d err=%v", remaining, err)
 	}
 }
+
+func TestPendingMediaChecksNarrowYouTubeThumbnailsForALargerSize(t *testing.T) {
+	p := testutil.NewSnapshot(t)
+	s, err := OpenWorkflowCore(p, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	now := time.Now()
+	ago := func(d time.Duration) string { return workflowTime(now.Add(-d)) }
+	month := 31 * 24 * time.Hour
+	cases := []struct {
+		name, file, lastError, checked string
+		width                          int
+		linked, want                   bool
+	}{
+		{"hq old check", "hqdefault.jpg", "", ago(month), 480, true, true},
+		{"sd old check", "sddefault.jpg", "", ago(month), 640, true, true},
+		{"stepped-down maxres", "maxresdefault.jpg", "", ago(month), 480, true, true},
+		{"hq checked this month", "hqdefault.jpg", "", ago(24 * time.Hour), 480, true, false},
+		{"already maxres", "maxresdefault.jpg", "", ago(month), 1280, true, false},
+		{"not measured", "hqdefault.jpg", "", ago(month), 0, true, false},
+		{"custom file", "custom.jpg", "", ago(month), 480, true, false},
+		{"rejected check", "hqdefault.jpg", "media_invalid_image", ago(month), 480, true, false},
+		{"unlinked", "hqdefault.jpg", "", ago(month), 480, false, false},
+	}
+	for i, c := range cases {
+		u := "https://i.ytimg.com/vi/" + c.name + "/" + c.file
+		owner := "old-video-" + string(rune('a'+i))
+		testutil.Exec(t, p, `INSERT INTO videos (id,source,title,published_at,url,is_upcoming) VALUES (?,'youtube',?,?,?,0)`, owner, owner, ago(365*24*time.Hour), "https://www.youtube.com/watch?v="+owner)
+		testutil.Exec(t, p, `INSERT INTO media_assets(id,source,source_url,status,last_error,last_checked_at,width,height,etag,created_at,updated_at) VALUES(?,'youtube',?,'ready',NULLIF(?,''),?,?,?,'"synthetic"',?,?)`, digest.SHA256Hex(u), u, c.lastError, c.checked, c.width, c.width*3/4, ago(400*24*time.Hour), ago(400*24*time.Hour))
+		if c.linked {
+			testutil.Exec(t, p, `INSERT INTO media_links(media_id,owner_type,owner_id,role,position,created_at,updated_at) VALUES(?,'video',?,'thumbnail',0,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')`, digest.SHA256Hex(u), owner)
+		}
+	}
+	pending, err := s.PendingMedia(context.Background(), 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	selected := map[string]PendingMedia{}
+	for _, item := range pending {
+		selected[item.SourceURL] = item
+	}
+	for _, c := range cases {
+		item, got := selected["https://i.ytimg.com/vi/"+c.name+"/"+c.file]
+		if got != c.want {
+			t.Fatalf("%s selected = %v, want %v", c.name, got, c.want)
+		}
+		if got && item.ETag != `"synthetic"` {
+			t.Fatalf("%s is checked without its validator: %#v", c.name, item)
+		}
+	}
+}

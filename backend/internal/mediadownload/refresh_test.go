@@ -2,6 +2,7 @@ package mediadownload
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"reflect"
@@ -113,5 +114,109 @@ func TestThumbnailFallsBackAndRevalidatesUntilALargerSizeAppears(t *testing.T) {
 	}
 	if after, _ := store.GetDashboardRevision(ctx); after == revision {
 		t.Fatal("a new thumbnail did not advance the revision")
+	}
+}
+
+func TestThumbnailUpgradesAskForLargerYouTubeSizesFirst(t *testing.T) {
+	const vi = "https://i2.ytimg.com/vi/AAAAAAAAAAA/"
+	for _, tc := range []struct {
+		raw  string
+		want []string
+	}{
+		{vi + "hqdefault.jpg", []string{vi + "maxresdefault.jpg", vi + "sddefault.jpg"}},
+		{vi + "sddefault.jpg?sqp=synthetic", []string{vi + "maxresdefault.jpg"}},
+		{vi + "maxresdefault.jpg", []string{}},
+		{vi + "hqdefault_live.jpg", []string{vi + "maxresdefault_live.jpg", vi + "sddefault_live.jpg"}},
+		{"https://i.ytimg.com/vi_webp/AAAAAAAAAAA/hqdefault.webp", []string{"https://i.ytimg.com/vi_webp/AAAAAAAAAAA/maxresdefault.webp", "https://i.ytimg.com/vi_webp/AAAAAAAAAAA/sddefault.webp"}},
+		{vi + "custom.jpg", nil},
+		{"https://pbs.twimg.com/vi/AAAAAAAAAAA/hqdefault.jpg", nil},
+		{"https://nicovideo.cdn.nimg.jp/thumbnails/12/12.L", nil},
+	} {
+		if got := ThumbnailUpgrades(tc.raw); !reflect.DeepEqual(got, tc.want) {
+			t.Fatalf("%s upgrades = %#v, want %#v", tc.raw, got, tc.want)
+		}
+	}
+}
+
+func TestStoredHqdefaultThumbnailCachesTheLargestSizeYouTubeHas(t *testing.T) {
+	p := testutil.NewSnapshot(t)
+	store, err := sqlite.OpenWorkflowCore(p, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	ctx := context.Background()
+	const vi = "https://i2.ytimg.com/vi/BBBBBBBBBBB/"
+	u := vi + "hqdefault.jpg"
+	id := digest.SHA256Hex(u)
+	testutil.Exec(t, p, `INSERT INTO videos (id,source,title,published_at,url,is_upcoming) VALUES ('BBBBBBBBBBB','youtube','reservation',?,'https://www.youtube.com/watch?v=BBBBBBBBBBB',1)`, time.Now().UTC().Format(time.RFC3339))
+	testutil.Exec(t, p, `INSERT INTO media_assets(id,source,source_url,status,created_at,updated_at) VALUES(?,'youtube',?,'pending','2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')`, id, u)
+	testutil.Exec(t, p, `INSERT INTO media_links(media_id,owner_type,owner_id,role,position,created_at,updated_at) VALUES(?,'video','BBBBBBBBBBB','thumbnail',0,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')`, id)
+	type file struct{ etag, body string }
+	files := map[string]file{vi + "hqdefault.jpg": {`"small"`, "\xff\xd8\xffsmall"}, vi + "maxresdefault.jpg": {`"large"`, "\xff\xd8\xfflarge"}}
+	requested := []string{}
+	client := NewClient(&http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		requested = append(requested, r.URL.String())
+		f, ok := files[r.URL.String()]
+		switch {
+		case !ok:
+			return &http.Response{StatusCode: 404, Body: io.NopCloser(strings.NewReader(""))}, nil
+		case r.Header.Get("If-None-Match") == f.etag:
+			return &http.Response{StatusCode: 304, Body: io.NopCloser(strings.NewReader(""))}, nil
+		}
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"image/jpeg"}, "Etag": {f.etag}}, Body: io.NopCloser(strings.NewReader(f.body))}, nil
+	})})
+	content := func() string {
+		got, err := store.ReadMedia(ctx, id, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(got.Content)
+	}
+
+	// maxres exists, so it is cached under the stored hqdefault URL.
+	summary, err := client.DownloadPending(ctx, store, Bounds{Batch: 5, Files: 5, Budget: time.Minute})
+	if err != nil || summary != (Summary{Attempted: 1, Ready: 1}) || content() != "\xff\xd8\xfflarge" {
+		t.Fatalf("first summary=%#v err=%v", summary, err)
+	}
+	if want := []string{vi + "maxresdefault.jpg"}; !reflect.DeepEqual(requested, want) {
+		t.Fatalf("requested %v, want %v", requested, want)
+	}
+
+	// A revalidation asks maxres with its own validator and gets a 304.
+	testutil.Exec(t, p, `UPDATE media_assets SET last_checked_at=? WHERE id=?`, time.Now().Add(-time.Hour).UTC().Format("2006-01-02T15:04:05.000Z"), id)
+	requested = nil
+	summary, err = client.DownloadPending(ctx, store, Bounds{Batch: 5, Files: 5, Budget: time.Minute})
+	if err != nil || summary != (Summary{Attempted: 1, Unchanged: 1}) {
+		t.Fatalf("revalidation summary=%#v err=%v", summary, err)
+	}
+	if want := []string{vi + "maxresdefault.jpg"}; !reflect.DeepEqual(requested, want) {
+		t.Fatalf("revalidation requested %v, want %v", requested, want)
+	}
+
+	// Without the larger sizes the stored size is the answer, as before.
+	delete(files, vi+"maxresdefault.jpg")
+	testutil.Exec(t, p, `UPDATE media_assets SET last_checked_at=? WHERE id=?`, time.Now().Add(-time.Hour).UTC().Format("2006-01-02T15:04:05.000Z"), id)
+	requested = nil
+	summary, err = client.DownloadPending(ctx, store, Bounds{Batch: 5, Files: 5, Budget: time.Minute})
+	if err != nil || summary != (Summary{Attempted: 1, Ready: 1}) || content() != "\xff\xd8\xffsmall" {
+		t.Fatalf("fallback summary=%#v err=%v", summary, err)
+	}
+	if want := []string{vi + "maxresdefault.jpg", vi + "sddefault.jpg", u}; !reflect.DeepEqual(requested, want) {
+		t.Fatalf("fallback requested %v, want %v", requested, want)
+	}
+}
+
+func TestALargerSizeThatFailsDoesNotFallBackToTheStoredOne(t *testing.T) {
+	asset := sqlite.PendingMedia{SourceURL: "https://i.ytimg.com/vi/CCCCCCCCCCC/hqdefault.jpg"}
+	requested := []string{}
+	client := NewClient(&http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		requested = append(requested, r.URL.String())
+		return &http.Response{StatusCode: 503, Body: io.NopCloser(strings.NewReader(""))}, nil
+	})})
+	_, err := client.fetchAsset(context.Background(), asset)
+	var e *Error
+	if !errors.As(err, &e) || e.Code != "media_unavailable" || len(requested) != 1 {
+		t.Fatalf("err=%v requested=%v", err, requested)
 	}
 }

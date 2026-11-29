@@ -21,6 +21,7 @@ import (
 	"github.com/yexca/kano-navi/backend/internal/jobs"
 	"github.com/yexca/kano-navi/backend/internal/push"
 	bilisource "github.com/yexca/kano-navi/backend/internal/source/bilibili"
+	xsource "github.com/yexca/kano-navi/backend/internal/source/x"
 	ytsource "github.com/yexca/kano-navi/backend/internal/source/youtube"
 	"github.com/yexca/kano-navi/backend/internal/store/sqlite"
 )
@@ -465,6 +466,7 @@ func normalize(event eventRequest, now time.Time) (sqlite.BambinoPost, string, *
 		Quote:         quote,
 		Repost:        repost,
 		RawJSON:       string(rawBody),
+		UpstreamKind:  bambinoUpstreamKind(source, handle, event),
 	}, contentHash, nil
 }
 
@@ -726,8 +728,16 @@ type eventRequest struct {
 	IsShort         *bool           `json:"is_short"`
 	Quote           *nestedRequest  `json:"quote"`
 	Retweet         *nestedRequest  `json:"retweet"`
+	InReplyTo       *replyToRequest `json:"in_reply_to"`
 	Metrics         metricRequest   `json:"metrics"`
 	Raw             json.RawMessage `json:"raw"`
+}
+
+// replyToRequest names the status this post answers, when the collector saw a
+// reply. Handle is the replied-to account; StatusID is that status's id.
+type replyToRequest struct {
+	StatusID string `json:"status_id"`
+	Handle   string `json:"handle"`
 }
 
 type authorRequest struct {
@@ -775,4 +785,68 @@ type batchResponse struct {
 	Rejected   []rejection `json:"rejected"`
 	Revision   int64       `json:"revision"`
 	RunID      string      `json:"runId,omitempty"`
+}
+
+func replyToOf(event eventRequest) (statusID, handle string) {
+	if event.InReplyTo != nil {
+		statusID = strings.TrimSpace(event.InReplyTo.StatusID)
+		handle = strings.TrimPrefix(strings.TrimSpace(event.InReplyTo.Handle), "@")
+	}
+	if statusID != "" || handle != "" {
+		return statusID, handle
+	}
+	return replyToFromRaw(event.Raw)
+}
+
+func replyToFromRaw(raw json.RawMessage) (statusID, handle string) {
+	if len(raw) == 0 {
+		return "", ""
+	}
+	var doc map[string]any
+	if json.Unmarshal(raw, &doc) != nil {
+		return "", ""
+	}
+	twitter, _ := doc["twitter"].(map[string]any)
+	if twitter == nil {
+		twitter = doc
+	}
+	statusID = rawReplyString(twitter, "in_reply_to_status_id", "replying_to_status", "replyingToID")
+	handle = strings.TrimPrefix(rawReplyString(twitter, "in_reply_to_screen_name", "replying_to", "replyingTo"), "@")
+	return statusID, handle
+}
+
+func rawReplyString(obj map[string]any, keys ...string) string {
+	for _, key := range keys {
+		switch value := obj[key].(type) {
+		case string:
+			if text := strings.TrimSpace(value); text != "" {
+				return text
+			}
+		case map[string]any:
+			if text := rawReplyString(value, "screen_name", "screenName", "handle"); text != "" {
+				return text
+			}
+		}
+	}
+	return ""
+}
+
+// bambinoUpstreamKind is the X source's status kind for a collector event:
+// self_reply when the account continues its own thread, reply when it answers
+// someone else. An event with no reply fields leaves the kind unset, so a
+// later retry can still fill it. Quotes and reposts keep their event kind;
+// a quote that is also a reply still records the reply here.
+func bambinoUpstreamKind(source, account string, event eventRequest) string {
+	if source != "x" {
+		return ""
+	}
+	statusID, replyHandle := replyToOf(event)
+	if replyHandle == "" && statusID == "" {
+		return ""
+	}
+	account = strings.TrimPrefix(strings.TrimSpace(account), "@")
+	if replyHandle != "" && strings.EqualFold(replyHandle, account) {
+		return xsource.StatusSelfReply
+	}
+	return xsource.StatusReply
 }

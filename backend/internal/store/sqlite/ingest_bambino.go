@@ -58,6 +58,9 @@ type BambinoPost struct {
 	RawJSON string
 	// IngestHash covers the content fields, excluding mutable metrics.
 	IngestHash string
+	// UpstreamKind is the X status kind (reply, self_reply). Empty leaves a
+	// stored value alone on retry; a first write with no kind stays unset.
+	UpstreamKind string
 }
 
 // BambinoIngestResult reports whether the event changed the stored post.
@@ -153,6 +156,30 @@ func (s *Store) IngestBambinoPost(ctx context.Context, p BambinoPost) (BambinoIn
 			return BambinoIngestResult{}, ErrIngestConflict
 		}
 		if p.IngestHash != "" && ingestHashOf(storedRaw.String) == p.IngestHash {
+			if kind := strings.TrimSpace(p.UpstreamKind); kind != "" {
+				now := ISOTime(time.Now())
+				written, execErr := tx.ExecContext(ctx, `UPDATE posts SET upstream_kind=? WHERE id=? AND (upstream_kind IS NULL OR upstream_kind='')`, kind, p.ID)
+				if execErr != nil {
+					return BambinoIngestResult{}, dbErr(execErr)
+				}
+				affected, rowErr := written.RowsAffected()
+				if rowErr != nil {
+					return BambinoIngestResult{}, dbErr(rowErr)
+				}
+				if affected == 1 {
+					if err = bumpRevision(ctx, tx, now); err != nil {
+						return BambinoIngestResult{}, dbErr(err)
+					}
+					revision, revErr := revisionTx(ctx, tx)
+					if revErr != nil {
+						return BambinoIngestResult{}, revErr
+					}
+					if err = tx.Commit(); err != nil {
+						return BambinoIngestResult{}, dbErr(err)
+					}
+					return BambinoIngestResult{Duplicate: true, Revision: revision}, nil
+				}
+			}
 			revision, revErr := revisionTx(ctx, tx)
 			if revErr != nil {
 				return BambinoIngestResult{}, revErr
@@ -201,11 +228,11 @@ func (s *Store) IngestBambinoPost(ctx context.Context, p BambinoPost) (BambinoIn
 		repost = string(body)
 	}
 
-	written, err := tx.ExecContext(ctx, `INSERT INTO posts(id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,raw_json,quote_json,repost_json)
-VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-ON CONFLICT(id) DO UPDATE SET account_handle=excluded.account_handle,type=excluded.type,label=excluded.label,text=excluded.text,published_at=excluded.published_at,url=excluded.url,likes=excluded.likes,reposts=excluded.reposts,replies=excluded.replies,media_url=excluded.media_url,media_alt=excluded.media_alt,raw_json=excluded.raw_json,quote_json=excluded.quote_json,repost_json=excluded.repost_json
+	written, err := tx.ExecContext(ctx, `INSERT INTO posts(id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,raw_json,quote_json,repost_json,upstream_kind)
+VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+ON CONFLICT(id) DO UPDATE SET account_handle=excluded.account_handle,type=excluded.type,label=excluded.label,text=excluded.text,published_at=excluded.published_at,url=excluded.url,likes=excluded.likes,reposts=excluded.reposts,replies=excluded.replies,media_url=excluded.media_url,media_alt=excluded.media_alt,raw_json=excluded.raw_json,quote_json=excluded.quote_json,repost_json=excluded.repost_json,upstream_kind=COALESCE(NULLIF(excluded.upstream_kind,''), posts.upstream_kind)
 WHERE lower(posts.account_handle)=lower(excluded.account_handle) OR posts.account_handle IS NULL`,
-		p.ID, p.Source, nullable(p.AccountHandle), postType, label, p.Text, p.PublishedAt, p.URL, p.Likes, p.Reposts, p.Replies, nullable(media), nil, nullable(p.RawJSON), nullable(quote), nullable(repost))
+		p.ID, p.Source, nullable(p.AccountHandle), postType, label, p.Text, p.PublishedAt, p.URL, p.Likes, p.Reposts, p.Replies, nullable(media), nil, nullable(p.RawJSON), nullable(quote), nullable(repost), nullable(strings.TrimSpace(p.UpstreamKind)))
 	if err != nil {
 		return BambinoIngestResult{}, dbErr(err)
 	}

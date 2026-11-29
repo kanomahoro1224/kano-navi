@@ -408,3 +408,57 @@ func TestPushUpdatesCarryTheStreamDuration(t *testing.T) {
 		t.Fatalf("post = %+v", u)
 	}
 }
+
+func TestNormalizeSelfReply(t *testing.T) {
+	event := baseEvent()
+	event.InReplyTo = &replyToRequest{StatusID: "1849999999999999998", Handle: "kano_2525"}
+	post, _, reject := normalize(event, time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC))
+	if reject != nil {
+		t.Fatalf("reject = %+v", reject)
+	}
+	if post.UpstreamKind != "self_reply" {
+		t.Fatalf("upstream_kind = %q, want self_reply", post.UpstreamKind)
+	}
+}
+
+func TestNormalizeReplyToSomeoneElse(t *testing.T) {
+	event := baseEvent()
+	event.InReplyTo = &replyToRequest{StatusID: "1849999999999999997", Handle: "L0_1N"}
+	post, _, reject := normalize(event, time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC))
+	if reject != nil {
+		t.Fatalf("reject = %+v", reject)
+	}
+	if post.UpstreamKind != "reply" {
+		t.Fatalf("upstream_kind = %q, want reply", post.UpstreamKind)
+	}
+}
+
+func TestNormalizeReplyFromRawMetadata(t *testing.T) {
+	event := baseEvent()
+	event.Raw = json.RawMessage(`{"twitter":{"replying_to":"kano_2525","replying_to_status":"1849999999999999998"}}`)
+	post, hash, reject := normalize(event, time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC))
+	if reject != nil {
+		t.Fatalf("reject = %+v", reject)
+	}
+	if post.UpstreamKind != "self_reply" {
+		t.Fatalf("upstream_kind = %q, want self_reply", post.UpstreamKind)
+	}
+	plain := baseEvent()
+	_, plainHash, reject := normalize(plain, time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC))
+	if reject != nil {
+		t.Fatalf("plain reject = %+v", reject)
+	}
+	if hash != plainHash {
+		t.Fatalf("reply metadata must not change the content hash")
+	}
+}
+
+func TestNormalizeReplyAbsentStaysUnset(t *testing.T) {
+	post, _, reject := normalize(baseEvent(), time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC))
+	if reject != nil {
+		t.Fatalf("reject = %+v", reject)
+	}
+	if post.UpstreamKind != "" {
+		t.Fatalf("upstream_kind = %q, want empty", post.UpstreamKind)
+	}
+}

@@ -41,19 +41,26 @@ packaged, and how an instance gets its covers.
   kind code (`cover`, `original`, `mv`, `project`, `compilation`, `game`,
   `composition`), collaborators, the niconico, YouTube, YouTube
   members-only and bilibili video
-  IDs, the bilibili title, the albums that include the recording and, for a
-  compilation, its songs. One recording posted to several sites is one
-  record.
+  IDs, the bilibili title, the track number on TmBox (a closed
+  audio-sharing site Kano posted to in 2012 and 2013), the albums that include the recording, for a
+  compilation its songs, a packaged cover when the collection has one
+  (see [Upload Covers](#upload-covers)), and the platforms whose video is
+  deleted with the Wayback copy of a deleted niconico video's or TmBox
+  track's page (see [Deleted Uploads](#deleted-uploads)). One recording posted to several
+  sites is one record.
 - `src/works/summary.json` holds the counts and the first and last years the
   page header shows before the longer sections load, and `updatedAt`, the
   Japan date the collection was checked through, which the header names
   under its caveat.
 - `backend/internal/works/videos.json` is the server's copy of the upload
   list: `updatedAt` and each upload's ID, date and videos (`platform`
-  `youtube`, `niconico` or `bilibili`, `id`, and `members` for a
-  members-only YouTube video) in cover order: YouTube, YouTube
-  members-only, niconico, then bilibili. The server embeds it to join the
-  list with stored videos (see [Upload Covers](#upload-covers)).
+  `youtube`, `niconico` or `bilibili`, `id`, `members` for a
+  members-only YouTube video, and `cover` for a deleted niconico video whose
+  own thumbnail the collection found larger) in cover order: YouTube,
+  YouTube members-only, niconico, then bilibili. TmBox tracks are not
+  videos and stay out, so a TmBox-only upload lists none. The server embeds
+  it to join the list with stored videos (see
+  [Upload Covers](#upload-covers)).
 - `backend/internal/works/catalog.json` and `upload-list.json` are the
   bodies of `GET /api/works` and `GET /api/works/upload-list`
   ([Public API](../architecture/public-api/journey.md)).
@@ -113,7 +120,33 @@ Market date.
 
 ## Upload Covers
 
-Packaging publishes no video thumbnails; each instance caches them. The
+An upload can carry a packaged cover: an image of one of its own videos,
+found and checked by the collection. It is an official large image where the
+platform keeps only a small thumbnail, or, for a deleted video, its own
+thumbnail as a web archive kept it. A deleted niconico video that no web
+archive kept a thumbnail of may instead take the image of a re-upload of it
+on Youku or Bilibili, or, for a video of a single illustration, that
+illustration from an image board; that cover is marked as a third-party
+file. The optional `投稿作品/upload_covers.csv` (`video`, `file`,
+`source_page`; the collection also keeps the image's `image_url` and a
+`note`, which are not published) names the video, the file in
+`投稿作品/covers/` and the video's page. Packaging adds the file to the
+covers in `data/works/` and gives the upload a `cover` (a Works image whose
+source is that page). A row whose video is no upload's, whose file lies
+elsewhere or is not a JPEG or PNG, whose page is neither that video's own
+(an HTTPS YouTube watch or Shorts page, niconico watch page or Bilibili video
+page whose video ID is exactly the row's) nor, for a deleted niconico video, a re-upload's
+page (`https://v.youku.com/v_show/id_<id>.html` or
+`https://www.bilibili.com/video/<BV id>`) or illustration's page
+(`https://e-shuushuu.net/image/<number>/`), or a second cover for one upload
+stops packaging. The page shows a packaged cover before anything the server
+caches. Packaging also names the cover's file as the upload's `packaged` in
+`videos.json`; while that file is in the instance's `data/works/`, the media
+step neither looks up nor downloads anything for the upload and the console
+counts it covered
+([Works upload covers](../architecture/media-cache/packaged-media.md#works-upload-covers)).
+
+Packaging publishes no other video thumbnails; each instance caches them. The
 upload list is the packaged one whatever an instance stored, and the server
 joins it with its own data by video ID on every read
 (`GET /api/works/uploads`, see
@@ -121,12 +154,50 @@ joins it with its own data by video ID on every read
 is the first of its videos, in cover order, with a ready image: the stored
 video's own thumbnail, else the image the media step downloaded for the list
 ([Works upload covers](../architecture/media-cache/packaged-media.md#works-upload-covers)).
+A YouTube cover is the largest size YouTube has, up to 1280×720; a niconico
+one is the `.L` size (360×270), or the plain 130×100 that older videos
+have, and a larger niconico image comes only as a packaged cover.
 Until one is ready, and for an upload whose every video is gone, the page
-prints a sleeve with its title. A stored YouTube or bilibili video also adds
+prints a sleeve with its title; an upload only on TmBox, which has no video,
+shows as a jewel case with its title instead.
+
+A deleted niconico video's thumbnail can live on as the cover of a
+re-upload on Bilibili, at a larger size. The optional
+`投稿作品/nico_covers.csv` (`niconico`, `cover_url`; the collection also
+keeps the re-upload's `source` and a `note`, which are not published) names
+that cover file once the collection has checked that it is the same image as
+an archived copy of the niconico thumbnail. Packaging writes it as the
+video's `cover` in `videos.json` and nowhere else, so the page never carries
+the address. It must be an HTTPS file under `/bfs/archive/` on a numbered
+`hdslb.com` image host (`i0` to `i9`), named by its 40-digit hash, and its
+video one of the uploads; anything else stops packaging. A stored YouTube or bilibili video also adds
 its current title, length and who can watch it. The join never writes a video row or
 a merge; a stored bilibili upload whose merge disagrees with the list's
 pairing is listed for the operator
 ([Admin API](../architecture/admin-api/videos.md)).
+
+## Deleted Uploads
+
+The optional `tmbox` column of `投稿作品/works.csv` is the upload's track
+number on TmBox. The optional `gone` column lists, separated by
+semicolons, the platforms (`niconico`, `tmbox`, `youtube`, `bilibili`) whose
+video of the upload is deleted; `youtube` covers its members-only videos
+too. The optional `archive` column is the Wayback copy of a deleted
+niconico video's or TmBox track's page,
+`https://web.archive.org/web/<14-digit timestamp>/` followed by that video's
+own `nicovideo.jp/watch/<id>` or `tmbox.net/pl/<number>` page. Packaging
+writes them as the upload's `tmbox`, `gone` and `archives.niconico` or
+`archives.tmbox`. A track number that is not a number, an unknown platform,
+one named twice or one the upload has no video on, an archive of another
+page or without its platform in `gone`, stops packaging.
+
+The page counts a video as deleted when the collection lists its platform in
+`gone` or the server stored it as `removed`. A deleted video's site mark is
+dimmed, and a deleted niconico video or TmBox track with an archive links to
+its Wayback copy instead of its site. TmBox has closed, so a TmBox track
+without an archive links to the web archive's 2013 copy of its page. An upload whose every video is deleted is marked
+deleted and kept by the deleted filter; otherwise an upload whose stored
+YouTube videos are all private or removed is marked as no longer watchable.
 
 ## Uploads After the Collection Date
 
@@ -292,7 +363,9 @@ Packaging reads `discography.csv`, `discography_editions.csv`,
 the optional `discography_discs.csv`, the optional
 `discography_stores.csv`, the optional `抠图/` directory,
 `参与专辑/participation.csv`,
-`参与专辑/participation_tracks.csv` and `投稿作品/works.csv`. It reads the
+`参与专辑/participation_tracks.csv`, `投稿作品/works.csv`, the optional
+`投稿作品/nico_covers.csv` and the optional `投稿作品/upload_covers.csv`
+with its `投稿作品/covers/`. It reads the
 whole selection before writing anything: every table must have its columns,
 every date must be a Japan date, every category, kind, role, form, credit
 and upload kind must map to a code, descriptive wording must hold no Chinese
@@ -304,7 +377,8 @@ inside the collection within the size limit. An image in another format
 (such as a GIF) is left out and named in packaging's output. An upload row
 whose optional `format` column is `Shorts` is a YouTube Short, which the page
 does not list, so packaging leaves it out; any other non-empty `format` stops
-packaging. Covers already in `data/works/` whose size and hash match are
+packaging, and the `gone` and `archive` columns follow
+[Deleted Uploads](#deleted-uploads). Covers already in `data/works/` whose size and hash match are
 left alone. Packaging also writes `backend/internal/works/videos.json`; a run
 with another content directory must name its own index file. Packaging performs no network requests and does not change the
 collection.
@@ -318,6 +392,25 @@ changes the ID or covers of a named release; update the milestone with it.
 
 When moving a deployment, preserve the ignored `data/` directory, or run the
 packaging again on the new machine.
+
+### Archives
+
+An instance without the collection installs the covers from archives whose
+paths start with `data/`: `works-media.tar` holds the release covers and
+bonus images, `works-uploads.tar` the packaged upload covers, and
+`works-variants.tar` and `works-uploads-variants.tar` their copies under
+`data/cache/variants/`. Make the copies first (`npm run variants`), then
+pack the archives in a checkout whose `data/works/` holds the packaged
+covers:
+
+```bash
+npm run archive:pack -- works-media works-variants works-uploads works-uploads-variants --out-dir <dir>
+```
+
+Each archive gets its checksum beside it, in `sha256sum -c` form. The packer
+sorts the paths and gives every entry the same time, owner and mode, so the
+same files always give the same archive: an unchanged checksum means an
+installed archive need not be replaced. A cover without copies stops it.
 
 ## Related Docs
 

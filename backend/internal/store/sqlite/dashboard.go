@@ -216,6 +216,9 @@ type DashboardEvent struct {
 	// link (see readPlatforms).
 	announced []string
 	roomURL   string
+	// withdrawn marks an automatic entry whose YouTube broadcast was taken
+	// down before it aired (see videoWithdrawn and attachEventPlatforms).
+	withdrawn bool
 	// Translations are the linked video's title translations while the
 	// event shows that video's title.
 	Translations TranslationSet
@@ -273,6 +276,9 @@ type Video struct {
 	// DurationSeconds is the length a watch page reported; nil while unknown,
 	// as for a feed entry, a waiting room or a broadcast still on air.
 	DurationSeconds *int64
+	// aired marks a video a check once found on air or ended, however long
+	// ago: the stored state, not the fresh view LiveStatus gives.
+	aired bool
 	// IsShort is an operator's format correction, else the feed's: true for
 	// a Short, false for any other upload, nil while unknown, as for a row
 	// the feed never listed with a format link.
@@ -680,7 +686,7 @@ func (s *Store) GetDashboard(ctx context.Context, days int, now time.Time) (*Das
 		return nil, err
 	}
 	for i := range videos {
-		videos[i].IsCancelled = cancelled[videos[i].ID]
+		videos[i].IsCancelled = cancelled[videos[i].ID] || videoWithdrawn(videos[i])
 	}
 	postRefs := []*Post{latest}
 	for i := range posts {

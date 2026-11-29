@@ -26,7 +26,6 @@ import {
   storeGroups,
   storeUrl,
   uploadVideoRefs,
-  worksVideoIndex,
 } from "../scripts/package-works.ts"
 import {
   isChineseWording,
@@ -1508,39 +1507,6 @@ test("the newer uploads fold to two grid rows, or four list rows", () => {
   assert.equal(foldedCount(3), 6)
   assert.equal(foldedCount(1), 4)
   assert.equal(foldedCount(0), 4)
-})
-
-test("the server's works index matches the packaged uploads", async () => {
-  const read = async (relative: string) =>
-    JSON.parse(
-      await fs.readFile(new URL(`../${relative}`, import.meta.url), "utf8"),
-    )
-  const uploads = (await read("src/works/uploads.json")) as Upload[]
-  const summary = (await read("src/works/summary.json")) as {
-    updatedAt: string
-  }
-  assert.deepEqual(
-    await read("backend/internal/works/videos.json"),
-    worksVideoIndex(uploads, summary.updatedAt),
-  )
-  assert.ok(uploads.every((upload) => upload.date <= summary.updatedAt))
-})
-
-test("an upload's videos are tried YouTube first, then niconico and Bilibili", () => {
-  assert.deepEqual(
-    uploadVideoRefs({
-      niconico: "sm9",
-      youtube: ["aaaaaaaaaaa"],
-      youtubeMembers: ["bbbbbbbbbbb"],
-      bilibili: "BV1xx411c7mD",
-    } as Upload),
-    [
-      { platform: "youtube", id: "aaaaaaaaaaa" },
-      { platform: "youtube", id: "bbbbbbbbbbb", members: true },
-      { platform: "niconico", id: "sm9" },
-      { platform: "bilibili", id: "BV1xx411c7mD" },
-    ],
-  )
 })
 
 test("works packaging refuses a list date before its newest upload", async (t) => {

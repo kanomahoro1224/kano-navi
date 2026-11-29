@@ -18,7 +18,8 @@ them.
 - LINE BLOG: `package-lineblog.ts`, `export-lineblog.ts`,
   `backend/internal/lineblog/`; see
   [LINE BLOG archive maintenance](../docs/development/lineblog-archive.md)
-- Works: `package-works.ts`, `export-works-api.ts`, `backend/internal/works/`;
+- Works: `package-works.ts`, `works-video-index.ts`,
+  `works-upload-covers.ts`, `export-works-api.ts`, `backend/internal/works/`;
   see [Works collection maintenance](../docs/development/works-archive.md)
 
 Their API contracts are in [Public API](../docs/architecture/public-api.md).

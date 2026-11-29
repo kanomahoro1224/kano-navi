@@ -105,12 +105,16 @@ func TestDownloadPendingDoesNotRepeatAnAssetThatStaysQueued(t *testing.T) {
 	testutil.Exec(t, p, `INSERT INTO media_assets(id,source,source_url,status,etag,last_checked_at,created_at,updated_at) VALUES(?,'youtube',?,'ready','"synthetic"',?,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')`, id, u, now.Add(-time.Hour).Format(time.RFC3339))
 	testutil.Exec(t, p, `INSERT INTO media_links(media_id,owner_type,owner_id,role,position,created_at,updated_at) VALUES(?,'video','skewed','thumbnail',0,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')`, id)
 	requests := 0
-	client := NewClient(&http.Client{Transport: transport(func(*http.Request) (*http.Response, error) {
+	// The larger sizes do not exist; the stored one answers 304.
+	client := NewClient(&http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
 		requests++
+		if r.Header.Get("If-None-Match") == "" {
+			return &http.Response{StatusCode: http.StatusNotFound, Body: io.NopCloser(strings.NewReader(""))}, nil
+		}
 		return &http.Response{StatusCode: http.StatusNotModified, Body: io.NopCloser(strings.NewReader(""))}, nil
 	})})
 	summary, err := client.DownloadPending(context.Background(), store, Bounds{Batch: 5, Files: 100, Budget: time.Minute})
-	if err != nil || summary != (Summary{Attempted: 1, Unchanged: 1, Stopped: StoppedNoProgress}) || requests != 1 {
+	if err != nil || summary != (Summary{Attempted: 1, Unchanged: 1, Stopped: StoppedNoProgress}) || requests != 3 {
 		t.Fatalf("summary=%#v requests=%d err=%v", summary, requests, err)
 	}
 	if again, _ := store.PendingMedia(context.Background(), 5); len(again) != 1 {

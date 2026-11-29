@@ -174,7 +174,13 @@
           {
             "phrase": "coverSong"
           }
-        ]
+        ],
+        "listen": {
+          "niconico": "sm11695337",
+          "youtube": [],
+          "youtubeMembers": [],
+          "bilibili": null
+        }
       },
       {
         "disc": 1,
@@ -1597,72 +1603,6 @@
     "editions": [],
     "storeBonuses": [],
     "stores": []
-  },
-  {
-    "id": "2014-08-08-9f5d57",
-    "date": "2014-08-08",
-    "title": "メリーメリー ver.鹿乃",
-    "format": "single",
-    "digital": true,
-    "cancelled": false,
-    "unit": null,
-    "label": [
-      {
-        "phrase": "selfReleased"
-      },
-      " (℗ 2014 鹿乃)"
-    ],
-    "catalog": "Apple 905158819",
-    "covers": [
-      {
-        "media": "b599721491d3.jpg",
-        "width": 600,
-        "height": 600,
-        "caption": [
-          {
-            "phrase": "digitalCover"
-          }
-        ],
-        "source": "https://music.apple.com/jp/album/905158819",
-        "thirdParty": true
-      }
-    ],
-    "disc": null,
-    "printedDisc": true,
-    "cutout": null,
-    "tracks": [
-      {
-        "disc": 1,
-        "no": 1,
-        "title": "メリーメリー ver.鹿乃",
-        "credit": [
-          {
-            "phrase": "original"
-          },
-          ": 一億円P"
-        ],
-        "note": [
-          {
-            "phrase": "coverSong"
-          }
-        ]
-      }
-    ],
-    "discs": [],
-    "editions": [],
-    "storeBonuses": [],
-    "stores": [
-      {
-        "item": "",
-        "links": [
-          {
-            "platform": "apple_music",
-            "url": "https://music.apple.com/jp/album/905158819",
-            "hiRes": false
-          }
-        ]
-      }
-    ]
   },
   {
     "id": "2014-12-30-89f0ef",
@@ -19711,7 +19651,13 @@
             "phrase": "tvAnime"
           },
           "「宇崎ちゃんは遊びたい！ω」ED"
-        ]
+        ],
+        "listen": {
+          "niconico": null,
+          "youtube": ["LNdzXhmMQh4"],
+          "youtubeMembers": [],
+          "bilibili": null
+        }
       },
       {
         "disc": 1,
@@ -19798,7 +19744,13 @@
                 "phrase": "tvAnime"
               },
               "「宇崎ちゃんは遊びたい！ω」ED"
-            ]
+            ],
+            "listen": {
+              "niconico": null,
+              "youtube": ["LNdzXhmMQh4"],
+              "youtubeMembers": [],
+              "bilibili": null
+            }
           },
           {
             "disc": 1,

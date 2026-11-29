@@ -15,7 +15,12 @@ import (
 
 // PendingMedia is an image the media step requests. ETag and LastModified are
 // set only for a ready file that is being revalidated.
-type PendingMedia struct{ ID, Source, SourceURL, ETag, LastModified string }
+// PendingMedia is one asset to download or revalidate. ETag, LastModified
+// and Width describe the cached file of a ready asset (empty or 0 otherwise).
+type PendingMedia struct {
+	ID, Source, SourceURL, ETag, LastModified string
+	Width                                     int
+}
 
 const (
 	// mediaRecheckAfter spaces retries of a transient failure and
@@ -24,6 +29,12 @@ const (
 	// mediaLiveWindow is how long after its start or publication a video's
 	// thumbnail is revalidated; an upcoming stream's is revalidated until then.
 	mediaLiveWindow = 24 * time.Hour
+	// mediaUpgradeAfter is the shortest spacing of the checks of a YouTube
+	// thumbnail cached narrower than maxresdefault for a larger size YouTube
+	// may have; the spacing grows with the file's age.
+	mediaUpgradeAfter = 30 * 24 * time.Hour
+	// youtubeMaxresWidth is the width of a maxresdefault thumbnail.
+	youtubeMaxresWidth = 1280
 )
 
 // retryableMediaErrors are the download failures retried with backoff.
@@ -48,11 +59,16 @@ func (s *Store) PendingMedia(ctx context.Context, limit int) ([]PendingMedia, er
 	// check or an operator's refresh request. A ready thumbnail whose last
 	// revalidation failed with a code that is not retried waits for such a
 	// watch-page read, never for the timer, so one bad answer cannot stop its
-	// checks for good.
-	rows, err := s.db.QueryContext(ctx, `SELECT id,source,source_url,etag,last_modified FROM (
+	// checks for good. A linked YouTube fixed-size thumbnail whose cached file
+	// is narrower than maxresdefault is checked for the larger size the
+	// downloader asks for first: 30 days after its last check, or as long
+	// after it as the file had been cached by then, so the checks of a video
+	// YouTube never made a larger size for grow rarer.
+	rows, err := s.db.QueryContext(ctx, `SELECT id,source,source_url,etag,last_modified,width FROM (
 		SELECT a.id,a.source,a.source_url,a.last_checked_at,a.created_at,
 		CASE WHEN a.status='ready' THEN COALESCE(a.etag,'') ELSE '' END AS etag,
-		CASE WHEN a.status='ready' THEN COALESCE(a.last_modified,'') ELSE '' END AS last_modified,(
+		CASE WHEN a.status='ready' THEN COALESCE(a.last_modified,'') ELSE '' END AS last_modified,
+		CASE WHEN a.status='ready' THEN COALESCE(a.width,0) ELSE 0 END AS width,(
 			SELECT MAX(COALESCE(
 				(SELECT julianday(COALESCE(v.scheduled_at,v.published_at)) FROM videos v WHERE ml.owner_type='video' AND v.id=ml.owner_id),
 				(SELECT julianday(p.published_at) FROM posts p WHERE ml.owner_type='post' AND p.id=ml.owner_id),
@@ -72,8 +88,13 @@ func (s *Store) PendingMedia(ctx context.Context, limit int) ([]PendingMedia, er
 			OR (a.status='ready' AND (a.last_error IS NULL OR a.last_error NOT IN`+retryableMediaErrors+`) AND a.source='youtube'
 				AND EXISTS (SELECT 1 FROM media_links ml JOIN videos v ON v.id=ml.owner_id WHERE ml.media_id=a.id AND ml.owner_type='video' AND ml.role='thumbnail'
 					AND julianday(v.live_checked_at)>julianday(COALESCE(a.last_checked_at,a.fetched_at,a.created_at))))
+			OR (a.status='ready' AND a.last_error IS NULL AND a.source='youtube' AND a.width>0 AND a.width<?
+				AND (a.source_url GLOB '*/maxresdefault*' OR a.source_url GLOB '*/sddefault*' OR a.source_url GLOB '*/hqdefault*')
+				AND julianday(?)-julianday(COALESCE(a.last_checked_at,a.fetched_at,a.created_at))
+					>=MAX(?,julianday(COALESCE(a.last_checked_at,a.fetched_at,a.created_at))-julianday(a.created_at))
+				AND EXISTS (SELECT 1 FROM media_links ml WHERE ml.media_id=a.id))
 		)
-	) ORDER BY last_checked_at IS NOT NULL,COALESCE(owner_instant,0) DESC,COALESCE(last_checked_at,created_at),id LIMIT ?`, workflowTime(now), workflowTime(now.Add(-24*time.Hour)), recheck, recheck, live, limit)
+	) ORDER BY last_checked_at IS NOT NULL,COALESCE(owner_instant,0) DESC,COALESCE(last_checked_at,created_at),id LIMIT ?`, workflowTime(now), workflowTime(now.Add(-24*time.Hour)), recheck, recheck, live, youtubeMaxresWidth, workflowTime(now), mediaUpgradeAfter.Hours()/24, limit)
 	if err != nil {
 		return nil, ErrSourceWrite
 	}
@@ -81,7 +102,7 @@ func (s *Store) PendingMedia(ctx context.Context, limit int) ([]PendingMedia, er
 	out := []PendingMedia{}
 	for rows.Next() {
 		var a PendingMedia
-		if rows.Scan(&a.ID, &a.Source, &a.SourceURL, &a.ETag, &a.LastModified) != nil {
+		if rows.Scan(&a.ID, &a.Source, &a.SourceURL, &a.ETag, &a.LastModified, &a.Width) != nil {
 			return nil, ErrSourceWrite
 		}
 		out = append(out, a)
@@ -313,6 +334,10 @@ func (s *Store) MeasureMediaDimensions(ctx context.Context, limit int) (int, err
 	}
 	return measured, nil
 }
+
+// MediaRetryable reports whether a download failure code is retried with
+// backoff; unsafe destinations, invalid images and oversized responses are not.
+func MediaRetryable(code string) bool { return mediaRetryDelay(code, 1) > 0 }
 
 // Unsafe destinations, invalid images and oversized responses are not retried.
 // Missing or forbidden media is checked daily. Transient failures back off from

@@ -80,6 +80,10 @@ npm run history:package -- --from /path/to/kano_official
 
 Then make their smaller copies with `npm run variants` or a copies run from
 the console ([Resized copies](../architecture/media-cache/resized-copies.md)).
+For an instance without the collection, `npm run archive:pack --
+journey-media journey-variants --out-dir <dir>` packs the images and their
+copies into reproducible archives with their checksums, as for the
+[Works archives](works-archive.md#archives).
 
 Packaging validates the entire selection before writing: manifest entries,
 contained real paths, the 32 MiB size limit, SHA-256 identities, packaged

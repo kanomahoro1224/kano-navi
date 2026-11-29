@@ -323,7 +323,15 @@
     },
     {
       "host": "web.archive.org",
-      "reason": "Internet Archive captures that the LINE BLOG archive was recovered from, linked as provenance."
+      "reason": "Internet Archive captures that the LINE BLOG archive was recovered from, linked as provenance, and the Works page's links to captures of deleted niconico watch pages and closed TmBox track pages; the server never requests them."
+    },
+    {
+      "host": "e-shuushuu.net",
+      "reason": "An e-shuushuu image page named as the source of the Works page's packaged cover for a deleted niconico upload, the illustration its video showed; the server never requests it."
+    },
+    {
+      "host": "v.youku.com",
+      "reason": "A Youku re-upload page named as the source of the Works page's packaged cover for a deleted niconico upload; the server never requests them."
     },
     {
       "host": "www.lisani.jp",

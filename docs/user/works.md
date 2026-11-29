@@ -73,23 +73,33 @@ parts, or search titles, tracks and circles.
 
 ## Uploads
 
-The songs Kano posted to niconico, YouTube and bilibili, YouTube
-members-only posts included: covers, originals, MVs and project songs, as a
+The songs Kano posted to niconico, the audio site TmBox, YouTube and
+bilibili, YouTube members-only posts included: covers, originals, MVs and project songs, as a
 grid of covers by year, or on a phone a list with each thumbnail beside its
 title. An upload shows the thumbnail of one of its videos once this site
-has saved it, and otherwise a printed sleeve with its title. A
+has saved it, and otherwise a printed sleeve with its title; a song posted
+only to TmBox shows as a CD case with its title. Where the
+video sites keep only a small thumbnail, a few uploads show a larger
+official image of one of their videos instead, and a deleted video shows
+its thumbnail as a web archive kept it, or else an image of a re-upload of
+it or the illustration it showed. A
 recording posted to several sites is one entry with a small mark for each
 site beside its date;
 members-only videos are marked **Members only**. Where the site knows the
-video, the entry adds its length; a video nobody can watch any more is
-marked **No longer watchable** and its site mark is dimmed. An entry names
+video, the entry adds its length. A deleted video's site mark is dimmed;
+where an archived copy of a deleted niconico video's or TmBox track's page
+exists, its mark opens that copy. TmBox has closed, so its marks always open
+an archived copy. An entry whose every video is deleted is marked
+**Deleted**, and one whose YouTube videos are private is marked **No longer
+watchable**. An entry names
 the original artist and any partners. A recording that albums later
 included has a disc at the end of its title, with their count when there
 are several; select it to list those albums. An upload that sings many
 songs in one video has a list mark there with the number of songs; select
 it to see them in order.
-**Not on an album** keeps only the uploads no album includes, and **Members
-only** keeps the members-only posts. Search by song, artist or partner.
+**Not on an album** keeps only the uploads no album includes, **Members
+only** keeps the members-only posts, and **Deleted** keeps the entries whose
+every video is deleted. Search by song, artist or partner.
 
 The list runs to the date the page header names. Songs posted after it
 appear above the list under **Newer uploads**, newest first: song uploads

@@ -49,7 +49,7 @@ four lists.
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `leadId`         | The Featured video; otherwise the newest work that is a premiere or a song, then the newest work, neither private nor removed; `null` when there is none |
 | `leadIsFeatured` | `true` when `leadId` is the operator's Featured video                                                                                                    |
-| `reservations`   | Videos that are not past, and cancelled ones whose start is still ahead, earliest first                                                                  |
+| `reservations`   | Videos that are not past, and cancelled ones whose start is still ahead, earliest first, never a [withdrawn](#withdrawn-reservations) one                |
 | `works`          | Past uploads and premieres that are not Shorts, newest first                                                                                             |
 | `archives`       | Past streams that are not Shorts, newest first                                                                                                           |
 | `shorts`         | Past Shorts, newest first                                                                                                                                |
@@ -80,7 +80,9 @@ entry without a broadcast on air, such as an offline event, is between its
 start and its end, `open` when a sale period is open, `done` when a
 non-pending entry or sale has ended, `pending` when the time or status still
 needs confirmation, `cancelled` when the entry's status or an operator
-cancels it, whatever a model suspects, and `cancellation_review` when
+cancels it or its YouTube broadcast is
+[withdrawn](#withdrawn-reservations), whatever a model suspects, and
+`cancellation_review` when
 cancellation evidence is awaiting confirmation. A date-only entry is live
 only when its broadcast is confirmed on air; it has no start time for the
 grace to follow. An `ongoing` entry stays in the focus until its end and
@@ -106,3 +108,17 @@ whose close is not known has only its opening entry.
 | `latestEligible` | Whether the video may be the stage's `latestVideo` fallback                                                |
 | `focusEligible`  | Whether the video may be a focus candidate; only a stream keeps it in the live grace after its start       |
 | `tagContext`     | `stream` or `work`: whether a content tag is worded for a stream or a work                                 |
+
+### Withdrawn Reservations
+
+A reservation is withdrawn when its video has a start, is `private` or
+`removed` (the operator's availability correction included), has no reported
+length, and no check ever found its broadcast on air or ended. An on-air
+state counts however old it is, since a check keeps it when the video goes
+private, so a broadcast made private after it aired is not withdrawn. The
+board treats it
+as taken down before it aired: the video is `isCancelled` with phase
+`cancelled`, out of the focus and the shelf (`shelfGroup` is empty), and an
+automatic entry linking it, by its own watch link or a merged entry's, reads
+`cancelled`. An entry the operator locked keeps its state. Nothing is
+written, so a check that finds the video watchable again brings both back.

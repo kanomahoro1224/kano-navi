@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -31,7 +33,7 @@ type WorkVideoRef struct{ Platform, ID string }
 func (r WorkVideoRef) owner() string { return r.Platform + ":" + r.ID }
 
 // WorkCoverPlan is what one media step does for the works list before
-// downloading: the YouTube thumbnails it queued, the lookups it should make
+// downloading: the YouTube thumbnails and packaged covers it queued, the lookups it should make
 // (newest upload first), and how the uploads stand.
 type WorkCoverPlan struct {
 	Queued  int
@@ -53,7 +55,36 @@ type workCoverState struct {
 	stored  map[string]storedWorkVideo
 	links   map[string]linkedWorkCover
 	lookups map[string]workLookup
-	now     time.Time
+	// packaged holds the uploads whose packaged cover is installed in the
+	// data directory's works/: the page shows it, so they need nothing.
+	packaged map[string]bool
+	now      time.Time
+}
+
+// worksDir is the data directory's archive of packaged Works images.
+const worksDir = "works"
+
+// installedPackagedCovers reports the uploads whose packaged cover is a
+// non-empty regular file in the works archive. Without the archive, none is.
+func (s *Store) installedPackagedCovers(index works.Index) map[string]bool {
+	out := map[string]bool{}
+	if s.dataRoot == "" {
+		return out
+	}
+	root, err := os.OpenRoot(filepath.Join(s.dataRoot, worksDir))
+	if err != nil {
+		return out
+	}
+	defer root.Close()
+	for _, upload := range index.Uploads {
+		if upload.Packaged == "" {
+			continue
+		}
+		if info, err := root.Stat(upload.Packaged); err == nil && info.Mode().IsRegular() && info.Size() > 0 {
+			out[upload.ID] = true
+		}
+	}
+	return out
 }
 
 type storedWorkVideo struct {
@@ -99,7 +130,7 @@ func storedPlatform(platform string) string {
 // loadWorkCoverState reads the stored videos, works images and lookups the
 // index names, in batched queries.
 func (s *Store) loadWorkCoverState(ctx context.Context, index works.Index, now time.Time) (*workCoverState, error) {
-	state := &workCoverState{stored: map[string]storedWorkVideo{}, links: map[string]linkedWorkCover{}, lookups: map[string]workLookup{}, now: now}
+	state := &workCoverState{stored: map[string]storedWorkVideo{}, links: map[string]linkedWorkCover{}, lookups: map[string]workLookup{}, packaged: s.installedPackagedCovers(index), now: now}
 	ids := []string{}
 	for _, upload := range index.Uploads {
 		for _, video := range upload.Videos {
@@ -237,6 +268,10 @@ func (s *Store) workVideoCover(ctx context.Context, state *workCoverState, video
 		switch {
 		case ref != nil && ref.Status == "ready":
 			return workCover{ready: ref}
+		case video.Cover != "" && link.asset.SourceURL != video.Cover:
+			// An image found before the packaged cover that is not ready,
+			// such as a deleted video's own thumbnail, gives way to it.
+			return workCover{lookup: true}
 		case link.asset.Status == "missing", ref != nil && ref.Status == "missing":
 			// The image is gone at its source, or it was ready and its cached
 			// file is gone; its row stays and the upload's next video is tried.
@@ -251,7 +286,9 @@ func (s *Store) workVideoCover(ctx context.Context, state *workCoverState, video
 	if storedWaiting {
 		return workCover{waiting: true}
 	}
-	if video.Platform == works.YouTube {
+	// A YouTube thumbnail and a packaged cover have a fixed address, queued
+	// without a lookup; a packaged cover stands in for a deleted video's.
+	if video.Platform == works.YouTube || video.Cover != "" {
 		return workCover{lookup: true}
 	}
 	lookup, ok := state.lookups[storedKey(video.Platform, video.ID)]
@@ -294,8 +331,9 @@ func youtubeWorkThumbnail(id string) string {
 	return "https://i.ytimg.com/vi/" + id + "/maxresdefault.jpg"
 }
 
-// PlanWorkCovers queues the YouTube thumbnails the works list needs and
-// returns the niconico and Bilibili lookups that are due, newest upload first.
+// PlanWorkCovers queues the YouTube thumbnails and packaged covers the works
+// list needs and returns the niconico and Bilibili lookups that are due,
+// newest upload first.
 func (s *Store) PlanWorkCovers(ctx context.Context, index works.Index, now time.Time) (WorkCoverPlan, error) {
 	out := WorkCoverPlan{Lookups: []WorkVideoRef{}}
 	if s == nil || !s.workflowWritable {
@@ -306,10 +344,20 @@ func (s *Store) PlanWorkCovers(ctx context.Context, index works.Index, now time.
 	if err != nil {
 		return out, err
 	}
-	queue := []WorkVideoRef{}
+	type queuedCover struct {
+		ref         WorkVideoRef
+		source, url string
+	}
+	queue := []queuedCover{}
 	uploads := slices.Clone(index.Uploads)
 	slices.SortStableFunc(uploads, func(a, b works.Upload) int { return strings.Compare(b.Date, a.Date) })
 	for _, upload := range uploads {
+		// An installed packaged cover is what the page shows; nothing is
+		// queued or looked up for its upload.
+		if state.packaged[upload.ID] {
+			out.Covered++
+			continue
+		}
 		ready, next, waiting := s.uploadCover(ctx, state, upload)
 		switch {
 		case ready != nil:
@@ -319,7 +367,10 @@ func (s *Store) PlanWorkCovers(ctx context.Context, index works.Index, now time.
 		case next == nil:
 			out.Uncovered++
 		case next.Platform == works.YouTube:
-			queue = append(queue, WorkVideoRef{next.Platform, next.ID})
+			queue = append(queue, queuedCover{WorkVideoRef{next.Platform, next.ID}, "youtube", youtubeWorkThumbnail(next.ID)})
+			out.Waiting++
+		case next.Cover != "":
+			queue = append(queue, queuedCover{WorkVideoRef{next.Platform, next.ID}, next.Platform, next.Cover})
 			out.Waiting++
 		default:
 			out.Lookups = append(out.Lookups, WorkVideoRef{next.Platform, next.ID})
@@ -338,8 +389,8 @@ func (s *Store) PlanWorkCovers(ctx context.Context, index works.Index, now time.
 		return out, err
 	}
 	stamp := workflowTime(now)
-	for _, ref := range queue {
-		if err = replaceMediaLink(ctx, tx, "youtube", youtubeWorkThumbnail(ref.ID), workVideoOwner, ref.owner(), "thumbnail", 0, stamp); err != nil {
+	for _, item := range queue {
+		if err = replaceMediaLink(ctx, tx, item.source, item.url, workVideoOwner, item.ref.owner(), "thumbnail", 0, stamp); err != nil {
 			return out, ErrSourceWrite
 		}
 	}
@@ -359,7 +410,8 @@ const (
 )
 
 // WorkCoverReport is how the Works list's upload covers stand: the counts
-// and, newest first, every upload without a ready cover. Due uploads are
+// and, newest first, every upload without a ready cover. An upload whose
+// packaged cover is installed is covered, as the page shows it. Due uploads are
 // those the next media step acts on; Due and Waiting together are the
 // media step's waiting count.
 type WorkCoverReport struct {
@@ -404,7 +456,7 @@ func (s *Store) WorkCoverReport(ctx context.Context, index works.Index, now time
 		ready, next, waiting := s.uploadCover(ctx, state, upload)
 		item := WorkCoverUpload{ID: upload.ID, Date: upload.Date, Videos: []WorkCoverVideo{}}
 		switch {
-		case ready != nil:
+		case state.packaged[upload.ID] || ready != nil:
 			out.Covered++
 			continue
 		case next != nil:

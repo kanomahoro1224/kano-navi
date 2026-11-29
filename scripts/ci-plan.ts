@@ -72,8 +72,15 @@ export const scriptJobs: Record<string, Job[]> = {
   "package-lineblog-comments.ts": ["frontend"],
   "package-lineblog.ts": ["frontend"],
   "package-works.ts": ["frontend"],
+  // The data archives' packer, which its own test exercises.
+  "pack-archive.ts": ["frontend"],
   // Packaging's phrase dictionary, which the works tests exercise.
   "works-phrases.ts": ["frontend"],
+  // Packaging's upload covers, deleted marks and video index, which their
+  // own tests exercise.
+  "works-upload-covers.ts": ["frontend"],
+  "works-upload-gone.ts": ["frontend"],
+  "works-video-index.ts": ["frontend"],
   "privacy-allowlist.json": [],
   "pattern-baseline.json": [],
   "production-smoke.ts": ["frontend", "docker"],

@@ -4,8 +4,10 @@
 accounts and her bilibili dynamics (动态), and always at least the eight
 newest of each account, however old. A bilibili post carries the bilibili
 mark and opens on bilibili.
-Posts are laid out in whole rows, and phones list the newest three; a long
-post shows its first lines and **Read more** opens it in full.
+Each post is as tall as its content, the newest across the top, and a short
+post of words alone reads larger; on a day of short posts more of them fit.
+Phones list the newest three. A long post shows its first lines and
+**Read more** opens it in full.
 
 - Filter by account to see one account at a time, bilibili included; each
   account fills the wall with its own newest posts, even when another one

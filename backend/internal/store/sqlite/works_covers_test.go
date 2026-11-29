@@ -87,6 +87,79 @@ func TestWorksOnlyImageIsNotRetriedOnceMissing(t *testing.T) {
 	}
 }
 
+func TestPackagedCoverStandsInForADeletedNiconicoVideo(t *testing.T) {
+	s := worksTestStore(t)
+	ctx := context.Background()
+	const cover = "https://i0.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg"
+	plain := works.Index{Uploads: []works.Upload{
+		{ID: "2010-01-01-aaaaaa", Date: "2010-01-01", Videos: []works.Video{{Platform: works.Niconico, ID: "sm9"}}},
+	}}
+	// The lookup has already found the video deleted.
+	if err := s.SaveWorkCoverLookup(ctx, WorkVideoRef{works.Niconico, "sm9"}, WorkLookupMissing, "", "niconico_not_found", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if plan, err := s.PlanWorkCovers(ctx, plain, time.Now()); err != nil || plan.Uncovered != 1 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+	// With a packaged cover its address is queued instead, without a lookup.
+	index := works.Index{Uploads: []works.Upload{
+		{ID: "2010-01-01-aaaaaa", Date: "2010-01-01", Videos: []works.Video{{Platform: works.Niconico, ID: "sm9", Cover: cover}}},
+	}}
+	plan, err := s.PlanWorkCovers(ctx, index, time.Now())
+	if err != nil || plan.Queued != 1 || len(plan.Lookups) != 0 || plan.Uncovered != 0 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+	pending, err := s.PendingMedia(ctx, 10)
+	if err != nil || len(pending) != 1 || pending[0].SourceURL != cover || pending[0].Source != "niconico" {
+		t.Fatalf("pending=%#v err=%v", pending, err)
+	}
+	if err = s.SaveMediaDownload(ctx, pending[0], syntheticImage(t, "image/jpeg", 8, 6, false), "image/jpeg", "", "", "ready", ""); err != nil {
+		t.Fatal(err)
+	}
+	if plan, err = s.PlanWorkCovers(ctx, index, time.Now()); err != nil || plan.Covered != 1 || plan.Queued != 0 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+}
+
+func TestPackagedCoverReplacesAThumbnailThatWentMissing(t *testing.T) {
+	s := worksTestStore(t)
+	ctx := context.Background()
+	const cover = "https://i0.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg"
+	ref := WorkVideoRef{works.Niconico, "sm9"}
+	// A lookup once found the video's own thumbnail, which is gone since.
+	if err := s.SaveWorkCoverLookup(ctx, ref, WorkLookupResolved, "https://nicovideo.cdn.nimg.jp/thumbnails/9/9", "", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := s.PendingMedia(ctx, 10)
+	if err != nil || len(pending) != 1 {
+		t.Fatalf("pending=%#v err=%v", pending, err)
+	}
+	if err = s.SaveMediaDownload(ctx, pending[0], nil, "", "", "", "missing", "media_missing"); err != nil {
+		t.Fatal(err)
+	}
+	upload := works.Upload{ID: "2010-01-01-aaaaaa", Date: "2010-01-01", Videos: []works.Video{{Platform: works.Niconico, ID: "sm9"}}}
+	if plan, err := s.PlanWorkCovers(ctx, works.Index{Uploads: []works.Upload{upload}}, time.Now()); err != nil || plan.Uncovered != 1 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+	// The packaged cover takes the gone thumbnail's place.
+	upload.Videos[0].Cover = cover
+	index := works.Index{Uploads: []works.Upload{upload}}
+	plan, err := s.PlanWorkCovers(ctx, index, time.Now())
+	if err != nil || plan.Queued != 1 || plan.Uncovered != 0 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+	if pending, err = s.PendingMedia(ctx, 10); err != nil || len(pending) != 1 || pending[0].SourceURL != cover {
+		t.Fatalf("pending=%#v err=%v", pending, err)
+	}
+	// Once it is the link, a gone cover is final like any other image.
+	if err = s.SaveMediaDownload(ctx, pending[0], nil, "", "", "", "missing", "media_missing"); err != nil {
+		t.Fatal(err)
+	}
+	if plan, err = s.PlanWorkCovers(ctx, index, time.Now()); err != nil || plan.Uncovered != 1 || plan.Queued != 0 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+}
+
 func TestStoredVideoThumbnailCoversItsWork(t *testing.T) {
 	s := worksTestStore(t)
 	ctx := context.Background()
@@ -105,6 +178,36 @@ func TestStoredVideoThumbnailCoversItsWork(t *testing.T) {
 	var links int
 	if err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM media_links WHERE owner_type='work-video'`).Scan(&links); err != nil || links != 0 {
 		t.Fatalf("links=%d err=%v", links, err)
+	}
+}
+
+func TestInstalledPackagedCoverNeedsNoLookupAndCountsAsCovered(t *testing.T) {
+	s := worksTestStore(t)
+	ctx := context.Background()
+	now := time.Now()
+	index := works.Index{Uploads: []works.Upload{
+		{ID: "2010-01-02-bbbbbb", Date: "2010-01-02", Packaged: "0123456789ab.jpg", Videos: []works.Video{{Platform: works.Niconico, ID: "sm9"}}},
+		{ID: "2010-01-01-aaaaaa", Date: "2010-01-01", Packaged: "ba9876543210.jpg", Videos: []works.Video{{Platform: works.YouTube, ID: "aaaaaaaaaaa"}}},
+	}}
+	// Until the archive holds the files, both uploads need their videos.
+	plan, err := s.PlanWorkCovers(ctx, index, now)
+	if err != nil || plan.Queued != 1 || len(plan.Lookups) != 1 || plan.Covered != 0 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+	// Installed, a packaged cover covers its upload: no lookup is made and
+	// nothing more is queued, while the other upload still needs its video.
+	if err = os.MkdirAll(filepath.Join(s.dataRoot, "works"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(s.dataRoot, "works", "0123456789ab.jpg"), []byte{1}, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if plan, err = s.PlanWorkCovers(ctx, index, now); err != nil || plan.Covered != 1 || len(plan.Lookups) != 0 || plan.Queued != 0 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+	report, err := s.WorkCoverReport(ctx, index, now)
+	if err != nil || report.Covered != 1 || report.Uncovered != 0 || len(report.Uploads) != 1 || report.Uploads[0].ID != "2010-01-01-aaaaaa" {
+		t.Fatalf("report=%#v err=%v", report, err)
 	}
 }
 

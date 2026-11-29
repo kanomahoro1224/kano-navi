@@ -38,17 +38,58 @@
 }
 
 /*
- * Up to three columns read left to right; a row's notes share its height.
- * Each note's wording, images and quote run from its top and its counts sit
- * at its foot.
+ * Up to three columns, each note as tall as its content: a column per 280px
+ * of the section, which is a size container so the count follows its width
+ * alone. Once measured, a wall of two or more columns packs as a masonry:
+ * rows of one pixel, each note placed in its column and spanning its height
+ * (packPostWall), with the count read from --post-wall-columns, which no
+ * placement can change. A note that does not fit stays laid out out of sight
+ * in the first column's area, at a column's width so its height is the one it
+ * would show at, and the wall clips it.
  */
+.posts {
+  container: post-wall / inline-size;
+}
+
 .post-wall {
+  --post-wall-columns: 1;
   display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(min(100%, max(280px, calc((100% - 32px) / 3))), 1fr)
-  );
+  grid-template-columns: repeat(var(--post-wall-columns), minmax(0, 1fr));
+  align-items: start;
   gap: 16px;
+}
+
+@container post-wall (min-width: 576px) {
+  .post-wall {
+    --post-wall-columns: 2;
+  }
+}
+
+@container post-wall (min-width: 872px) {
+  .post-wall {
+    --post-wall-columns: 3;
+  }
+}
+
+.post-wall.is-packed {
+  position: relative;
+  grid-auto-rows: 1px;
+  row-gap: 0;
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}
+
+.post-wall-cell {
+  display: grid;
+  min-width: 0;
+}
+
+.post-wall-cell.is-spare {
+  position: absolute;
+  inset: 0 0 auto;
+  grid-area: 1 / 1 / 2 / 2;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .post-note {
@@ -175,6 +216,14 @@
   line-height: 1.7;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+/* A short post of wording alone reads larger on the board. */
+.post-note.is-brief .post-note-text {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.005em;
 }
 
 /* A board post shows six lines; Read more opens the rest in a dialog. */

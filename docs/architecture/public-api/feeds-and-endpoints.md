@@ -28,8 +28,9 @@ public event ID with `@kano-navi`; the closing entry of a period adds
 `updated_at`, and `SEQUENCE` is that time in whole seconds since 2020-01-01
 UTC, so it grows whenever the event is written and clients replace a changed
 entry; an event without a parseable update time has neither. `STATUS` is
-`CANCELLED` only for a cancelled status or an operator's confirmation
-(`manual_confirmed`), `TENTATIVE` for a suspected cancellation or a
+`CANCELLED` only for a cancelled status, an operator's confirmation
+(`manual_confirmed`) or a
+[withdrawn](board-projection.md#withdrawn-reservations) broadcast, `TENTATIVE` for a suspected cancellation or a
 `tentative` status, and `CONFIRMED` otherwise. The description carries the
 event's detail, its provenance and its public link; only absolute HTTP(S)
 links are written. Text is escaped and lines are folded at 75 octets without

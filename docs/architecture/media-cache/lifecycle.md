@@ -39,11 +39,19 @@ How media downloads run and how profile media and avatars are selected.
    bodies are not retried automatically. Rediscovering the same URL preserves
    its retry deadline, including for ready files whose revalidation failed.
    A successful download or 304 revalidation clears the failure state.
-5. A YouTube thumbnail that answers 404 for `maxresdefault` or `sddefault`
-   (including their `_live` forms) is requested at the next smaller size,
-   ending with `hqdefault.jpg`, and a niconico `.L` thumbnail that answers 404
-   is requested at its plain size. The bytes are stored under the original
-   URL, so the asset identity and links do not change.
+5. A YouTube thumbnail stored at `hqdefault` or `sddefault` (including
+   their `_live` forms) is first requested at each larger size, largest
+   first. Any YouTube size that answers 404 is followed by the next smaller
+   one, ending with `hqdefault.jpg`, and a niconico `.L` thumbnail that
+   answers 404 is requested at its plain size. The first file served wins. A
+   larger size that fails for good (a rejected redirect, an invalid image, an
+   oversized body) is passed over too; any other failure ends the attempt, so
+   a revalidation never replaces a large file with a smaller one because of a
+   transient error. The stored `ETag` and `Last-Modified` go only to the size
+   the cached file came from, told by its width (1280, 640 or 480 pixels);
+   while the width is unknown they go to the asset's own URL and its smaller
+   sizes, never to a larger one. The bytes are stored under the original URL,
+   so the asset identity and links do not change.
 6. A ready YouTube thumbnail linked to an upcoming video, or to one that
    started or was published within the last 24 hours, is revalidated at most
    every 30 minutes with its stored `ETag` and `Last-Modified`. So is the
@@ -52,7 +60,12 @@ How media downloads run and how profile media and avatars are selected.
    whatever its age. A revalidation that fails with a code that is not
    retried (an invalid image, an oversized body, a rejected redirect) keeps
    the file; the 30-minute timer then leaves it, and the next watch-page read
-   of its video checks it again. A 304 only records the check; new bytes become the next
+   of its video checks it again. A ready, linked YouTube thumbnail at a fixed
+   size whose cached file is narrower than 1280 pixels (the `maxresdefault`
+   width) is revalidated so a larger size replaces it once YouTube has one:
+   30 days after its last check, or, when the file had been cached longer
+   than that by then, as long again, so the checks of a video YouTube never
+   made a larger size for grow rarer. A 304 only records the check; new bytes become the next
    content-addressed version, and only a changed hash advances the dashboard
    revision.
 7. The file a revalidation replaces stays in the cache. `media_versions`

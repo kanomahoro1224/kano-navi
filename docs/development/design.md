@@ -95,7 +95,9 @@ introduce a separate token system for a single page.
   at the end of the date line; at the end of the title a disc opens a menu
   of the albums including the recording and, for an upload of many songs,
   a list mark opens its numbered songs; and a
-  printed sleeve in one of the palette's tones where no thumbnail is saved.
+  printed sleeve in one of the palette's tones where no thumbnail is saved,
+  or for a TmBox-only upload a jewel case in those tones, its sleeve printed
+  with the title and a silver disc sliding out, as TmBox showed a track.
   Uploads after the collection date sit above the toolbar like a year of
   the list, the heading in its side column, each card with an outlined mark
   under its title for found automatically or added by hand (in clay); two

@@ -254,13 +254,29 @@ export type Upload = {
   bilibili: string | null
   /** The bilibili title when it differs from the song. */
   bilibiliTitle: string
+  /** The track number on TmBox, a closed audio-sharing site. */
+  tmbox: string | null
   /** The albums that include this recording, as the collection names them. */
   albums: string[]
   /** The songs a compilation holds. */
   tracks: string[]
+  /**
+   * An image of one of its videos the collection packaged: an official large
+   * image where the platform keeps only a small thumbnail, or the archived
+   * thumbnail of a deleted video. It wins over the server's cached cover.
+   */
+  cover?: WorksCover
+  /** The platforms whose video of this upload is deleted. */
+  gone?: UploadPlatform[]
+  /** The Wayback copy of a deleted video's page. */
+  archives?: { niconico?: string; tmbox?: string }
 }
 
+/** The video platforms the server joins with stored videos. */
 export type WorksPlatform = "youtube" | "niconico" | "bilibili"
+
+/** Every site an upload can be on: the video platforms and TmBox. */
+export type UploadPlatform = WorksPlatform | "tmbox"
 
 /** One video of an upload, in the order covers are tried. */
 export type WorksVideoRef = {
@@ -268,6 +284,11 @@ export type WorksVideoRef = {
   id: string
   /** A YouTube video only channel members can watch. */
   members?: boolean
+  /**
+   * A deleted niconico video's own thumbnail at a larger size, on a Bilibili
+   * re-upload's cover; the server's cover step queues it in place of a lookup.
+   */
+  cover?: string
 }
 
 export type WorksMedia = {

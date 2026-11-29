@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react"
 import { useMemo, useState } from "react"
-import { Disc3, ListMusic, Tv, type LucideIcon } from "lucide-react"
+import { AudioLines, Disc3, ListMusic, Tv, type LucideIcon } from "lucide-react"
 
 import { useAppSettings } from "@/app-settings"
 import {
@@ -21,6 +21,7 @@ import data from "./uploads.json" with { type: "json" }
 import { mediaSrcSet } from "@/lib/media"
 import {
   byDate,
+  coverUrl,
   dayLabel,
   groupByYear,
   matches,
@@ -29,6 +30,7 @@ import {
 } from "./content"
 import { RecentUploads } from "./recent-uploads"
 import type { Upload } from "./types"
+import { linkDeleted, linkHref, uploadDeleted } from "./upload-gone"
 import {
   durationLabel,
   recentUploads,
@@ -51,6 +53,7 @@ const FILTERS: KindFilter[] = ["all", "cover", "original", "mv", "other"]
 
 const platformMarks = {
   niconico: Tv,
+  tmbox: AudioLines,
   youtube: YouTubeLogo,
   bilibili: BilibiliLogo,
 }
@@ -76,9 +79,11 @@ function watchLabel(
 }
 
 /**
- * The thumbnail this server cached for one of the upload's videos; otherwise
- * a printed sleeve with the song's title, in one of the page's tones. Nothing
- * shows while the server's answer is on its way.
+ * The upload's packaged cover, else the thumbnail this server cached for one
+ * of its videos; otherwise a printed sleeve with the song's title, in one of
+ * the page's tones. An upload only on TmBox, which showed each track as a
+ * jewel case with its disc sliding out, gets that case instead. Without a
+ * packaged cover, nothing shows while the server's answer is on its way.
  */
 function UploadArt({
   upload,
@@ -90,9 +95,18 @@ function UploadArt({
   loading: boolean
 }) {
   const { t } = useAppSettings()
-  const [failed, setFailed] = useState(false)
-  const cover = stored?.cover
-  if (cover && !failed)
+  const [failed, setFailed] = useState<string[]>([])
+  const packaged = upload.cover
+    ? {
+        url: coverUrl(upload.cover),
+        width: upload.cover.width,
+        height: upload.cover.height,
+      }
+    : null
+  const cover = [packaged, stored?.cover].find(
+    (item) => item && !failed.includes(item.url),
+  )
+  if (cover)
     return (
       <img
         src={cover.url}
@@ -103,10 +117,11 @@ function UploadArt({
         height={cover.height ?? undefined}
         loading="lazy"
         decoding="async"
-        onError={() => setFailed(true)}
+        onError={() => setFailed((urls) => [...urls, cover.url])}
       />
     )
   if (loading) return <span className="upload-wait" aria-hidden="true" />
+  if (tmboxOnly(upload)) return <UploadCase upload={upload} />
   return (
     <span
       className={`upload-print is-tone-${uploadTone(upload.id)}`}
@@ -120,6 +135,31 @@ function UploadArt({
         <span className="upload-print-artist">{upload.originalArtist}</span>
       ) : null}
       <span className="upload-print-year">{upload.date.slice(0, 4)}</span>
+    </span>
+  )
+}
+
+/** Whether TmBox is the only site the upload is on. */
+const tmboxOnly = (upload: Upload) =>
+  Boolean(upload.tmbox) &&
+  uploadLinks(upload).every((link) => link.platform === "tmbox")
+
+/** A TmBox track as a jewel case, its sleeve printed with the title. */
+function UploadCase({ upload }: { upload: Upload }) {
+  const { t } = useAppSettings()
+  return (
+    <span
+      className={`upload-case is-tone-${uploadTone(upload.id)}`}
+      aria-hidden="true"
+    >
+      <span className="upload-case-disc" />
+      <span className="upload-case-box">
+        <span className="upload-case-kind">
+          {t(`works.kind.${upload.kind}`)}
+        </span>
+        <span className="upload-case-title">{upload.song}</span>
+        <span className="upload-case-year">{upload.date.slice(0, 4)}</span>
+      </span>
     </span>
   )
 }
@@ -140,6 +180,7 @@ function UploadCard({
   const youtube = stored?.videos.filter((video) => video.source === "youtube")
   const live = youtube?.find((video) => !videoGone(video))
   const gone = Boolean(youtube?.length) && !live
+  const deleted = uploadDeleted(upload, stored)
   const length = stored?.videos.find(
     (video) => video.durationSeconds,
   )?.durationSeconds
@@ -155,7 +196,7 @@ function UploadCard({
       {primary ? (
         <ExternalLink
           className="upload-art"
-          href={primary.href}
+          href={linkHref(upload, primary)}
           aria-label={watchLabel(t, upload, primary)}
           tabIndex={-1}
         >
@@ -172,7 +213,9 @@ function UploadCard({
             <time dateTime={upload.date}>{dayLabel(upload.date)}</time>
             <span>{t(`works.kind.${upload.kind}`)}</span>
             {length ? <span>{durationLabel(length)}</span> : null}
-            {gone ? (
+            {deleted ? (
+              <span className="works-deleted">{t("works.deleted")}</span>
+            ) : gone ? (
               <span className="works-gone">{t("works.videoGone")}</span>
             ) : null}
             {isMembers(upload) ? (
@@ -287,19 +330,27 @@ function UploadLinks({
     <p className="upload-links">
       {links.map((link) => {
         const Mark = platformMarks[link.platform]
+        const deleted = linkDeleted(upload, link, stored)
+        const state = deleted
+          ? t("works.deleted")
+          : goneIds.has(link.id)
+            ? t("works.videoGone")
+            : ""
         return (
           <ExternalLink
             key={link.href}
-            className={`upload-link is-${link.platform}${link.members ? " is-members" : ""}${goneIds.has(link.id) ? " is-gone" : ""}`}
-            href={link.href}
-            aria-label={watchLabel(t, upload, link)}
+            className={`upload-link is-${link.platform}${link.members ? " is-members" : ""}${state ? " is-gone" : ""}`}
+            href={linkHref(upload, link)}
+            aria-label={[watchLabel(t, upload, link), state]
+              .filter(Boolean)
+              .join(" · ")}
             title={[
               link.platform === "bilibili" && upload.bilibiliTitle
                 ? `${t("works.platform.bilibili")} · ${upload.bilibiliTitle}`
                 : link.members
                   ? `${t("works.platform.youtube")} · ${t("works.membersOnly")}`
                   : t(`works.platform.${link.platform}`),
-              goneIds.has(link.id) ? t("works.videoGone") : "",
+              state,
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -328,6 +379,7 @@ export function UploadsView() {
   const [filter, setFilter] = useState<KindFilter>("all")
   const [onlyLoose, setOnlyLoose] = useState(false)
   const [onlyMembers, setOnlyMembers] = useState(false)
+  const [onlyDeleted, setOnlyDeleted] = useState(false)
   const [query, setQuery] = useState("")
   const [order, setOrder] = useState<Order>("newest")
   const groups = useMemo(
@@ -339,6 +391,7 @@ export function UploadsView() {
               keep(upload, filter) &&
               (!onlyLoose || !upload.albums.length) &&
               (!onlyMembers || isMembers(upload)) &&
+              (!onlyDeleted || uploadDeleted(upload, stored?.[upload.id])) &&
               matches(
                 query,
                 upload.song,
@@ -350,7 +403,7 @@ export function UploadsView() {
           order,
         ),
       ),
-    [filter, onlyLoose, onlyMembers, query, order],
+    [filter, onlyLoose, onlyMembers, onlyDeleted, stored, query, order],
   )
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0)
   return (
@@ -404,6 +457,21 @@ export function UploadsView() {
             />
             {t("works.membersOnly")}
             <small>{uploads.filter(isMembers).length}</small>
+          </button>
+          <button
+            type="button"
+            className="pill-button works-toggle"
+            aria-pressed={onlyDeleted}
+            onClick={() => setOnlyDeleted((value) => !value)}
+          >
+            {t("works.deleted")}
+            <small>
+              {
+                uploads.filter((upload) =>
+                  uploadDeleted(upload, stored?.[upload.id]),
+                ).length
+              }
+            </small>
           </button>
         </div>
       </div>

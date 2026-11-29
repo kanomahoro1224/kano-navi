@@ -30,13 +30,14 @@ type projEventSpec struct {
 	eventType, tag, source, status, cancellation, liveStatus string
 	precision, startsOn, endsOn, url                         string
 	start, end                                               *string
+	withdrawn                                                bool
 }
 
 func (spec projEventSpec) event(id string) DashboardEvent {
 	event := DashboardEvent{
 		ID: id, Source: "x", Title: id, StartsOn: japantime.Date(projNow), StartsAt: spec.start, EndsAt: spec.end,
 		TimePrecision: "exact", Status: strPtr("scheduled"), CancellationStatus: "none",
-		URL: strPtr("https://example.com/event/" + id),
+		URL: strPtr("https://example.com/event/" + id), withdrawn: spec.withdrawn,
 	}
 	if spec.start != nil {
 		event.StartsOn = japantime.Date(projTime(*spec.start))
@@ -81,13 +82,15 @@ type projVideoSpec struct {
 	kind, tag, liveStatus, availability, thumbnail string
 	start, end, published                          *string
 	short, cancelled, waiting                      bool
+	// aired is a stored on-air or ended state, fresh or not.
+	aired bool
 }
 
 func (spec projVideoSpec) video(id string) Video {
 	video := Video{
 		ID: id, Source: "youtube", Title: id, URL: "https://example.com/video/" + id,
 		ScheduledAt: spec.start, EndsAt: spec.end, PublishedAt: spec.published,
-		IsCancelled: spec.cancelled, IsUpcoming: spec.waiting,
+		IsCancelled: spec.cancelled, IsUpcoming: spec.waiting, aired: spec.aired,
 	}
 	if spec.start != nil {
 		video.IsUpcoming = videoUpcoming(video, projNow)
@@ -171,6 +174,9 @@ func TestEventViewStates(t *testing.T) {
 		{"suspected cancellation", projEventSpec{eventType: "stream", start: projAt(time.Hour), cancellation: "llm_suspected"}, projNow, "cancellation_review"},
 		// A cancelled status is definitive whatever the model suspects.
 		{"cancelled status under a suspicion", projEventSpec{eventType: "stream", start: projAt(time.Hour), status: "cancelled", cancellation: "llm_suspected"}, projNow, "cancelled"},
+		// A broadcast withdrawn before it aired cancels its entry at once.
+		{"withdrawn broadcast under a suspicion", projEventSpec{eventType: "stream", start: projAt(time.Hour), cancellation: "llm_suspected", withdrawn: true}, projNow, "cancelled"},
+		{"withdrawn broadcast inside the grace", projEventSpec{eventType: "stream", start: projAt(-time.Hour), withdrawn: true}, projNow, "cancelled"},
 		{"sale with only an opening date", sale(nil, "2026-11-04", "", nil), projNow, "upcoming"},
 		{"sale before its opening time", sale(projAt(time.Hour), "", "2026-11-10", nil), projNow, "upcoming"},
 		{"sale before its opening date", sale(nil, "2026-11-03", "2026-11-10", nil), projNow, "upcoming"},
@@ -345,6 +351,12 @@ func TestVideoViewPhaseAndForm(t *testing.T) {
 		{"upload", projVideoSpec{kind: "video", published: projAt(-24 * time.Hour)}, "past", "video", true, false},
 		{"upload of unknown kind", projVideoSpec{published: projAt(-24 * time.Hour)}, "past", "video", true, false},
 		{"private upload", projVideoSpec{kind: "video", published: projAt(-24 * time.Hour), availability: "private"}, "past", "video", false, false},
+		{"private reservation", projVideoSpec{kind: "stream", start: projAt(time.Hour), availability: "private"}, "cancelled", "upcoming", false, false},
+		{"removed stream inside the grace", projVideoSpec{kind: "stream", start: projAt(-time.Hour), availability: "removed"}, "cancelled", "archive", false, false},
+		{"removed stream past the grace", projVideoSpec{kind: "stream", start: projAt(-4 * time.Hour), availability: "removed"}, "cancelled", "archive", false, false},
+		{"private archive", projVideoSpec{kind: "stream", start: projAt(-4 * time.Hour), liveStatus: "ended", availability: "private"}, "past", "archive", false, false},
+		// A stale on-air state still proves the broadcast aired.
+		{"private stream once seen on air", projVideoSpec{kind: "stream", start: projAt(-4 * time.Hour), availability: "private", aired: true}, "past", "archive", false, false},
 		{"Short before its stream form", projVideoSpec{kind: "stream", start: projAt(time.Hour), short: true}, "upcoming", "short", false, true},
 		{"Short upload", projVideoSpec{kind: "video", published: projAt(-time.Hour), short: true}, "past", "short", false, false},
 	} {
@@ -399,6 +411,8 @@ func TestShelfGroupsAndOrdersEveryList(t *testing.T) {
 		"res-waiting":    {kind: "stream", waiting: true, published: projAt(-72 * time.Hour)},
 		"res-cancelled":  {kind: "stream", start: projAt(2 * time.Hour), cancelled: true},
 		"gone-cancelled": {kind: "stream", start: projAt(-2 * time.Hour), cancelled: true},
+		"res-private":    {kind: "stream", start: projAt(3 * time.Hour), availability: "private"},
+		"gone-removed":   {kind: "stream", start: projAt(-10 * time.Hour), availability: "removed"},
 		"song-old":       {kind: "video", tag: "song", published: projAt(-72 * time.Hour)},
 		"upload-new":     {kind: "video", published: projAt(-time.Hour)},
 		"upload-mid":     {kind: "video", published: projAt(-24 * time.Hour)},
@@ -409,7 +423,8 @@ func TestShelfGroupsAndOrdersEveryList(t *testing.T) {
 	})
 	shelf := dashboard.Projection.Shelf
 	// Reservations run earliest first; a waiting room without a start sorts
-	// by its publication. A cancelled reservation stays until its start.
+	// by its publication. A cancelled reservation stays until its start; a
+	// withdrawn one, private or removed before it aired, leaves at once.
 	want := DashboardShelf{
 		Reservations: []string{"res-waiting", "res-live", "res-soon", "res-cancelled", "res-late"},
 		Works:        []string{"upload-new", "upload-mid"},
@@ -423,6 +438,7 @@ func TestShelfGroupsAndOrdersEveryList(t *testing.T) {
 	groups := projGroups(dashboard)
 	for id, group := range map[string]string{
 		"res-live": "reservation", "res-cancelled": "reservation", "gone-cancelled": "",
+		"res-private": "", "gone-removed": "",
 		"song-old": "work", "upload-mid": "work", "archive-old": "archive", "short-new": "short",
 	} {
 		if groups[id] != group {
@@ -734,23 +750,24 @@ func TestSpotlightCurrentEntries(t *testing.T) {
 func TestSpotlightPairsAndMembersChip(t *testing.T) {
 	pairedURL := "https://example.com/video/paired"
 	for _, tc := range []struct {
-		name                   string
-		eventType, tag         string
-		videoTag, availability string
-		chip                   bool
+		name                               string
+		eventType, tag                     string
+		videoTag, availability, liveStatus string
+		chip                               bool
 	}{
-		{"membership with a game label", "member", "game", "", "", true},
-		{"membership with a talk label on a public video", "member", "talk", "", "public", true},
-		{"membership whose video carries the song tag", "member", "", "song", "", true},
-		{"membership without a label", "member", "", "", "", false},
-		{"membership with the dropped live label", "member", "live", "", "", false},
-		{"members-only video", "member", "game", "", "members", false},
-		{"private video", "member", "game", "", "private", false},
-		{"stream with a game label", "stream", "game", "", "", false},
+		{"membership with a game label", "member", "game", "", "", "", true},
+		{"membership with a talk label on a public video", "member", "talk", "", "public", "", true},
+		{"membership whose video carries the song tag", "member", "", "song", "", "", true},
+		{"membership without a label", "member", "", "", "", "", false},
+		{"membership with the dropped live label", "member", "live", "", "", "", false},
+		{"members-only video", "member", "game", "", "members", "", false},
+		// A private reservation is withdrawn; one confirmed on air still pairs.
+		{"private video on air", "member", "game", "", "private", "live", false},
+		{"stream with a game label", "stream", "game", "", "", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			event := projEventSpec{eventType: tc.eventType, tag: tc.tag, start: projAt(time.Hour), url: pairedURL}.event("event")
-			video := projVideoSpec{kind: "stream", start: projAt(time.Hour), tag: tc.videoTag, availability: tc.availability, thumbnail: "https://example.com/image/paired.jpg"}.video("paired")
+			video := projVideoSpec{kind: "stream", start: projAt(time.Hour), tag: tc.videoTag, availability: tc.availability, liveStatus: tc.liveStatus, thumbnail: "https://example.com/image/paired.jpg"}.video("paired")
 			dashboard := &Dashboard{Events: []DashboardEvent{event}, Videos: []Video{video}}
 			applyDashboardProjection(dashboard, projNow)
 			got := dashboard.Projection.Spotlight

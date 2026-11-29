@@ -254,8 +254,15 @@ export function worksUploadListBody() {
       youtubeMembers: upload.youtubeMembers,
       bilibili: upload.bilibili,
       bilibiliTitle: upload.bilibiliTitle,
+      tmbox: upload.tmbox,
       albums: upload.albums,
       tracks: upload.tracks,
+      cover: upload.cover ? worksApiImage(upload.cover) : null,
+      gone: upload.gone ?? [],
+      archives: {
+        niconico: upload.archives?.niconico ?? null,
+        tmbox: upload.archives?.tmbox ?? null,
+      },
     })),
   }
 }

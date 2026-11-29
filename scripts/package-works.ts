@@ -24,9 +24,17 @@ import type {
   WorksMedia,
   WorksText,
   WorksTrack,
-  WorksVideoRef,
 } from "../src/works/types.ts"
 import { isChineseWording, releaseText, trackText } from "./works-phrases.ts"
+import { attachUploadCovers } from "./works-upload-covers.ts"
+import { markGone } from "./works-upload-gone.ts"
+import {
+  nicoCoversOf,
+  uploadVideoRefs,
+  worksVideoIndex,
+} from "./works-video-index.ts"
+
+export { uploadVideoRefs, worksVideoIndex }
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024
 const MAX_CSV_BYTES = 2 * 1024 * 1024
@@ -989,6 +997,7 @@ const uploadKinds: Record<string, UploadKind> = {
 const niconicoId = /^(sm|so|nm)\d+$/u
 const youtubeId = /^[\w-]{11}$/u
 const bilibiliId = /^BV[0-9A-Za-z]{10}$/u
+const tmboxId = /^[0-9]+$/u
 
 function checkId(value: string, pattern: RegExp) {
   if (value && !pattern.test(value)) throw new Error(`Not a video id: ${value}`)
@@ -1037,34 +1046,19 @@ export async function addCutouts(
   }
 }
 
-/** An upload's videos in the order the page and the cover step try them. */
-export function uploadVideoRefs(upload: Upload): WorksVideoRef[] {
-  return [
-    ...upload.youtube.map((id) => ({ platform: "youtube" as const, id })),
-    ...upload.youtubeMembers.map((id) => ({
-      platform: "youtube" as const,
-      id,
-      members: true,
-    })),
-    ...(upload.niconico
-      ? [{ platform: "niconico" as const, id: upload.niconico }]
-      : []),
-    ...(upload.bilibili
-      ? [{ platform: "bilibili" as const, id: upload.bilibili }]
-      : []),
-  ]
-}
-
-/** The index of upload videos the server embeds (backend/internal/works). */
-export function worksVideoIndex(uploads: Upload[], updatedAt: string) {
-  return {
-    updatedAt,
-    uploads: uploads.map((upload) => ({
-      id: upload.id,
-      date: upload.date,
-      videos: uploadVideoRefs(upload),
-    })),
+/** An optional table's rows; none when the collection lacks it. */
+async function optionalRows(root: string, relative: string, columns: string[]) {
+  let text: string
+  try {
+    text = await readText(root, relative)
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      return []
+    throw error
   }
+  const rows = parseCsv(text)
+  requireColumns(rows, columns)
+  return rows
 }
 
 async function uploads(root: string) {
@@ -1111,9 +1105,11 @@ async function uploads(root: string) {
       youtubeMembers,
       bilibili: checkId(row.bilibili, bilibiliId) || null,
       bilibiliTitle: row.bilibili_title,
+      tmbox: checkId(row.tmbox ?? "", tmboxId) || null,
       albums: split(row.album, /、/u),
       tracks: split(row.tracks, /；/u),
     }
+    markGone(upload, row)
     items.push(upload)
   }
   return uniqueIds(items)
@@ -1254,6 +1250,26 @@ export async function packageWorks(
   const personal = await personalWorks(root, images)
   const participation = await participationWorks(root, covers)
   const uploaded = await uploads(root)
+  const nicoCover = nicoCoversOf(
+    await optionalRows(root, "投稿作品/nico_covers.csv", [
+      "niconico",
+      "cover_url",
+    ]),
+    uploaded,
+  )
+  await attachUploadCovers(
+    await optionalRows(root, "投稿作品/upload_covers.csv", [
+      "video",
+      "file",
+      "source_page",
+    ]),
+    uploaded,
+    async (relative) => {
+      const cover = covers.get(relative) ?? (await readCover(root, relative))
+      covers.set(relative, cover)
+      return cover.media
+    },
+  )
   linkUploads(personal, uploaded)
   await addCutouts(root, personal, covers)
 
@@ -1301,7 +1317,7 @@ export async function packageWorks(
     updatedAt,
   })
   await fs.mkdir(path.dirname(index), { recursive: true })
-  await writeJson(index, worksVideoIndex(uploaded, updatedAt))
+  await writeJson(index, worksVideoIndex(uploaded, updatedAt, nicoCover))
   return {
     personal: personal.length,
     participation: participation.length,

@@ -53,19 +53,33 @@ deployment fills them itself. The server embeds the packaged upload list
 (`internal/works`, see
 [Upload covers](../../development/works-archive.md#upload-covers)), and every
 media step, before its download, walks each upload's videos in cover order
-(`PlanWorkCovers` in `internal/store/sqlite/works_covers.go`):
+(`PlanWorkCovers` in `internal/store/sqlite/works_covers.go`). An upload whose
+packaged cover (its `packaged` file) is a non-empty file in `data/works/` is
+covered by that file, which the page shows first: nothing is queued or looked
+up for it. Otherwise:
 
 - a video whose stored row has a ready thumbnail, or whose works image is
-  ready, is the upload's cover;
+  ready, is the upload's cover (a stored YouTube thumbnail is cached at the
+  largest size YouTube has, whichever size its row names, see
+  [Lifecycle](lifecycle.md));
 - a stored video whose own thumbnail is still pending or failing waits for
   it, so the shared image is never fetched twice;
 - a YouTube video with neither gets its fixed thumbnail address,
   `https://i.ytimg.com/vi/<id>/maxresdefault.jpg`, registered at once (it
-  steps down to `hqdefault` like any YouTube thumbnail);
-- a niconico or Bilibili video is looked up first: niconico's public
+  steps down to `sddefault` and `hqdefault` like any YouTube thumbnail);
+- a niconico video with a packaged `cover` (a deleted video's thumbnail found
+  larger on a Bilibili re-upload, see
+  [Upload covers](../../development/works-archive.md#upload-covers)) has that
+  address on `*.hdslb.com` registered at once, without a lookup, even when an
+  earlier lookup found the video deleted or the thumbnail it found is not
+  ready (a ready one stays the cover);
+- any other niconico or Bilibili video is looked up first: niconico's public
   `getthumbinfo` answer names its thumbnail on `nicovideo.cdn.nimg.jp`
   (the large `.L` size is asked for, stepping down to the plain one, which is
-  all older videos have), and Bilibili's view answer names its cover on
+  all older videos have; niconico's `.original` images are signed addresses
+  on another host, and for older videos only an upscale of the small
+  thumbnail, so a genuine large one comes as a packaged upload cover), and
+  Bilibili's view answer names its cover on
   `*.hdslb.com` (see [Sources](../sources/shop.md#works-cover-lookups));
 - a video whose image is missing, at its source or as a ready row whose
   cached file is gone, or whose lookup found it deleted, is passed over for
@@ -83,7 +97,8 @@ retried. Nothing here writes a `videos` row.
 
 The console's Works page shows how the covers stand without a request to a
 platform (`GET /api/admin/media/works-covers`, see
-[Admin API](../admin-api/overview.md#works-upload-covers)): the covered, due, waiting and
+[Admin API](../admin-api/overview.md#works-upload-covers)): the covered (an
+installed packaged cover included), due, waiting and
 uncovered uploads, and each upload without a cover with its videos' states,
 last error codes and retry times. Its **Fill missing covers** starts a
 one-step media run on the shared queue, so a deployment whose source timers

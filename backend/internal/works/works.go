@@ -8,6 +8,7 @@ package works
 import (
 	_ "embed"
 	"encoding/json"
+	"net/url"
 	"regexp"
 	"time"
 )
@@ -25,14 +26,21 @@ type Video struct {
 	ID       string `json:"id"`
 	// Members marks a YouTube video only channel members can watch.
 	Members bool `json:"members,omitempty"`
+	// Cover is a deleted niconico video's own thumbnail at a larger size,
+	// found on a Bilibili re-upload: an address on Bilibili's image CDN the
+	// cover step queues in place of a niconico lookup.
+	Cover string `json:"cover,omitempty"`
 }
 
 // Upload is one recording and its videos, in cover order: YouTube, YouTube
 // members-only, niconico, then Bilibili.
 type Upload struct {
-	ID     string  `json:"id"`
-	Date   string  `json:"date"`
-	Videos []Video `json:"videos"`
+	ID   string `json:"id"`
+	Date string `json:"date"`
+	// Packaged names the upload's packaged cover in the data directory's
+	// works/, which the page shows before any cached thumbnail.
+	Packaged string  `json:"packaged,omitempty"`
+	Videos   []Video `json:"videos"`
 }
 
 // Index is the packaged upload list.
@@ -52,8 +60,23 @@ var (
 		Bilibili: regexp.MustCompile(`^BV1[1-9A-HJ-NP-Za-km-z]{9}$`),
 	}
 	uploadID = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-f0-9]{6}(?:-[0-9]+)?$`)
-	isoDate  = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
+	// A Bilibili cover file: a numbered host of its image CDN and a path
+	// named by the file's hash.
+	coverHost = regexp.MustCompile(`^i[0-9]\.hdslb\.com$`)
+	coverPath = regexp.MustCompile(`^/bfs/archive/[0-9a-f]{40}\.(?:jpg|png)$`)
+	isoDate   = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
+	// A packaged cover file: 12 hex digits of its bytes' SHA-256 and the
+	// extension that fixes its type, as the works archive names it.
+	packagedName = regexp.MustCompile(`^[0-9a-f]{12}\.(?:jpg|png)$`)
 )
+
+// bilibiliCover reports whether raw is an HTTPS address of a Bilibili cover
+// file, with no credentials, port, query or fragment.
+func bilibiliCover(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && u.Scheme == "https" && u.User == nil && u.Port() == "" &&
+		u.RawQuery == "" && u.Fragment == "" && coverHost.MatchString(u.Host) && coverPath.MatchString(u.Path)
+}
 
 // validDate reports whether value is a calendar date in YYYY-MM-DD form.
 func validDate(value string) bool {
@@ -90,10 +113,16 @@ func Parse(content []byte) Index {
 		for _, video := range upload.Videos {
 			if ValidVideo(video.Platform, video.ID) {
 				video.Members = video.Members && video.Platform == YouTube
+				if video.Platform != Niconico || !bilibiliCover(video.Cover) {
+					video.Cover = ""
+				}
 				videos = append(videos, video)
 			}
 		}
-		out.Uploads = append(out.Uploads, Upload{ID: upload.ID, Date: upload.Date, Videos: videos})
+		if !packagedName.MatchString(upload.Packaged) {
+			upload.Packaged = ""
+		}
+		out.Uploads = append(out.Uploads, Upload{ID: upload.ID, Date: upload.Date, Packaged: upload.Packaged, Videos: videos})
 	}
 	return out
 }

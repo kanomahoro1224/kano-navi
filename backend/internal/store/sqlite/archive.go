@@ -654,6 +654,7 @@ func (s *Store) videoArchive(ctx context.Context, start, end, category string, p
 		}
 		v.IsUpcoming = upcoming != 0
 		v.LiveStatus = liveView(liveStatus, liveChecked, liveCutoff)
+		v.aired = seenOnAir(liveStatus)
 		items = append(items, v)
 	}
 	if err := rows.Err(); err != nil {
@@ -670,7 +671,7 @@ func (s *Store) videoArchive(ctx context.Context, start, end, category string, p
 	}
 	for i := range items {
 		items[i].IsUpcoming = videoUpcoming(items[i], now)
-		items[i].IsCancelled = cancelled[items[i].ID]
+		items[i].IsCancelled = cancelled[items[i].ID] || videoWithdrawn(items[i])
 		applyVideoView(&items[i], now)
 	}
 

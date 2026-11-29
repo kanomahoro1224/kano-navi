@@ -58,27 +58,27 @@ a.upload-art:hover {
   color: var(--print-ink);
 }
 
-.upload-print.is-tone-1 {
+:is(.upload-print, .upload-case).is-tone-1 {
   --print-bg: #141413;
   --print-ink: #f0eee6;
 }
 
-.upload-print.is-tone-2 {
+:is(.upload-print, .upload-case).is-tone-2 {
   --print-bg: #d4a27f;
   --print-ink: #191917;
 }
 
-.upload-print.is-tone-3 {
+:is(.upload-print, .upload-case).is-tone-3 {
   --print-bg: #788c5d;
   --print-ink: #faf9f5;
 }
 
-.upload-print.is-tone-4 {
+:is(.upload-print, .upload-case).is-tone-4 {
   --print-bg: #cbcadb;
   --print-ink: #191917;
 }
 
-.dark .upload-print.is-tone-1 {
+.dark :is(.upload-print, .upload-case).is-tone-1 {
   --print-bg: #3a3936;
 }
 
@@ -158,6 +158,153 @@ a.upload-art:hover .upload-print::after {
   font-size: 22px;
   line-height: 1;
   opacity: 0.85;
+}
+
+/*
+ * A TmBox track: a jewel case on a shelf, its sleeve in the print tones and
+ * a silver disc sliding out to the right, as TmBox showed each track.
+ */
+.upload-case {
+  --print-bg: #c96442;
+  --print-ink: #faf9f5;
+  --case-ground: color-mix(in oklab, var(--print-bg) 16%, var(--sunken));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      to bottom,
+      transparent 78%,
+      color-mix(in oklab, var(--print-bg) 10%, transparent) 78% 100%
+    ),
+    var(--case-ground);
+}
+
+.upload-case-box {
+  display: grid;
+  position: absolute;
+  top: 50%;
+  left: 8%;
+  z-index: 1;
+  height: 84%;
+  aspect-ratio: 1;
+  grid-template-rows: auto 1fr;
+  gap: 2px;
+  overflow: hidden;
+  padding: 8% 9% 8% 15%;
+  border-radius: 3px;
+  background: var(--print-bg);
+  box-shadow:
+    0 14px 22px -14px rgb(20 20 19 / 0.6),
+    inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  color: var(--print-ink);
+  transform: translateY(-50%);
+}
+
+/* The case's hinge, ridged, along the left edge. */
+.upload-case-box::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 8%;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.3) 0 1px,
+    rgb(0 0 0 / 0.12) 1px 3px
+  );
+  content: "";
+}
+
+/* The light on the case's clear front. */
+.upload-case-box::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    rgb(255 255 255 / 0.32) 0 16%,
+    rgb(255 255 255 / 0.06) 16% 34%,
+    transparent 34%
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.upload-case-box > span {
+  position: relative;
+  min-width: 0;
+}
+
+.upload-case-kind {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  opacity: 0.75;
+  text-transform: uppercase;
+}
+
+.upload-case-title {
+  display: -webkit-box;
+  align-self: end;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.upload-case-box > .upload-case-year {
+  position: absolute;
+  top: 7%;
+  right: 8%;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.upload-case-disc {
+  position: absolute;
+  top: 50%;
+  left: 33%;
+  height: 74%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      var(--case-ground) 0 7%,
+      rgb(255 255 255 / 0.75) 7.5% 9%,
+      #c9ced6 9.5% 16%,
+      rgb(20 20 19 / 0.12) 16.5% 17%,
+      transparent 17.5% 97%,
+      rgb(20 20 19 / 0.14) 97.5%
+    ),
+    conic-gradient(
+      from 30deg,
+      #e8ebee,
+      #c3c8d0,
+      #f3e2ec,
+      #d6e8f2,
+      #eef1e0,
+      #c3c8d0,
+      #e8ebee
+    );
+  box-shadow: 0 10px 18px -12px rgb(20 20 19 / 0.55);
+  transform: translateY(-50%);
+  transition: transform 900ms var(--works-ease);
+}
+
+a.upload-art:hover .upload-case-disc {
+  transform: translateY(-50%) translateX(16%) rotate(70deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-case-disc {
+    transition: none;
+  }
 }
 
 .upload-copy {
@@ -335,6 +482,11 @@ span.upload-links {
   text-decoration: line-through;
 }
 
+/* An upload whose every video is deleted. */
+.works-deleted {
+  color: var(--danger);
+}
+
 /* The sunken ground of the art, while the server's covers are on their way. */
 .upload-wait {
   position: absolute;
@@ -356,7 +508,8 @@ span.upload-links {
   color: #00a1d6;
 }
 
-.upload-link.is-niconico:hover {
+.upload-link.is-niconico:hover,
+.upload-link.is-tmbox:hover {
   color: var(--ink);
 }
 
@@ -503,6 +656,20 @@ span.upload-links {
   .upload-print-title {
     font-size: 13px;
     -webkit-line-clamp: 2;
+  }
+
+  .upload-case-box {
+    padding: 7% 8% 7% 14%;
+  }
+
+  .upload-case-kind,
+  .upload-case-year {
+    display: none;
+  }
+
+  .upload-case-title {
+    font-size: 9.5px;
+    -webkit-line-clamp: 3;
   }
 
   .upload-title {

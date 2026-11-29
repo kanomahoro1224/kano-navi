@@ -513,6 +513,7 @@ function BilibiliLogin() {
   return (
     <div className="adm-bili-login">
       <div className="adm-bili-login-body">
+        <p className="adm-bili-login-label">{t("admin.biliLogin.collector")}</p>
         <div className="adm-chip-row">
           {status?.loggedIn ? (
             <Badge tone="leaf" icon={KeyRound}>

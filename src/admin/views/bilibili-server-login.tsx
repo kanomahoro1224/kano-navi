@@ -98,10 +98,13 @@ export function BilibiliLoginPanel({
     <Panel
       level={3}
       icon={KeyRound}
-      title={t("admin.bilibili.login.title")}
+      title={t("admin.sources.bilibili.serverLogin")}
       actions={<LoginBadge login={loginOf(status)} />}
     >
       <div className="adm-form">
+        <p className="adm-note">
+          {t("admin.sources.bilibili.serverLoginHint")}
+        </p>
         <Facts items={items} />
         {status.loginStorable ? (
           <div className="adm-form-actions">

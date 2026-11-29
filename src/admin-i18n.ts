@@ -866,6 +866,9 @@ export const adminMessages = {
     "admin.bilibili.loginUnchecked": "Login not checked yet",
     "admin.bilibili.loginExpiredHint": "The login expired. Sign in again.",
     "admin.bilibili.login.title": "Login",
+    "admin.sources.bilibili.serverLogin": "Server-side login",
+    "admin.sources.bilibili.serverLoginHint":
+      "The login the server keeps for its own reads: import a cookie, sign in with a QR code, or forget it. The collector's scan login has its own block in the side card.",
     "admin.bilibili.login.source": "Source",
     "admin.bilibili.login.source.stored": "Stored",
     "admin.bilibili.login.source.environment": "Environment",
@@ -926,6 +929,7 @@ export const adminMessages = {
     "admin.bilibili.live.lastLiveAt": "Last seen live (approximate end)",
     "admin.bilibili.live.blockedUntil": "Checks wait until",
     "admin.biliLogin.title": "Scan to sign in",
+    "admin.biliLogin.collector": "Collector scan login",
     "admin.biliLogin.hint":
       "The collector reads Bilibili with this account. Signing in here stores the cookie on the server, so it survives a restart.",
     "admin.biliLogin.start": "Get a code",
@@ -2615,6 +2619,9 @@ export const adminMessages = {
     "admin.bilibili.loginUnchecked": "尚未检查登录",
     "admin.bilibili.loginExpiredHint": "登录已过期，请重新登录。",
     "admin.bilibili.login.title": "登录",
+    "admin.sources.bilibili.serverLogin": "服务端登录",
+    "admin.sources.bilibili.serverLoginHint":
+      "服务端自己读取 B 站时使用的登录：可导入 Cookie、扫码登录或忘记。采集器的扫码登录在右侧卡片里单独一块。",
     "admin.bilibili.login.source": "来源",
     "admin.bilibili.login.source.stored": "已保存",
     "admin.bilibili.login.source.environment": "环境变量",
@@ -2673,6 +2680,7 @@ export const adminMessages = {
     "admin.bilibili.live.lastLiveAt": "最后一次检测到直播（约为结束时间）",
     "admin.bilibili.live.blockedUntil": "检查等待至",
     "admin.biliLogin.title": "扫码登录",
+    "admin.biliLogin.collector": "采集器扫码登录",
     "admin.biliLogin.hint":
       "采集器用这个账号读取 B 站。在这里登录会把 cookie 存到服务器，重启后无需重扫。",
     "admin.biliLogin.start": "获取二维码",
@@ -4627,6 +4635,7 @@ export const adminMessages = {
       "設定済みアカウントの BV ID または bilibili.com の動画リンク。すぐに読み込みます。",
     "admin.bilibili.addButton": "追加",
     "admin.biliLogin.title": "QR コードでログイン",
+    "admin.biliLogin.collector": "コレクターのスキャンログイン",
     "admin.biliLogin.hint":
       "コレクターはこのアカウントで Bilibili を読みます。ここでログインすると cookie はサーバーに保存され、再起動後も維持されます。",
     "admin.biliLogin.start": "コードを取得",
@@ -6105,6 +6114,9 @@ export const adminMessages = {
     "admin.notice.alertTestSent": "{name} 経由でテストを送信しました",
     "admin.notice.alertHeartbeatSent": "ハートビートが応答しました",
     "admin.bilibili.login.title": "ログイン",
+    "admin.sources.bilibili.serverLogin": "サーバー側のログイン",
+    "admin.sources.bilibili.serverLoginHint":
+      "サーバー自身が Bilibili を読むときのログインです。Cookie の取り込み、QR コードでのログイン、忘れる操作ができます。コレクターのスキャンログインは右のカードに別で並びます。",
     "admin.bilibili.login.source": "ソース",
     "admin.bilibili.login.source.stored": "保存済み",
     "admin.bilibili.login.source.environment": "環境変数",

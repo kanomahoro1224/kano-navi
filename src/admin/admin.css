@@ -107,6 +107,15 @@
   gap: 10px;
 }
 
+/* Names whose login this is: the collector's own scan, not the server's. */
+.adm-bili-login-label {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--adm-muted);
+}
+
 .adm-bili-login-body .adm-note {
   margin: 0;
 }

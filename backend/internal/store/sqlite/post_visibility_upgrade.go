@@ -92,6 +92,13 @@ func backfillPostUpstreamState(ctx context.Context, tx *sql.Tx, now string) erro
 // bootstrap.sql's.
 var redefinedIndexes = []string{"posts_account_instant_idx"}
 
+// retiredIndexes are indexes bootstrap.sql no longer defines; startup drops
+// them from a stored snapshot. Post readers filter an X account by its
+// lowercased handle and order by the published instant, which
+// posts_account_instant_idx and posts_instant_idx carry, so neither of these
+// raw-column indexes served a query.
+var retiredIndexes = []string{"posts_account_handle_idx", "posts_published_at_idx"}
+
 // sameIndexDefinition compares two index definitions ignoring whitespace.
 func sameIndexDefinition(a, b string) bool {
 	return strings.Join(strings.Fields(a), " ") == strings.Join(strings.Fields(b), " ")

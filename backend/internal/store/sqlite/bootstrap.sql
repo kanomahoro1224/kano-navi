@@ -597,8 +597,6 @@ CREATE UNIQUE INDEX media_links_owner_position_idx ON media_links (owner_type, o
 CREATE INDEX post_llm_states_status_idx
     ON post_llm_states (status, reprocess_requested, updated_at DESC);
 
-CREATE INDEX posts_account_handle_idx ON posts (account_handle, published_at DESC);
-
 CREATE INDEX posts_account_instant_idx
     ON posts (lower(COALESCE(account_handle, '')), julianday(published_at) DESC, id)
     WHERE deleted_at IS NULL AND promoted_at IS NULL
@@ -610,8 +608,6 @@ CREATE INDEX posts_bilibili_account_idx ON posts (account_handle) WHERE source =
 CREATE INDEX posts_deleted_idx ON posts (id) WHERE deleted_at IS NOT NULL;
 
 CREATE INDEX posts_instant_idx ON posts (julianday(published_at) DESC, id);
-
-CREATE INDEX posts_published_at_idx ON posts (published_at DESC);
 
 CREATE INDEX posts_url_published_at_idx ON posts (url, published_at DESC);
 

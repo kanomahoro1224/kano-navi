@@ -189,6 +189,14 @@ func upgradeSchema(ctx context.Context, tx *sql.Tx) error {
 			return fmt.Errorf("%w: index %s could not be rebuilt", ErrSchema, index)
 		}
 	}
+	for _, index := range retiredIndexes {
+		if _, exists := haveIndexes[index]; !exists {
+			continue
+		}
+		if _, err = tx.ExecContext(ctx, `DROP INDEX "`+index+`"`); err != nil {
+			return fmt.Errorf("%w: index %s could not be dropped", ErrSchema, index)
+		}
+	}
 	return nil
 }
 

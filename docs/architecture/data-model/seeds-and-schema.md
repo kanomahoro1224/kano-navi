@@ -66,7 +66,8 @@ each account's newest posts, and `posts_bilibili_account_idx` on
 accounts. Neither changes a stored row. A stored index whose definition
 differs from the schema's (`redefinedIndexes` in
 `backend/internal/store/sqlite/post_visibility_upgrade.go`) is dropped and
-created again.
+created again, and a stored post index the schema does not define
+(`retiredIndexes` in the same file) is dropped.
 
 backend/internal/store/sqlite owns the schema (`bootstrap.sql`), the
 additive upgrade behavior (`schema_upgrade.go`) and the workflow tables

@@ -68,7 +68,8 @@ media step, before its download, walks each upload's videos in cover order
   larger on a Bilibili re-upload, see
   [Upload covers](../../development/works-archive.md#upload-covers)) has that
   address on `*.hdslb.com` registered at once, without a lookup, even when an
-  earlier lookup found the video deleted;
+  earlier lookup found the video deleted or the thumbnail it found is not
+  ready (a ready one stays the cover);
 - any other niconico or Bilibili video is looked up first: niconico's public
   `getthumbinfo` answer names its thumbnail on `nicovideo.cdn.nimg.jp`
   (the large `.L` size is asked for, stepping down to the plain one, which is

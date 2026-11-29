@@ -7,12 +7,25 @@
 // data/works/ like release covers.
 import type { Upload, WorksMedia } from "../src/works/types.ts"
 
-/** The video pages a packaged upload cover may name as its source. */
-const sourceHosts = new Set([
-  "www.youtube.com",
-  "www.nicovideo.jp",
-  "www.bilibili.com",
-])
+/**
+ * The video a page of one of the platforms shows, or undefined for any other
+ * page: a YouTube watch or Shorts page, a niconico watch page or a Bilibili
+ * video page, over HTTPS.
+ */
+function videoOfPage(page: URL) {
+  if (page.protocol !== "https:") return undefined
+  switch (page.hostname) {
+    case "www.youtube.com":
+      return page.pathname === "/watch"
+        ? (page.searchParams.get("v") ?? undefined)
+        : /^\/shorts\/([\w-]{11})\/?$/u.exec(page.pathname)?.[1]
+    case "www.nicovideo.jp":
+      return /^\/watch\/([a-z]{2}[0-9]+)\/?$/u.exec(page.pathname)?.[1]
+    case "www.bilibili.com":
+      return /^\/video\/(BV[0-9A-Za-z]{10})\/?$/u.exec(page.pathname)?.[1]
+  }
+  return undefined
+}
 
 /**
  * Third-party pages a deleted niconico video's cover may name: a re-upload
@@ -63,10 +76,7 @@ export async function attachUploadCovers(
     } catch {
       throw new Error(`An upload cover has no source page: ${row.video}`)
     }
-    const own =
-      page.protocol === "https:" &&
-      sourceHosts.has(page.hostname) &&
-      page.href.includes(row.video)
+    const own = videoOfPage(page) === row.video
     const thirdParty =
       !own &&
       row.video === upload.niconico &&

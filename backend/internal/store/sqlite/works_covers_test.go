@@ -121,6 +121,45 @@ func TestPackagedCoverStandsInForADeletedNiconicoVideo(t *testing.T) {
 	}
 }
 
+func TestPackagedCoverReplacesAThumbnailThatWentMissing(t *testing.T) {
+	s := worksTestStore(t)
+	ctx := context.Background()
+	const cover = "https://i0.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg"
+	ref := WorkVideoRef{works.Niconico, "sm9"}
+	// A lookup once found the video's own thumbnail, which is gone since.
+	if err := s.SaveWorkCoverLookup(ctx, ref, WorkLookupResolved, "https://nicovideo.cdn.nimg.jp/thumbnails/9/9", "", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := s.PendingMedia(ctx, 10)
+	if err != nil || len(pending) != 1 {
+		t.Fatalf("pending=%#v err=%v", pending, err)
+	}
+	if err = s.SaveMediaDownload(ctx, pending[0], nil, "", "", "", "missing", "media_missing"); err != nil {
+		t.Fatal(err)
+	}
+	upload := works.Upload{ID: "2010-01-01-aaaaaa", Date: "2010-01-01", Videos: []works.Video{{Platform: works.Niconico, ID: "sm9"}}}
+	if plan, err := s.PlanWorkCovers(ctx, works.Index{Uploads: []works.Upload{upload}}, time.Now()); err != nil || plan.Uncovered != 1 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+	// The packaged cover takes the gone thumbnail's place.
+	upload.Videos[0].Cover = cover
+	index := works.Index{Uploads: []works.Upload{upload}}
+	plan, err := s.PlanWorkCovers(ctx, index, time.Now())
+	if err != nil || plan.Queued != 1 || plan.Uncovered != 0 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+	if pending, err = s.PendingMedia(ctx, 10); err != nil || len(pending) != 1 || pending[0].SourceURL != cover {
+		t.Fatalf("pending=%#v err=%v", pending, err)
+	}
+	// Once it is the link, a gone cover is final like any other image.
+	if err = s.SaveMediaDownload(ctx, pending[0], nil, "", "", "", "missing", "media_missing"); err != nil {
+		t.Fatal(err)
+	}
+	if plan, err = s.PlanWorkCovers(ctx, index, time.Now()); err != nil || plan.Uncovered != 1 || plan.Queued != 0 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+}
+
 func TestStoredVideoThumbnailCoversItsWork(t *testing.T) {
 	s := worksTestStore(t)
 	ctx := context.Background()

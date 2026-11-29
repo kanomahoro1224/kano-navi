@@ -133,8 +133,9 @@ file. The optional `投稿作品/upload_covers.csv` (`video`, `file`,
 `投稿作品/covers/` and the video's page. Packaging adds the file to the
 covers in `data/works/` and gives the upload a `cover` (a Works image whose
 source is that page). A row whose video is no upload's, whose file lies
-elsewhere or is not a JPEG or PNG, whose page is neither that video's own on
-YouTube, niconico or Bilibili nor, for a deleted niconico video, a re-upload's
+elsewhere or is not a JPEG or PNG, whose page is neither that video's own
+(an HTTPS YouTube watch or Shorts page, niconico watch page or Bilibili video
+page whose video ID is exactly the row's) nor, for a deleted niconico video, a re-upload's
 page (`https://v.youku.com/v_show/id_<id>.html` or
 `https://www.bilibili.com/video/<BV id>`) or illustration's page
 (`https://e-shuushuu.net/image/<number>/`), or a second cover for one upload

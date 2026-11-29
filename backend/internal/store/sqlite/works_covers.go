@@ -237,6 +237,10 @@ func (s *Store) workVideoCover(ctx context.Context, state *workCoverState, video
 		switch {
 		case ref != nil && ref.Status == "ready":
 			return workCover{ready: ref}
+		case video.Cover != "" && link.asset.SourceURL != video.Cover:
+			// An image found before the packaged cover that is not ready,
+			// such as a deleted video's own thumbnail, gives way to it.
+			return workCover{lookup: true}
 		case link.asset.Status == "missing", ref != nil && ref.Status == "missing":
 			// The image is gone at its source, or it was ready and its cached
 			// file is gone; its row stays and the upload's next video is tried.

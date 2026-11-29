@@ -52,6 +52,21 @@ test("an upload takes the packaged cover of one of its own videos", async () => 
   })
 })
 
+test("a YouTube watch or Shorts page is its video's page", async () => {
+  for (const page of [
+    "https://www.youtube.com/watch?v=aaaaaaaaaaa",
+    "https://www.youtube.com/shorts/aaaaaaaaaaa",
+  ]) {
+    const uploaded = uploads()
+    await attachUploadCovers(
+      [{ video: "aaaaaaaaaaa", file: "covers/a.jpg", source_page: page }],
+      uploaded,
+      async () => media,
+    )
+    assert.equal(uploaded[0].cover?.source, page)
+  }
+})
+
 test("an upload cover must name its upload, its folder and its video's page", async () => {
   const row = {
     video: "sm9",
@@ -68,6 +83,10 @@ test("an upload cover must name its upload, its folder and its video's page", as
     "http://www.nicovideo.jp/watch/sm9",
     "https://example.com/watch/sm9",
     "https://www.nicovideo.jp/watch/sm8",
+    // The ID must be the page's own video, not part of another one's.
+    "https://www.nicovideo.jp/watch/sm90",
+    "https://www.nicovideo.jp/watch/sm8?from=sm9",
+    "https://www.youtube.com/results?search_query=sm9",
     "not a page",
   ])
     await assert.rejects(attach({ source_page: page }), /source/u, page)

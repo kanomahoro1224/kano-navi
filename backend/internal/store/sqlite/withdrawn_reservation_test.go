@@ -11,7 +11,8 @@ import (
 
 // A reservation made private or removed before it aired reads as cancelled
 // on the board and the calendar at once, whatever the model suspects, and
-// leaves the stage and the shelf. An aired broadcast made private, an
+// leaves the stage and the shelf. An aired broadcast made private (even one
+// whose on-air state has gone stale), an
 // operator's availability correction and an operator's lock keep their state.
 func TestAWithdrawnReservationReadsAsCancelled(t *testing.T) {
 	path := testutil.NewSnapshot(t)
@@ -29,6 +30,9 @@ func TestAWithdrawnReservationReadsAsCancelled(t *testing.T) {
 		{"MMMMMMMMMMM", "corrected", at(11 * time.Hour), "private", "none", "public", nil, nil, 0},
 		{"PPPPPPPPPPP", "public", at(12 * time.Hour), "public", "none", nil, nil, nil, 0},
 		{"AAAAAAAAAAA", "aired", at(-48 * time.Hour), "private", "none", nil, "ended", 3600, 0},
+		// Made private right after it aired: the last check saw it on air,
+		// long enough ago to be stale, and no length was ever reported.
+		{"SSSSSSSSSSS", "stale", at(-49 * time.Hour), "private", "none", nil, "live", nil, 0},
 	} {
 		link := "https://www.youtube.com/watch?v=" + row.video
 		testutil.Exec(t, path, `INSERT INTO videos (id,source,title,published_at,scheduled_at,url,kind,is_upcoming,availability,manual_availability,live_status,live_checked_at,duration_seconds) VALUES (?,'youtube',?,?,?,?,'stream',?,?,?,?,?,?)`,
@@ -47,7 +51,7 @@ func TestAWithdrawnReservationReadsAsCancelled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantStates := map[string]string{"withdrawn": "cancelled", "removed": "cancelled", "locked": "upcoming", "corrected": "upcoming", "public": "upcoming", "aired": "done"}
+	wantStates := map[string]string{"withdrawn": "cancelled", "removed": "cancelled", "locked": "upcoming", "corrected": "upcoming", "public": "upcoming", "aired": "done", "stale": "done"}
 	states := map[string]string{}
 	for _, event := range board.Events {
 		if _, ok := wantStates[event.ID]; ok {
@@ -71,7 +75,7 @@ func TestAWithdrawnReservationReadsAsCancelled(t *testing.T) {
 		if withdrawn && (!video.IsCancelled || video.View.Phase != "cancelled" || video.View.ShelfGroup != "" || video.View.FocusEligible) {
 			t.Errorf("withdrawn %s: cancelled=%v view=%+v", video.ID, video.IsCancelled, video.View)
 		}
-		if video.ID == "AAAAAAAAAAA" && (video.IsCancelled || video.View.Phase != "past") {
+		if (video.ID == "AAAAAAAAAAA" || video.ID == "SSSSSSSSSSS") && (video.IsCancelled || video.View.Phase != "past") {
 			t.Errorf("aired %s: cancelled=%v view=%+v", video.ID, video.IsCancelled, video.View)
 		}
 	}

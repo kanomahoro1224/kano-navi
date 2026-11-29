@@ -79,6 +79,7 @@ func (s *Store) queryVideos(ctx context.Context, now, liveCutoff time.Time) ([]V
 			return nil, dbErr(err)
 		}
 		v.LiveStatus = liveView(liveStatus, liveChecked, liveCutoff)
+		v.aired = seenOnAir(liveStatus)
 		v.DurationSeconds = nullInt(duration)
 		v.IsShort = nullBool(short)
 		v.Tag = nullString(tag)
@@ -131,6 +132,7 @@ func (s *Store) getVideo(ctx context.Context, id string, liveCutoff time.Time) (
 	}
 	v.IsUpcoming = up != 0
 	v.LiveStatus = liveView(liveStatus, liveChecked, liveCutoff)
+	v.aired = seenOnAir(liveStatus)
 	v.DurationSeconds = nullInt(duration)
 	v.IsShort = nullBool(short)
 	v.Tag = nullString(tag)
@@ -163,10 +165,12 @@ func gone(availability *string) bool {
 
 // videoWithdrawn reports a reservation taken down before it aired: a video
 // with a start that is private or removed, with no reported length and no
-// broadcast confirmed on air or ended. The board reads it as cancelled, and
-// it comes back by itself once a check finds it watchable again.
+// check that ever found it on air or ended. A stale live state still counts:
+// a check keeps the stored state when the video goes private. The board
+// reads it as cancelled, and it comes back by itself once a check finds it
+// watchable again.
 func videoWithdrawn(video Video) bool {
-	if !gone(video.Availability) || video.ScheduledAt == nil || video.DurationSeconds != nil {
+	if !gone(video.Availability) || video.ScheduledAt == nil || video.DurationSeconds != nil || video.aired {
 		return false
 	}
 	confirmed := projectionConfirmed(video.LiveStatus)

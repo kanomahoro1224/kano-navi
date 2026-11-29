@@ -440,7 +440,7 @@ func (s *Store) markWithdrawn(ctx context.Context, events []DashboardEvent, stat
 			return dbErr(err)
 		}
 		video.Availability, video.ScheduledAt, video.DurationSeconds = nullString(availability), nullString(scheduled), nullInt(duration)
-		video.LiveStatus = liveView(status, checked, cutoff)
+		video.LiveStatus, video.aired = liveView(status, checked, cutoff), seenOnAir(status)
 		if videoWithdrawn(video) {
 			withdrawn[streamIdentity(video.URL)] = true
 		}

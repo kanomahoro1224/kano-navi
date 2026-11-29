@@ -82,13 +82,15 @@ type projVideoSpec struct {
 	kind, tag, liveStatus, availability, thumbnail string
 	start, end, published                          *string
 	short, cancelled, waiting                      bool
+	// aired is a stored on-air or ended state, fresh or not.
+	aired bool
 }
 
 func (spec projVideoSpec) video(id string) Video {
 	video := Video{
 		ID: id, Source: "youtube", Title: id, URL: "https://example.com/video/" + id,
 		ScheduledAt: spec.start, EndsAt: spec.end, PublishedAt: spec.published,
-		IsCancelled: spec.cancelled, IsUpcoming: spec.waiting,
+		IsCancelled: spec.cancelled, IsUpcoming: spec.waiting, aired: spec.aired,
 	}
 	if spec.start != nil {
 		video.IsUpcoming = videoUpcoming(video, projNow)
@@ -353,6 +355,8 @@ func TestVideoViewPhaseAndForm(t *testing.T) {
 		{"removed stream inside the grace", projVideoSpec{kind: "stream", start: projAt(-time.Hour), availability: "removed"}, "cancelled", "archive", false, false},
 		{"removed stream past the grace", projVideoSpec{kind: "stream", start: projAt(-4 * time.Hour), availability: "removed"}, "cancelled", "archive", false, false},
 		{"private archive", projVideoSpec{kind: "stream", start: projAt(-4 * time.Hour), liveStatus: "ended", availability: "private"}, "past", "archive", false, false},
+		// A stale on-air state still proves the broadcast aired.
+		{"private stream once seen on air", projVideoSpec{kind: "stream", start: projAt(-4 * time.Hour), availability: "private", aired: true}, "past", "archive", false, false},
 		{"Short before its stream form", projVideoSpec{kind: "stream", start: projAt(time.Hour), short: true}, "upcoming", "short", false, true},
 		{"Short upload", projVideoSpec{kind: "video", published: projAt(-time.Hour), short: true}, "past", "short", false, false},
 	} {

@@ -605,3 +605,9 @@ func liveView(status, checked sql.NullString, cutoff time.Time) *string {
 	}
 	return nil
 }
+
+// seenOnAir reports a stored broadcast state that a check found on air or
+// ended, fresh or not.
+func seenOnAir(status sql.NullString) bool {
+	return status.Valid && (status.String == ytsource.LiveStatusLive || status.String == ytsource.LiveStatusEnded)
+}

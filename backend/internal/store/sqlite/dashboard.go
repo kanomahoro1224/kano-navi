@@ -238,6 +238,9 @@ type Video struct {
 	// DurationSeconds is the length a watch page reported; nil while unknown,
 	// as for a feed entry, a waiting room or a broadcast still on air.
 	DurationSeconds *int64
+	// aired marks a video a check once found on air or ended, however long
+	// ago: the stored state, not the fresh view LiveStatus gives.
+	aired bool
 	// IsShort is an operator's format correction, else the feed's: true for
 	// a Short, false for any other upload, nil while unknown, as for a row
 	// the feed never listed with a format link.

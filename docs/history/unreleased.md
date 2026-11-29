@@ -25,7 +25,7 @@
   down at once: it leaves the top of the board and the reservations, and its
   schedule entry, including the calendar subscription, reads as cancelled
   without waiting for the maintainer. It comes back if the video is made
-  public again.
+  public again. A stream made private after it aired keeps its state.
 
 - Works lists 41 more uploads, mostly deleted niconico covers from 2010–2012
   found through archived copies of her pages:

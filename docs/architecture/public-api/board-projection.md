@@ -113,7 +113,10 @@ whose close is not known has only its opening entry.
 
 A reservation is withdrawn when its video has a start, is `private` or
 `removed` (the operator's availability correction included), has no reported
-length, and has no broadcast confirmed on air or ended. The board treats it
+length, and no check ever found its broadcast on air or ended. An on-air
+state counts however old it is, since a check keeps it when the video goes
+private, so a broadcast made private after it aired is not withdrawn. The
+board treats it
 as taken down before it aired: the video is `isCancelled` with phase
 `cancelled`, out of the focus and the shelf (`shelfGroup` is empty), and an
 automatic entry linking it, by its own watch link or a merged entry's, reads

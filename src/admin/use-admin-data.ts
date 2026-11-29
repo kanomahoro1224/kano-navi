@@ -33,19 +33,13 @@ import type {
   AdminBiliLoginStatus,
   AdminEvent,
   AdminPost,
-  AdminPushState,
   PostVisibility,
   AdminVideo,
   AdminVideosPage,
-  AdminWebPushState,
   DiscoveredModel,
   EventEvidence,
   EventInput,
   Extraction,
-  FetchMethodId,
-  FetchOptions,
-  FetchSelection,
-  FetchSource,
   LlmCatalog,
   LlmFailure,
   Model,
@@ -100,6 +94,7 @@ import type {
   WebBotAuthStatus,
   YTDLPStatus,
 } from "@/admin/types"
+import { pushClient } from "@/admin/push-client"
 import type { TOTPEnrollment, TOTPStatus } from "@/admin/totp-types"
 
 type Runner = <T>(
@@ -126,31 +121,9 @@ function query(values: Record<string, any>) {
   return text ? `?${text}` : ""
 }
 
-export type StartRun =
-  | { kind: "sync" | "scan" }
-  /** The missing smaller image copies, within one step's budget. */
-  | { kind: "variants" }
-  /** A one-off step run: the picked steps once, nothing saved. */
-  | { kind: "workflow"; steps: string[] }
-  /** A manual fetch through one method; it never falls back to another. */
-  | {
-      kind: "fetch"
-      source: FetchSource | "shop"
-      method: FetchMethodId
-      window: FetchSelection
-      options?: FetchOptions
-    }
-  /** One related X account's timeline, read as its timer reads it. */
-  | {
-      kind: "fetch"
-      source: "x_related"
-      method: "timeline"
-      window: { mode: "incremental"; account: string }
-      options?: FetchOptions
-    }
+import type { StartRun, StartWork } from "@/admin/run-types"
 
-/** A run start, or a source's Run now: its fixed chain once. */
-export type StartWork = StartRun | { kind: "source"; source: ScheduleSource }
+export type { StartRun, StartWork }
 
 /**
  * The useResource hook whose read is being started. Its requests are keyed to
@@ -653,35 +626,7 @@ function createClient(run: Runner, slow: Runner) {
         targets,
       }),
 
-    push: () => get<AdminPushState>("/push"),
-    /** Sends the test notification to one device, or to every enabled one. */
-    testPush: (deviceId?: string) =>
-      sendSlow<{ ok: boolean; devices: number; stale: number; error: string }>(
-        "POST",
-        "/push/test",
-        deviceId ? { deviceId } : {},
-      ),
-    deletePushDevice: (deviceId: string) =>
-      send<null>("DELETE", `/push/devices/${enc(deviceId)}`),
-    /** The browser view: subscriptions and the test-mode switch. */
-    webPush: () => get<AdminWebPushState>("/push/web"),
-    updateWebPushSettings: (body: { testMode: boolean }) =>
-      send<AdminWebPushState>("PUT", "/push/web", body),
-    /** Sends the sample notification to every subscribed browser, or one. */
-    testWebPush: (endpoint?: string) =>
-      sendSlow<{
-        ok: boolean
-        subscriptions: number
-        stale: number
-        testMode: boolean
-        error: string
-      }>(
-        "POST",
-        "/push/test",
-        endpoint ? { transport: "web", endpoint } : { transport: "web" },
-      ),
-    deleteWebPush: (endpoint: string) =>
-      send<null>("DELETE", `/push/web?endpoint=${enc(endpoint)}`),
+    ...pushClient({ get, send, sendSlow, enc }),
   }
 }
 

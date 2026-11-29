@@ -35,9 +35,12 @@ type Video struct {
 // Upload is one recording and its videos, in cover order: YouTube, YouTube
 // members-only, niconico, then Bilibili.
 type Upload struct {
-	ID     string  `json:"id"`
-	Date   string  `json:"date"`
-	Videos []Video `json:"videos"`
+	ID   string `json:"id"`
+	Date string `json:"date"`
+	// Packaged names the upload's packaged cover in the data directory's
+	// works/, which the page shows before any cached thumbnail.
+	Packaged string  `json:"packaged,omitempty"`
+	Videos   []Video `json:"videos"`
 }
 
 // Index is the packaged upload list.
@@ -62,6 +65,9 @@ var (
 	coverHost = regexp.MustCompile(`^i[0-9]\.hdslb\.com$`)
 	coverPath = regexp.MustCompile(`^/bfs/archive/[0-9a-f]{40}\.(?:jpg|png)$`)
 	isoDate   = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
+	// A packaged cover file: 12 hex digits of its bytes' SHA-256 and the
+	// extension that fixes its type, as the works archive names it.
+	packagedName = regexp.MustCompile(`^[0-9a-f]{12}\.(?:jpg|png)$`)
 )
 
 // bilibiliCover reports whether raw is an HTTPS address of a Bilibili cover
@@ -113,7 +119,10 @@ func Parse(content []byte) Index {
 				videos = append(videos, video)
 			}
 		}
-		out.Uploads = append(out.Uploads, Upload{ID: upload.ID, Date: upload.Date, Videos: videos})
+		if !packagedName.MatchString(upload.Packaged) {
+			upload.Packaged = ""
+		}
+		out.Uploads = append(out.Uploads, Upload{ID: upload.ID, Date: upload.Date, Packaged: upload.Packaged, Videos: videos})
 	}
 	return out
 }

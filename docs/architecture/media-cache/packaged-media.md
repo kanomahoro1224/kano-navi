@@ -53,7 +53,10 @@ deployment fills them itself. The server embeds the packaged upload list
 (`internal/works`, see
 [Upload covers](../../development/works-archive.md#upload-covers)), and every
 media step, before its download, walks each upload's videos in cover order
-(`PlanWorkCovers` in `internal/store/sqlite/works_covers.go`):
+(`PlanWorkCovers` in `internal/store/sqlite/works_covers.go`). An upload whose
+packaged cover (its `packaged` file) is a non-empty file in `data/works/` is
+covered by that file, which the page shows first: nothing is queued or looked
+up for it. Otherwise:
 
 - a video whose stored row has a ready thumbnail, or whose works image is
   ready, is the upload's cover (a stored YouTube thumbnail is cached at the
@@ -94,7 +97,8 @@ retried. Nothing here writes a `videos` row.
 
 The console's Works page shows how the covers stand without a request to a
 platform (`GET /api/admin/media/works-covers`, see
-[Admin API](../admin-api/overview.md#works-upload-covers)): the covered, due, waiting and
+[Admin API](../admin-api/overview.md#works-upload-covers)): the covered (an
+installed packaged cover included), due, waiting and
 uncovered uploads, and each upload without a cover with its videos' states,
 last error codes and retry times. Its **Fill missing covers** starts a
 one-step media run on the shared queue, so a deployment whose source timers

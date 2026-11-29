@@ -1,6 +1,8 @@
 // The index of upload videos the server embeds (backend/internal/works):
 // each upload's videos in cover order, with the packaged covers of deleted
-// niconico videos.
+// niconico videos, and the name of an upload's packaged cover in data/works/,
+// which the page shows first, so the server's cover step leaves the upload
+// alone while that file is installed.
 import type { Upload, WorksVideoRef } from "../src/works/types.ts"
 
 /**
@@ -44,6 +46,7 @@ export function worksVideoIndex(
     uploads: uploads.map((upload) => ({
       id: upload.id,
       date: upload.date,
+      ...(upload.cover ? { packaged: upload.cover.media } : {}),
       videos: uploadVideoRefs(upload, covers),
     })),
   }

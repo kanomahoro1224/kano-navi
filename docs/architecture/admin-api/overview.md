@@ -137,7 +137,7 @@ process without the service's data directory and built site answers
 
 The counts sort the packaged upload list's uploads by the
 [cover rules](../media-cache/packaged-media.md#works-upload-covers): `covered` have a ready
-cover, `due` are those the next media step looks up or queues, `waiting`
+cover or an installed packaged one, `due` are those the next media step looks up or queues, `waiting`
 have an image or lookup on its way or waiting to retry, and `uncovered` have
 every video gone. `uploads` lists every upload without a cover, newest first,
 as `{id, date, state, videos}` with `state` `due`, `waiting` or `uncovered`;

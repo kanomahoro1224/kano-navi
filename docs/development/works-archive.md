@@ -140,7 +140,11 @@ page (`https://v.youku.com/v_show/id_<id>.html` or
 `https://www.bilibili.com/video/<BV id>`) or illustration's page
 (`https://e-shuushuu.net/image/<number>/`), or a second cover for one upload
 stops packaging. The page shows a packaged cover before anything the server
-caches.
+caches. Packaging also names the cover's file as the upload's `packaged` in
+`videos.json`; while that file is in the instance's `data/works/`, the media
+step neither looks up nor downloads anything for the upload and the console
+counts it covered
+([Works upload covers](../architecture/media-cache/packaged-media.md#works-upload-covers)).
 
 Packaging publishes no other video thumbnails; each instance caches them. The
 upload list is the packaged one whatever an instance stored, and the server
@@ -388,6 +392,25 @@ changes the ID or covers of a named release; update the milestone with it.
 
 When moving a deployment, preserve the ignored `data/` directory, or run the
 packaging again on the new machine.
+
+### Archives
+
+An instance without the collection installs the covers from archives whose
+paths start with `data/`: `works-media.tar` holds the release covers and
+bonus images, `works-uploads.tar` the packaged upload covers, and
+`works-variants.tar` and `works-uploads-variants.tar` their copies under
+`data/cache/variants/`. Make the copies first (`npm run variants`), then
+pack the archives in a checkout whose `data/works/` holds the packaged
+covers:
+
+```bash
+npm run archive:pack -- works-media works-variants works-uploads works-uploads-variants --out-dir <dir>
+```
+
+Each archive gets its checksum beside it, in `sha256sum -c` form. The packer
+sorts the paths and gives every entry the same time, owner and mode, so the
+same files always give the same archive: an unchanged checksum means an
+installed archive need not be replaced. A cover without copies stops it.
 
 ## Related Docs
 

@@ -3,7 +3,7 @@
   "summary": {
     "personal": 45,
     "participation": 93,
-    "uploads": 314,
+    "uploads": 316,
     "firstYear": 2010,
     "lastYear": 2026
   },
@@ -18067,7 +18067,12 @@
             "zh-CN": "TV 动画「宇崎ちゃんは遊びたい！ω」ED",
             "en": "TV anime 「宇崎ちゃんは遊びたい！ω」ED"
           },
-          "listen": null
+          "listen": {
+            "niconico": null,
+            "youtube": ["LNdzXhmMQh4"],
+            "youtubeMembers": [],
+            "bilibili": null
+          }
         },
         {
           "disc": 1,
@@ -18149,7 +18154,12 @@
                 "zh-CN": "TV 动画「宇崎ちゃんは遊びたい！ω」ED",
                 "en": "TV anime 「宇崎ちゃんは遊びたい！ω」ED"
               },
-              "listen": null
+              "listen": {
+                "niconico": null,
+                "youtube": ["LNdzXhmMQh4"],
+                "youtubeMembers": [],
+                "bilibili": null
+              }
             },
             {
               "disc": 1,

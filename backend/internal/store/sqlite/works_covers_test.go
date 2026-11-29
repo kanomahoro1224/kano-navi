@@ -181,6 +181,36 @@ func TestStoredVideoThumbnailCoversItsWork(t *testing.T) {
 	}
 }
 
+func TestInstalledPackagedCoverNeedsNoLookupAndCountsAsCovered(t *testing.T) {
+	s := worksTestStore(t)
+	ctx := context.Background()
+	now := time.Now()
+	index := works.Index{Uploads: []works.Upload{
+		{ID: "2010-01-02-bbbbbb", Date: "2010-01-02", Packaged: "0123456789ab.jpg", Videos: []works.Video{{Platform: works.Niconico, ID: "sm9"}}},
+		{ID: "2010-01-01-aaaaaa", Date: "2010-01-01", Packaged: "ba9876543210.jpg", Videos: []works.Video{{Platform: works.YouTube, ID: "aaaaaaaaaaa"}}},
+	}}
+	// Until the archive holds the files, both uploads need their videos.
+	plan, err := s.PlanWorkCovers(ctx, index, now)
+	if err != nil || plan.Queued != 1 || len(plan.Lookups) != 1 || plan.Covered != 0 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+	// Installed, a packaged cover covers its upload: no lookup is made and
+	// nothing more is queued, while the other upload still needs its video.
+	if err = os.MkdirAll(filepath.Join(s.dataRoot, "works"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(s.dataRoot, "works", "0123456789ab.jpg"), []byte{1}, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if plan, err = s.PlanWorkCovers(ctx, index, now); err != nil || plan.Covered != 1 || len(plan.Lookups) != 0 || plan.Queued != 0 {
+		t.Fatalf("plan=%#v err=%v", plan, err)
+	}
+	report, err := s.WorkCoverReport(ctx, index, now)
+	if err != nil || report.Covered != 1 || report.Uncovered != 0 || len(report.Uploads) != 1 || report.Uploads[0].ID != "2010-01-01-aaaaaa" {
+		t.Fatalf("report=%#v err=%v", report, err)
+	}
+}
+
 func TestWorkCoverReportListsUploadsWithoutCoversAndNeverWrites(t *testing.T) {
 	s := worksTestStore(t)
 	ctx := context.Background()

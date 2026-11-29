@@ -25,6 +25,7 @@
     "migrate:llm": "node scripts/run-app.mjs migrate-llm",
     "sync": "node scripts/run-app.mjs sync",
     "variants": "node scripts/run-app.mjs variants",
+    "archive:pack": "node scripts/pack-archive.ts",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "check-sensitive": "node scripts/check-sensitive.ts",

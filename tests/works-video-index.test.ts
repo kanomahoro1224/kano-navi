@@ -23,8 +23,17 @@ test("the server's works index matches the packaged uploads", async () => {
     updatedAt: string
   }
   const index = (await read("backend/internal/works/videos.json")) as {
-    uploads: { videos: WorksVideoRef[] }[]
+    uploads: { id: string; packaged?: string; videos: WorksVideoRef[] }[]
   }
+  // An upload with a packaged cover names its file for the server.
+  const packaged = new Map(
+    uploads.flatMap((upload) =>
+      upload.cover ? [[upload.id, upload.cover.media]] : [],
+    ),
+  )
+  assert.ok(packaged.size > 0)
+  for (const upload of index.uploads)
+    assert.equal(upload.packaged, packaged.get(upload.id), upload.id)
   // The only field the page's list lacks is a niconico video's packaged
   // cover, a Bilibili cover file.
   const covers = new Map<string, string>()

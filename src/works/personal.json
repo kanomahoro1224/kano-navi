@@ -19651,7 +19651,13 @@
             "phrase": "tvAnime"
           },
           "「宇崎ちゃんは遊びたい！ω」ED"
-        ]
+        ],
+        "listen": {
+          "niconico": null,
+          "youtube": ["LNdzXhmMQh4"],
+          "youtubeMembers": [],
+          "bilibili": null
+        }
       },
       {
         "disc": 1,
@@ -19738,7 +19744,13 @@
                 "phrase": "tvAnime"
               },
               "「宇崎ちゃんは遊びたい！ω」ED"
-            ]
+            ],
+            "listen": {
+              "niconico": null,
+              "youtube": ["LNdzXhmMQh4"],
+              "youtubeMembers": [],
+              "bilibili": null
+            }
           },
           {
             "disc": 1,

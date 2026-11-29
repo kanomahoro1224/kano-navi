@@ -3194,10 +3194,10 @@
     "tracks": []
   },
   {
-    "id": "2020-09-01-5a02e7",
+    "id": "2020-09-01-c3a04c",
     "date": "2020-09-01",
-    "song": "只给予你的晴天",
-    "originalArtist": "",
+    "song": "ただ君に晴れ",
+    "originalArtist": "ヨルシカ",
     "kind": "cover",
     "with": "",
     "niconico": null,
@@ -3230,7 +3230,7 @@
     "date": "2020-09-27",
     "song": "それはきっと夏だった",
     "originalArtist": "",
-    "kind": "cover",
+    "kind": "original",
     "with": "",
     "niconico": null,
     "youtube": ["ZkDEkUf6jlg"],
@@ -3738,6 +3738,22 @@
     "bilibiliTitle": "[鹿乃]《 Darling Danceダーリンダンス 》",
     "tmbox": null,
     "albums": [],
+    "tracks": []
+  },
+  {
+    "id": "2021-09-14-9947de",
+    "date": "2021-09-14",
+    "song": "宝物はひとつだけあればいい",
+    "originalArtist": "",
+    "kind": "game",
+    "with": "",
+    "niconico": null,
+    "youtube": ["pONhaPtdHc4"],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "tmbox": null,
+    "albums": ["メメントモリ Lament Collection Vol.1（2023）"],
     "tracks": []
   },
   {
@@ -4314,6 +4330,22 @@
     "bilibiliTitle": "【MMD】《再见宣言 / グッバイ宣言》鹿乃/MKLNtic",
     "tmbox": null,
     "albums": [],
+    "tracks": []
+  },
+  {
+    "id": "2022-10-02-e3a8a8",
+    "date": "2022-10-02",
+    "song": "はっぴーらいふ",
+    "originalArtist": "",
+    "kind": "game",
+    "with": "ろん（MKLNtic）",
+    "niconico": null,
+    "youtube": ["LNdzXhmMQh4"],
+    "youtubeMembers": [],
+    "bilibili": null,
+    "bilibiliTitle": "",
+    "tmbox": null,
+    "albums": ["はっぴーらいふ（2022）"],
     "tracks": []
   },
   {

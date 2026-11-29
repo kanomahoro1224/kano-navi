@@ -78,16 +78,17 @@ npm run variants -- -out lineblog-variants/data
 ```
 
 The command prints `0 failed, 0 remaining` for `lineblog` when every image is
-done. Pack the copies with fixed ownership and modes, then write the checksum
+done. Pack the copies of the archive's images; the packer writes the checksum
 beside the archive:
 
 ```bash
-cd lineblog-variants && find data/cache/variants -type f | LC_ALL=C sort > ../lineblog-variants.files && tar --format=ustar --owner=0 --group=0 --mode='u=rw,go=r' -cf ../lineblog-variants.tar -T ../lineblog-variants.files && cd ..
+npm run archive:pack -- lineblog-variants --cache lineblog-variants
 ```
 
-```bash
-sha256sum -b lineblog-variants.tar > lineblog-variants.tar.sha256
-```
+The packer sorts the paths and gives every entry the same time, owner and
+mode, so the same copies always give the same archive and an unchanged
+checksum means an installed one need not be replaced. `lineblog-media`
+packs the archive media themselves the same way.
 
 ## Verification
 

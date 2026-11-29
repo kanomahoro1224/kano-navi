@@ -38,6 +38,16 @@ func TestParseKeepsOnlyBilibiliCoversOfNiconicoVideos(t *testing.T) {
 	}
 }
 
+func TestParseKeepsOnlyWorksArchiveNamesAsPackagedCovers(t *testing.T) {
+	index := Parse([]byte(`{"updatedAt":"2026-10-29","uploads":[
+		{"id":"2026-01-01-aaaaaa","date":"2026-01-01","packaged":"0123456789ab.jpg","videos":[]},
+		{"id":"2026-01-02-bbbbbb","date":"2026-01-02","packaged":"../0123456789ab.jpg","videos":[]},
+		{"id":"2026-01-03-cccccc","date":"2026-01-03","packaged":"0123456789ab.gif","videos":[]}]}`))
+	if len(index.Uploads) != 3 || index.Uploads[0].Packaged != "0123456789ab.jpg" || index.Uploads[1].Packaged != "" || index.Uploads[2].Packaged != "" {
+		t.Fatalf("uploads=%#v", index.Uploads)
+	}
+}
+
 func TestPackagedIndexIsReadable(t *testing.T) {
 	index := Packaged()
 	if index.UpdatedAt == "" || len(index.Uploads) == 0 {

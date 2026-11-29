@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -53,7 +55,36 @@ type workCoverState struct {
 	stored  map[string]storedWorkVideo
 	links   map[string]linkedWorkCover
 	lookups map[string]workLookup
-	now     time.Time
+	// packaged holds the uploads whose packaged cover is installed in the
+	// data directory's works/: the page shows it, so they need nothing.
+	packaged map[string]bool
+	now      time.Time
+}
+
+// worksDir is the data directory's archive of packaged Works images.
+const worksDir = "works"
+
+// installedPackagedCovers reports the uploads whose packaged cover is a
+// non-empty regular file in the works archive. Without the archive, none is.
+func (s *Store) installedPackagedCovers(index works.Index) map[string]bool {
+	out := map[string]bool{}
+	if s.dataRoot == "" {
+		return out
+	}
+	root, err := os.OpenRoot(filepath.Join(s.dataRoot, worksDir))
+	if err != nil {
+		return out
+	}
+	defer root.Close()
+	for _, upload := range index.Uploads {
+		if upload.Packaged == "" {
+			continue
+		}
+		if info, err := root.Stat(upload.Packaged); err == nil && info.Mode().IsRegular() && info.Size() > 0 {
+			out[upload.ID] = true
+		}
+	}
+	return out
 }
 
 type storedWorkVideo struct {
@@ -99,7 +130,7 @@ func storedPlatform(platform string) string {
 // loadWorkCoverState reads the stored videos, works images and lookups the
 // index names, in batched queries.
 func (s *Store) loadWorkCoverState(ctx context.Context, index works.Index, now time.Time) (*workCoverState, error) {
-	state := &workCoverState{stored: map[string]storedWorkVideo{}, links: map[string]linkedWorkCover{}, lookups: map[string]workLookup{}, now: now}
+	state := &workCoverState{stored: map[string]storedWorkVideo{}, links: map[string]linkedWorkCover{}, lookups: map[string]workLookup{}, packaged: s.installedPackagedCovers(index), now: now}
 	ids := []string{}
 	for _, upload := range index.Uploads {
 		for _, video := range upload.Videos {
@@ -321,6 +352,12 @@ func (s *Store) PlanWorkCovers(ctx context.Context, index works.Index, now time.
 	uploads := slices.Clone(index.Uploads)
 	slices.SortStableFunc(uploads, func(a, b works.Upload) int { return strings.Compare(b.Date, a.Date) })
 	for _, upload := range uploads {
+		// An installed packaged cover is what the page shows; nothing is
+		// queued or looked up for its upload.
+		if state.packaged[upload.ID] {
+			out.Covered++
+			continue
+		}
 		ready, next, waiting := s.uploadCover(ctx, state, upload)
 		switch {
 		case ready != nil:
@@ -373,7 +410,8 @@ const (
 )
 
 // WorkCoverReport is how the Works list's upload covers stand: the counts
-// and, newest first, every upload without a ready cover. Due uploads are
+// and, newest first, every upload without a ready cover. An upload whose
+// packaged cover is installed is covered, as the page shows it. Due uploads are
 // those the next media step acts on; Due and Waiting together are the
 // media step's waiting count.
 type WorkCoverReport struct {
@@ -418,7 +456,7 @@ func (s *Store) WorkCoverReport(ctx context.Context, index works.Index, now time
 		ready, next, waiting := s.uploadCover(ctx, state, upload)
 		item := WorkCoverUpload{ID: upload.ID, Date: upload.Date, Videos: []WorkCoverVideo{}}
 		switch {
-		case ready != nil:
+		case state.packaged[upload.ID] || ready != nil:
 			out.Covered++
 			continue
 		case next != nil:

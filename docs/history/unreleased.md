@@ -15,6 +15,27 @@
   upload is deleted, `archives`, the Wayback copy of a deleted niconico
   video's or TmBox track's page, and `tmbox`, the upload's TmBox track
   number, to each upload. `gone` may name `tmbox`.
+- `backend/internal/works/videos.json` gives an upload with a packaged cover
+  its file name as `packaged`. While that file is in `data/works/`, the media
+  step makes no lookup or download for the upload.
+
+</details>
+
+<details>
+<summary><strong>Operator console</strong></summary>
+
+- The Works page counts an upload whose packaged cover is installed as
+  covered, as visitors see it, so only uploads that really show no cover
+  are listed.
+
+</details>
+
+<details>
+<summary><strong>Runtime and development</strong></summary>
+
+- `npm run archive:pack` packs the Works, Journey and LINE BLOG images and
+  their copies into reproducible archives with their checksums: the same
+  files always give the same archive.
 
 </details>
 
@@ -55,6 +76,11 @@
   メイドの星からS・O・S, ようかい体操第一 with 96猫, and the short version of
   サイダーの海's original 遥かな海に孵る that Kano sang, with niconico's
   960×540 thumbnail as its cover.
+
+- Works lists 316 uploads: 宝物はひとつだけあればいい and はっぴーらいふ
+  with ろん join it, the 2020 Bilibili cover is listed as ヨルシカ's
+  ただ君に晴れ, それはきっと夏だった is an original, and はっぴーらいふ's
+  title track links to its YouTube upload.
 
 - Five more niconico uploads join Works: her deleted 光の旋律 cover, the
   chorus videos Smiling ～Show Time！～, スノートリック and

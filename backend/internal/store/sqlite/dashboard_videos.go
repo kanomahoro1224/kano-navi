@@ -160,3 +160,15 @@ func containsVideo(vs []Video, id string) bool {
 func gone(availability *string) bool {
 	return availability != nil && (*availability == "private" || *availability == "removed")
 }
+
+// videoWithdrawn reports a reservation taken down before it aired: a video
+// with a start that is private or removed, with no reported length and no
+// broadcast confirmed on air or ended. The board reads it as cancelled, and
+// it comes back by itself once a check finds it watchable again.
+func videoWithdrawn(video Video) bool {
+	if !gone(video.Availability) || video.ScheduledAt == nil || video.DurationSeconds != nil {
+		return false
+	}
+	confirmed := projectionConfirmed(video.LiveStatus)
+	return confirmed != "live" && confirmed != "ended"
+}

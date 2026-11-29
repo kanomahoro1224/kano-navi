@@ -473,7 +473,7 @@ func (s *Store) videoArchive(ctx context.Context, start, end, category string, p
 	}
 	for i := range items {
 		items[i].IsUpcoming = videoUpcoming(items[i], now)
-		items[i].IsCancelled = cancelled[items[i].ID]
+		items[i].IsCancelled = cancelled[items[i].ID] || videoWithdrawn(items[i])
 		applyVideoView(&items[i], now)
 	}
 

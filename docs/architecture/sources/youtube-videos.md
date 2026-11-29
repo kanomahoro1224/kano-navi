@@ -121,8 +121,10 @@ title says. Bilibili uploads keep `NULL`. An operator's correction
 [Video corrections](../data-model/videos.md#video-corrections-and-history)) lies over
 the recorded value on the board, which checks keep writing beneath it. The
 board treats `NULL` as watchable; the stage's latest video skips `private` and
-`removed`, and their cards open no YouTube page (see
-[Public API](../public-api.md)).
+`removed`, their cards open no YouTube page (see
+[Public API](../public-api.md)), and a reservation made `private` or
+`removed` before it aired reads as cancelled (see
+[Withdrawn reservations](../public-api/board-projection.md#withdrawn-reservations)).
 
 ## Follow-up checks and refresh requests
 

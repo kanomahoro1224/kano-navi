@@ -394,6 +394,9 @@ func (s *Store) attachEventPlatforms(ctx context.Context, events []DashboardEven
 			}
 		}
 	}
+	if err = s.markWithdrawn(ctx, events, states, now); err != nil {
+		return nil, err
+	}
 	liveNow, roomLink, err := s.projectRoom(ctx, events, states, now)
 	if err != nil {
 		return nil, err
@@ -402,6 +405,55 @@ func (s *Store) attachEventPlatforms(ctx context.Context, events []DashboardEven
 		buildEventLinks(&events[i], states[i], roomLink)
 	}
 	return liveNow, nil
+}
+
+// markWithdrawn marks each entry whose YouTube broadcast, its own or a merged
+// entry's, was withdrawn before it aired (videoWithdrawn). An entry the
+// operator locked keeps its own state.
+func (s *Store) markWithdrawn(ctx context.Context, events []DashboardEvent, states []eventPlatformState, now time.Time) error {
+	identities := []any{}
+	for i := range states {
+		if states[i].youtubeURL != "" && !events[i].ManualLocked {
+			identities = append(identities, streamIdentity(states[i].youtubeURL))
+		}
+	}
+	if len(identities) == 0 {
+		return nil
+	}
+	probe, err := s.LiveProbeSettings(ctx)
+	if err != nil {
+		return err
+	}
+	cutoff := now.Add(-probe.Freshness())
+	rows, err := s.db.QueryContext(ctx, `SELECT url,COALESCE(manual_availability,availability),scheduled_at,duration_seconds,live_status,live_checked_at FROM videos
+		WHERE COALESCE(manual_availability,availability) IN ('private','removed') AND stream_identity(url) IN (?`+strings.Repeat(",?", len(identities)-1)+`)`, identities...)
+	if err != nil {
+		return dbErr(err)
+	}
+	defer rows.Close()
+	withdrawn := map[string]bool{}
+	for rows.Next() {
+		var video Video
+		var availability, scheduled, status, checked sql.NullString
+		var duration sql.NullInt64
+		if err = rows.Scan(&video.URL, &availability, &scheduled, &duration, &status, &checked); err != nil {
+			return dbErr(err)
+		}
+		video.Availability, video.ScheduledAt, video.DurationSeconds = nullString(availability), nullString(scheduled), nullInt(duration)
+		video.LiveStatus = liveView(status, checked, cutoff)
+		if videoWithdrawn(video) {
+			withdrawn[streamIdentity(video.URL)] = true
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return dbErr(err)
+	}
+	for i := range events {
+		if states[i].youtubeURL != "" && !events[i].ManualLocked {
+			events[i].withdrawn = withdrawn[streamIdentity(states[i].youtubeURL)]
+		}
+	}
+	return nil
 }
 
 // projectRoom attaches the room's broadcast to the read events and returns

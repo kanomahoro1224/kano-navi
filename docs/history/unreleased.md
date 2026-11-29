@@ -21,6 +21,12 @@
 <details>
 <summary><strong>Public pages</strong></summary>
 
+- A YouTube reservation made private or removed before it airs is taken
+  down at once: it leaves the top of the board and the reservations, and its
+  schedule entry, including the calendar subscription, reads as cancelled
+  without waiting for the maintainer. It comes back if the video is made
+  public again.
+
 - Works lists 41 more uploads, mostly deleted niconico covers from 2010–2012
   found through archived copies of her pages:
   - covers from Kano's 歌ってみた mylist, starting with her first upload,

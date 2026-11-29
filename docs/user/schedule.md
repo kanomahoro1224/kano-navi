@@ -21,7 +21,8 @@ of the singing microphone. Gameplay, talk, or singing wins over a plain stream o
 entry and its video under Past videos name the same activity. An activity label
 takes the place of a plain stream type, and a members-only, event, or release
 entry keeps its type beside it. An entry the maintainer has not confirmed may
-carry a note when it looks cancelled.
+carry a note when it looks cancelled, and reads as cancelled once its YouTube
+reservation is made private or removed before it airs.
 
 A sale (merchandise orders, pre-orders, ticket sales and lotteries) appears
 on the day it opens and again on the day it closes, each marked Opens or

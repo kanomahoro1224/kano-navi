@@ -300,7 +300,7 @@ func videoEnd(video Video) (time.Time, bool) {
 }
 
 func videoProjectionFocus(video Video, now time.Time) bool {
-	if video.IsCancelled {
+	if video.IsCancelled || videoWithdrawn(video) {
 		return false
 	}
 	start, hasStart := videoStart(video)
@@ -327,7 +327,7 @@ func videoProjectionFocus(video Video, now time.Time) bool {
 }
 
 func videoProjectionPhase(video Video, now time.Time) string {
-	if video.IsCancelled {
+	if video.IsCancelled || videoWithdrawn(video) {
 		return "cancelled"
 	}
 	start, hasStart := videoStart(video)
@@ -675,6 +675,10 @@ func applyDashboardProjection(dashboard *Dashboard, now time.Time) {
 			continue
 		}
 		phase := video.View.Phase
+		// A withdrawn reservation leaves the shelf at once.
+		if videoWithdrawn(*video) {
+			continue
+		}
 		if phase == "cancelled" {
 			start, ok := videoStart(*video)
 			if ok && start.After(now) {
@@ -783,6 +787,9 @@ func applyDashboardProjection(dashboard *Dashboard, now time.Time) {
 }
 
 func projectionShelfGroup(video Video, now time.Time) string {
+	if videoWithdrawn(video) {
+		return ""
+	}
 	if video.View.Phase == "cancelled" {
 		start, ok := videoStart(video)
 		if !ok || !start.After(now) {

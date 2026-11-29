@@ -183,8 +183,10 @@ func cancelledStatus(v *string) bool {
 	return x == "cancelled" || x == "canceled" || x == "cancel" || x == "取消" || x == "已取消" || x == "中止" || x == "キャンセル" || strings.HasPrefix(x, "cancel")
 }
 
-// Cancelled reports a definitive cancellation: a cancelled status or an
-// operator's confirmation. A model's suspicion alone is not one.
+// Cancelled reports a definitive cancellation: a cancelled status, an
+// operator's confirmation, or an unlocked entry whose YouTube broadcast was
+// made private or removed before it aired. A model's suspicion alone is not
+// one.
 func (e DashboardEvent) Cancelled() bool {
-	return cancelledStatus(e.Status) || e.CancellationStatus == "manual_confirmed"
+	return cancelledStatus(e.Status) || e.CancellationStatus == "manual_confirmed" || e.withdrawn
 }

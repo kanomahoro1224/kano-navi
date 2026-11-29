@@ -178,6 +178,9 @@ type DashboardEvent struct {
 	// link (see readPlatforms).
 	announced []string
 	roomURL   string
+	// withdrawn marks an automatic entry whose YouTube broadcast was taken
+	// down before it aired (see videoWithdrawn and attachEventPlatforms).
+	withdrawn bool
 	// Translations are the linked video's title translations while the
 	// event shows that video's title.
 	Translations TranslationSet
@@ -642,7 +645,7 @@ func (s *Store) GetDashboard(ctx context.Context, days int, now time.Time) (*Das
 		return nil, err
 	}
 	for i := range videos {
-		videos[i].IsCancelled = cancelled[videos[i].ID]
+		videos[i].IsCancelled = cancelled[videos[i].ID] || videoWithdrawn(videos[i])
 	}
 	postRefs := []*Post{latest}
 	for i := range posts {

@@ -43,10 +43,15 @@ How media downloads run and how profile media and avatars are selected.
    their `_live` forms) is first requested at each larger size, largest
    first. Any YouTube size that answers 404 is followed by the next smaller
    one, ending with `hqdefault.jpg`, and a niconico `.L` thumbnail that
-   answers 404 is requested at its plain size. The first file served wins; any
-   other failure ends the attempt, so a revalidation never replaces a large
-   file with a smaller one because of a transient error. The bytes are stored
-   under the original URL, so the asset identity and links do not change.
+   answers 404 is requested at its plain size. The first file served wins. A
+   larger size that fails for good (a rejected redirect, an invalid image, an
+   oversized body) is passed over too; any other failure ends the attempt, so
+   a revalidation never replaces a large file with a smaller one because of a
+   transient error. The stored `ETag` and `Last-Modified` go only to the size
+   the cached file came from, told by its width (1280, 640 or 480 pixels);
+   while the width is unknown they go to the asset's own URL and its smaller
+   sizes, never to a larger one. The bytes are stored under the original URL,
+   so the asset identity and links do not change.
 6. A ready YouTube thumbnail linked to an upcoming video, or to one that
    started or was published within the last 24 hours, is revalidated at most
    every 30 minutes with its stored `ETag` and `Last-Modified`. So is the
@@ -57,8 +62,10 @@ How media downloads run and how profile media and avatars are selected.
    the file; the 30-minute timer then leaves it, and the next watch-page read
    of its video checks it again. A ready, linked YouTube thumbnail at a fixed
    size whose cached file is narrower than 1280 pixels (the `maxresdefault`
-   width) is revalidated at most every 30 days, so a larger size replaces it
-   once YouTube has one. A 304 only records the check; new bytes become the next
+   width) is revalidated so a larger size replaces it once YouTube has one:
+   30 days after its last check, or, when the file had been cached longer
+   than that by then, as long again, so the checks of a video YouTube never
+   made a larger size for grow rarer. A 304 only records the check; new bytes become the next
    content-addressed version, and only a changed hash advances the dashboard
    revision.
 7. The file a revalidation replaces stays in the cache. `media_versions`

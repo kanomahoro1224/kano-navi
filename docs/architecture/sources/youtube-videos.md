@@ -36,7 +36,8 @@ subdomains (including `i.ytimg.com` and its numbered hosts). The feed names
 generated falls back to the next smaller one. The thumbnail of an upcoming or
 recent video is revalidated because its URL stays the same when the creator
 replaces the image, and a file cached smaller than `maxresdefault` is checked
-again every 30 days; see [Media cache](../media-cache.md).
+again after 30 days, then less often as it ages; see
+[Media cache](../media-cache.md).
 
 ## Shorts
 

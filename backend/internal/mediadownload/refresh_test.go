@@ -1,8 +1,11 @@
 package mediadownload
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"image"
+	"image/jpeg"
 	"io"
 	"net/http"
 	"reflect"
@@ -153,7 +156,8 @@ func TestStoredHqdefaultThumbnailCachesTheLargestSizeYouTubeHas(t *testing.T) {
 	testutil.Exec(t, p, `INSERT INTO media_assets(id,source,source_url,status,created_at,updated_at) VALUES(?,'youtube',?,'pending','2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')`, id, u)
 	testutil.Exec(t, p, `INSERT INTO media_links(media_id,owner_type,owner_id,role,position,created_at,updated_at) VALUES(?,'video','BBBBBBBBBBB','thumbnail',0,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')`, id)
 	type file struct{ etag, body string }
-	files := map[string]file{vi + "hqdefault.jpg": {`"small"`, "\xff\xd8\xffsmall"}, vi + "maxresdefault.jpg": {`"large"`, "\xff\xd8\xfflarge"}}
+	small, large := jpegOf(t, 480, 360), jpegOf(t, 1280, 720)
+	files := map[string]file{vi + "hqdefault.jpg": {`"small"`, small}, vi + "maxresdefault.jpg": {`"large"`, large}}
 	requested := []string{}
 	client := NewClient(&http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
 		requested = append(requested, r.URL.String())
@@ -176,7 +180,7 @@ func TestStoredHqdefaultThumbnailCachesTheLargestSizeYouTubeHas(t *testing.T) {
 
 	// maxres exists, so it is cached under the stored hqdefault URL.
 	summary, err := client.DownloadPending(ctx, store, Bounds{Batch: 5, Files: 5, Budget: time.Minute})
-	if err != nil || summary != (Summary{Attempted: 1, Ready: 1}) || content() != "\xff\xd8\xfflarge" {
+	if err != nil || summary != (Summary{Attempted: 1, Ready: 1}) || content() != large {
 		t.Fatalf("first summary=%#v err=%v", summary, err)
 	}
 	if want := []string{vi + "maxresdefault.jpg"}; !reflect.DeepEqual(requested, want) {
@@ -199,7 +203,7 @@ func TestStoredHqdefaultThumbnailCachesTheLargestSizeYouTubeHas(t *testing.T) {
 	testutil.Exec(t, p, `UPDATE media_assets SET last_checked_at=? WHERE id=?`, time.Now().Add(-time.Hour).UTC().Format("2006-01-02T15:04:05.000Z"), id)
 	requested = nil
 	summary, err = client.DownloadPending(ctx, store, Bounds{Batch: 5, Files: 5, Budget: time.Minute})
-	if err != nil || summary != (Summary{Attempted: 1, Ready: 1}) || content() != "\xff\xd8\xffsmall" {
+	if err != nil || summary != (Summary{Attempted: 1, Ready: 1}) || content() != small {
 		t.Fatalf("fallback summary=%#v err=%v", summary, err)
 	}
 	if want := []string{vi + "maxresdefault.jpg", vi + "sddefault.jpg", u}; !reflect.DeepEqual(requested, want) {
@@ -218,5 +222,69 @@ func TestALargerSizeThatFailsDoesNotFallBackToTheStoredOne(t *testing.T) {
 	var e *Error
 	if !errors.As(err, &e) || e.Code != "media_unavailable" || len(requested) != 1 {
 		t.Fatalf("err=%v requested=%v", err, requested)
+	}
+}
+
+// jpegOf encodes a synthetic JPEG of the given size.
+func jpegOf(t *testing.T, width, height int) string {
+	t.Helper()
+	var out bytes.Buffer
+	if err := jpeg.Encode(&out, image.NewRGBA(image.Rect(0, 0, width, height)), nil); err != nil {
+		t.Fatal(err)
+	}
+	return out.String()
+}
+
+// A larger size that can never be cached (here an oversized file) does not
+// stop the stored size from being fetched.
+func TestALargerSizeThatFailsForGoodFallsBackToTheStoredOne(t *testing.T) {
+	const vi = "https://i.ytimg.com/vi/DDDDDDDDDDD/"
+	small := jpegOf(t, 480, 360)
+	requested := []string{}
+	client := NewClient(&http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		requested = append(requested, r.URL.String())
+		switch r.URL.String() {
+		case vi + "maxresdefault.jpg":
+			return &http.Response{StatusCode: 200, ContentLength: MaxBytes + 1, Header: http.Header{"Content-Type": {"image/jpeg"}}, Body: io.NopCloser(strings.NewReader(""))}, nil
+		case vi + "hqdefault.jpg":
+			return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"image/jpeg"}}, Body: io.NopCloser(strings.NewReader(small))}, nil
+		}
+		return &http.Response{StatusCode: 404, Body: io.NopCloser(strings.NewReader(""))}, nil
+	})})
+	d, err := client.fetchAsset(context.Background(), sqlite.PendingMedia{SourceURL: vi + "hqdefault.jpg"})
+	want := []string{vi + "maxresdefault.jpg", vi + "sddefault.jpg", vi + "hqdefault.jpg"}
+	if err != nil || string(d.Content) != small || !reflect.DeepEqual(requested, want) {
+		t.Fatalf("err=%v requested=%v", err, requested)
+	}
+}
+
+// The cached file's validators go only to the size it came from, so a
+// larger size whose server answers any validator with 304 still replaces it.
+func TestCachedValidatorsGoOnlyToTheirOwnSize(t *testing.T) {
+	const vi = "https://i.ytimg.com/vi/EEEEEEEEEEE/"
+	large := jpegOf(t, 1280, 720)
+	validated := map[string]bool{}
+	client := NewClient(&http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		conditional := r.Header.Get("If-None-Match") != "" || r.Header.Get("If-Modified-Since") != ""
+		validated[r.URL.String()] = conditional
+		switch {
+		case conditional:
+			return &http.Response{StatusCode: 304, Body: io.NopCloser(strings.NewReader(""))}, nil
+		case r.URL.String() == vi+"maxresdefault.jpg":
+			return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"image/jpeg"}}, Body: io.NopCloser(strings.NewReader(large))}, nil
+		}
+		return &http.Response{StatusCode: 404, Body: io.NopCloser(strings.NewReader(""))}, nil
+	})})
+	cached := sqlite.PendingMedia{SourceURL: vi + "hqdefault.jpg", ETag: `"small"`, LastModified: "Mon, 01 Jan 2024 00:00:00 GMT", Width: 480}
+	d, err := client.fetchAsset(context.Background(), cached)
+	if err != nil || d.NotModified || string(d.Content) != large || validated[vi+"maxresdefault.jpg"] {
+		t.Fatalf("err=%v notModified=%v validated=%v", err, d.NotModified, validated)
+	}
+	// A maxres address cached at hqdefault's width sends its validators to
+	// hqdefault only.
+	validated = map[string]bool{}
+	cached.SourceURL = vi + "maxresdefault.jpg"
+	if d, err = client.fetchAsset(context.Background(), cached); err != nil || d.NotModified || validated[vi+"maxresdefault.jpg"] {
+		t.Fatalf("stepped-down err=%v notModified=%v validated=%v", err, d.NotModified, validated)
 	}
 }

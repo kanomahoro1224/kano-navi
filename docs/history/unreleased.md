@@ -80,7 +80,8 @@
 
 - YouTube thumbnails, including the Works page's upload covers, use the
   1280×720 image when YouTube has one, even where the feed names the 480×360
-  one. Thumbnails cached smaller are checked for a larger size every 30 days,
-  so existing ones improve without a refresh.
+  one. Thumbnails cached smaller are checked for a larger size, first after
+  30 days and then less often as they age, so existing ones improve without
+  a refresh.
 
 </details>

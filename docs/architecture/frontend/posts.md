@@ -102,8 +102,26 @@ All tab and the archive, never under an own account's tab, even an account that
 reposted it. A post with `repostedBy` opens with a muted repost mark,
 "Reposted by @account", naming those accounts as one locale list (`Intl.ListFormat`).
 
-A post card's wording, images and quote run from its top; only the engagement
-counts sit at its foot. Two to four images share one 16:10 frame (one tall
+The board's post wall (`PostWall`, laid out by `usePostWallLayout` in
+`components/post-wall-layout.ts`) lays out the newest posts its column
+count allows (`postWallCandidates` in `src/dashboard/post-rows.ts`): three
+in a single column, else three per column. The section is a size
+container, and its width alone sets the column count, `--post-wall-columns`
+(two from 576px, three from 872px), so a placement can never change it. Wider walls pack as a masonry
+from the cards' measured heights (`packPostWall`): each post goes to the
+column that ends highest, leftmost on a tie, so the newest start the top
+row. The first six, or two per column, always show; later ones join while
+they end within the tallest column or 560px (`POST_WALL_MIN_HEIGHT`),
+whichever is lower down, so a level wall of short posts still fills,
+stopping at the first that would not,
+and those left out stay laid out out of sight so a resize or a translation
+switch packs again. The posts page holds the older ones.
+
+A post card's wording, images and quote run from its top, each card as tall
+as its content, with the engagement counts last. On the board a post of
+wording alone, without images or a quote, of up to three lines and 90
+Latin letters (a CJK character or emoji counts twice; `isBriefWording`)
+takes larger type. Two to four images share one 16:10 frame (one tall
 image beside two for three), and a fifth or later is counted as "+N" on the
 fourth tile, which opens the image viewer. A lone image with a known size
 keeps its own shape between 2:1 and a square on the board (3:4 in the archive

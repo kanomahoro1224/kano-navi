@@ -227,11 +227,15 @@ test("a Bilibili post names its source, shows its forward and no X-only parts", 
       observe() {}
       disconnect() {}
     }
-    // The wall reads only its column count, five here so all five
-    // synthetic posts show in one row.
+    // The wall reads only its column count and gap, five columns here so
+    // all five synthetic posts show in one row.
     globals.getComputedStyle = (element: Element) =>
       element.classList.contains("post-wall")
-        ? { gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr" }
+        ? {
+            columnGap: "16px",
+            getPropertyValue: (name: string) =>
+              name === "--post-wall-columns" ? "5" : "",
+          }
         : browser.getComputedStyle(element as any)
     let root: Rendered | undefined
     try {

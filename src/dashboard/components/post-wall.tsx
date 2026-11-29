@@ -35,7 +35,8 @@ import {
   formatRelative,
   formatStamp,
 } from "../format"
-import { postWallCount } from "../post-rows"
+import { isBriefWording } from "../post-rows"
+import { usePostWallLayout } from "./post-wall-layout"
 import { SheetDialog } from "./sheet-dialog"
 
 // A post's images fill a card of the post grid or the posts page's column;
@@ -773,8 +774,12 @@ export function PostNote({
     />
   )
 
+  // A short post of wording alone takes larger type on the board.
+  const brief =
+    clamp && !media.length && !post.quote && isBriefWording(wording.text)
+
   return (
-    <article className="post-note">
+    <article className={`post-note${brief ? " is-brief" : ""}`}>
       {reposted}
       {head()}
       {hasWording(wording, post.rich) ? (
@@ -884,26 +889,7 @@ export function PostWall({
         : posts,
     [account, posts],
   )
-  // The board shows whole rows of the wall's current column count (see
-  // postWallCount); older posts stay in the Past posts dialog.
-  const [wall, setWall] = useState<HTMLDivElement | null>(null)
-  const [columns, setColumns] = useState(3)
-  useLayoutEffect(() => {
-    if (!wall) return
-    // A wall without its grid yet (no stylesheet) keeps the last count, so
-    // it is not taken for a phone's single column.
-    const measure = () => {
-      const tracks = getComputedStyle(wall)
-        .gridTemplateColumns.split(" ")
-        .filter((track) => track && track !== "none").length
-      if (tracks) setColumns(tracks)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(wall)
-    return () => observer.disconnect()
-  }, [wall])
-  const shown = visible.slice(0, postWallCount(visible.length, columns))
+  const { setWall, candidates, packing } = usePostWallLayout(visible)
   const filters = postAccounts(accounts, bilibiliAccounts)
 
   return (
@@ -944,19 +930,40 @@ export function PostWall({
       {isLoading ? (
         <Placeholder lines={5} />
       ) : visible.length ? (
-        <div className="post-wall" ref={setWall}>
-          {shown.map((post) => (
-            <PostNote
-              key={post.id}
-              post={post}
-              avatarUrl={avatarUrl}
-              accountAvatars={accountAvatars}
-              locale={locale}
-              now={now}
-              t={t}
-              onOpenMedia={onOpenMedia}
-            />
-          ))}
+        <div
+          className={`post-wall${packing ? " is-packed" : ""}`}
+          ref={setWall}
+        >
+          {candidates.map((post, index) => {
+            const place = packing?.places[index]
+            const spare = Boolean(packing && !place)
+            return (
+              <div
+                key={post.id}
+                className={`post-wall-cell${spare ? " is-spare" : ""}`}
+                style={
+                  place
+                    ? {
+                        gridColumn: place.column + 1,
+                        gridRow: `${place.top + 1} / span ${Math.max(1, place.height)}`,
+                      }
+                    : undefined
+                }
+                aria-hidden={spare || undefined}
+                inert={spare}
+              >
+                <PostNote
+                  post={post}
+                  avatarUrl={avatarUrl}
+                  accountAvatars={accountAvatars}
+                  locale={locale}
+                  now={now}
+                  t={t}
+                  onOpenMedia={onOpenMedia}
+                />
+              </div>
+            )
+          })}
         </div>
       ) : (
         <div className="post-empty">

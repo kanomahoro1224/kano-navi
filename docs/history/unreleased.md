@@ -42,6 +42,11 @@
 <details>
 <summary><strong>Public pages</strong></summary>
 
+- Recent Posts no longer stretches a short post to the height of an image
+  post beside it: each post is as tall as its content, packed into the
+  column that ends highest with the newest across the top, and a short post
+  of words alone reads larger. On a day of short posts up to nine show.
+
 - A YouTube reservation made private or removed before it airs is taken
   down at once: it leaves the top of the board and the reservations, and its
   schedule entry, including the calendar subscription, reads as cancelled

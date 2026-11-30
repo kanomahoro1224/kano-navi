@@ -23,18 +23,21 @@ type postRow struct {
 	// stickerRaw is the raw_json of a Bilibili dynamic that has emoji
 	// nodes, the source of its sticker segments; NULL for any other post.
 	stickerRaw sql.NullString
+	// deletedOnX marks an X post that X no longer has (upstream_deleted_at).
+	deletedOnX bool
 }
 
 // postColumns are a public post read's columns of the unaliased posts table,
 // in postRow's scan order (see scanPostRow).
 const postColumns = `id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,CASE WHEN quote_hidden_at IS NULL THEN quote_json END,promoted_at IS NOT NULL,
- CASE WHEN source='bilibili' AND instr(raw_json,'` + bilisource.EmojiNode + `')>0 THEN raw_json END`
+ CASE WHEN source='bilibili' AND instr(raw_json,'` + bilisource.EmojiNode + `')>0 THEN raw_json END,
+ source='x' AND upstream_deleted_at IS NOT NULL`
 
 // scanPostRow reads one row of postColumns.
 func scanPostRow(row scanner) (postRow, error) {
 	var r postRow
 	var account, label, mu, ma sql.NullString
-	if err := row.Scan(&r.id, &r.source, &account, &r.typ, &label, &r.text, &r.publishedAt, &r.url, &r.likes, &r.reposts, &r.replies, &mu, &ma, &r.quoteJSON, &r.promoted, &r.stickerRaw); err != nil {
+	if err := row.Scan(&r.id, &r.source, &account, &r.typ, &label, &r.text, &r.publishedAt, &r.url, &r.likes, &r.reposts, &r.replies, &mu, &ma, &r.quoteJSON, &r.promoted, &r.stickerRaw, &r.deletedOnX); err != nil {
 		return r, err
 	}
 	r.accountHandle, r.hasAccount = account.String, account.Valid
@@ -178,7 +181,7 @@ func (s *Store) queryRecentVideoCount(ctx context.Context, now time.Time) (int64
 }
 
 func (s *Store) mapPost(ctx context.Context, r postRow) (Post, error) {
-	p := Post{ID: r.id, Source: r.source, Type: r.typ, Text: r.text, PublishedAt: r.publishedAt, URL: r.url, Likes: r.likes, Reposts: r.reposts, Replies: r.replies, Promoted: r.promoted, RepostedBy: []string{}}
+	p := Post{ID: r.id, Source: r.source, Type: r.typ, Text: r.text, PublishedAt: r.publishedAt, URL: r.url, Likes: r.likes, Reposts: r.reposts, Replies: r.replies, Promoted: r.promoted, DeletedOnX: r.deletedOnX, RepostedBy: []string{}}
 	if r.promoted && r.source == "x" {
 		reposters, err := s.queryRepostedBy(ctx, r.id)
 		if err != nil {

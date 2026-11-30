@@ -13,6 +13,8 @@ export const postMessages = {
     "feed.playGif": "在 X 上播放 GIF",
     "feed.originalPost": "在 X 打开原帖",
     "feed.originalPostBilibili": "在 bilibili 打开原动态",
+    "feed.deleted": "已删除",
+    "feed.deletedOnX": "已从 X 删除",
     "feed.repostedBy": "{accounts} 转发了",
     "feed.empty": ({ days }: { days: any }) => `最近 ${days} 天没有新的动态。`,
     "feed.lastSeen": "最近的一条",
@@ -73,6 +75,8 @@ export const postMessages = {
     "feed.playGif": "X で GIF を再生",
     "feed.originalPost": "X で元のポストを開く",
     "feed.originalPostBilibili": "bilibili で元の投稿を開く",
+    "feed.deleted": "削除済み",
+    "feed.deletedOnX": "X から削除済み",
     "feed.repostedBy": "{accounts} がリポスト",
     "feed.empty": ({ days }: { days: any }) =>
       `直近 ${days} 日間の新しいポストはありません。`,
@@ -134,6 +138,8 @@ export const postMessages = {
     "feed.playGif": "Play GIF on X",
     "feed.originalPost": "Open the original post on X",
     "feed.originalPostBilibili": "Open the original post on bilibili",
+    "feed.deleted": "Deleted",
+    "feed.deletedOnX": "Deleted from X",
     "feed.repostedBy": "Reposted by {accounts}",
     "feed.empty": ({ days }: { days: any }) =>
       `No new posts in the last ${days} days.`,

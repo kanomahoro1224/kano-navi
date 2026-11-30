@@ -12,6 +12,10 @@
 - `GET /api/admin/posts/settings` and `PUT /api/admin/posts/settings`
   read and store `{showDeleted}`, the app setting `posts_show_deleted`.
 - `GET /api/admin/sources` adds `x.archiveAccounts`.
+- Public posts, in the dashboard, the post archive and MCP, add
+  `deletedOnX: true` to a post X no longer has. The browser keeps Past posts
+  under the new storage key `kano-post-archive-v2` and removes the earlier
+  one.
 - `/api/admin/sync-settings` adds `mediaMaxMegabytes` (1–50, default 10),
   stored as `sync_media_max_mb`; the media cache reads and serves files up
   to 50 MiB.
@@ -27,7 +31,8 @@
 
 - Posts deleted from X show on the wall and in Past posts while the console
   setting is on, so Past posts lists the archived posts of kano_hanayori and
-  Kanolive_ under their accounts.
+  Kanolive_ under their accounts. Each carries a quiet **Deleted** mark in
+  place of its link to X, and its videos and GIFs open in the image viewer.
 
 </details>
 

@@ -25,7 +25,10 @@ shown: the quote card already shows it, and it returns once that post or its
 quote is hidden. Its `accountHandle` is its
 author. `repostedBy` lists, as handles without `@` and first sighting first,
 the own accounts that reposted a promoted post; it is `[]` for every other
-post. `counts.posts` counts
+post. `deletedOnX: true` marks an X post X no longer has, which the public
+reads list while [Post settings](../admin-api/posts.md#post-settings) show
+such posts or the operator shows it; the key is absent for every other post,
+and the mark's stored time is not published. `counts.posts` counts
 the window only. `counts.videos` counts public videos whose publication time is
 within the most recent seven days; it is independent of the bounded homepage
 video list. Public videos, on the board, the archive, the single-video read,

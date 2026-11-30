@@ -10,10 +10,8 @@ import type { CSSProperties, ReactNode, RefObject } from "react"
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   ArrowUpRight,
-  Heart,
   History,
   ImageOff,
-  MessageCircle,
   MessageSquareOff,
   Play,
   Repeat2,
@@ -29,7 +27,6 @@ import { EmptyNote, Placeholder, SectionTitle } from "@/site/site-shell"
 import { BilibiliLogo, ExternalLink, followCardLink } from "@/site/links"
 import { isMediaUrl, mediaSrcSet } from "@/lib/media"
 import {
-  formatCompact,
   formatJapanDay,
   formatJapanTime,
   formatRelative,
@@ -37,6 +34,7 @@ import {
 } from "../format"
 import { isBriefWording } from "../post-rows"
 import { usePostWallLayout } from "./post-wall-layout"
+import { Engagement, PostOpenLink } from "./post-note-parts"
 import { SheetDialog } from "./sheet-dialog"
 
 // A post's images fill a card of the post grid or the posts page's column;
@@ -54,8 +52,12 @@ export function playLabel(item: Pick<MediaItem, "kind">, t: Translator) {
   return t(item.kind === "gif" ? "feed.playGif" : "feed.playVideo")
 }
 
-/** A set for the viewer, its videos and GIFs linked to the page they play on. */
-function linkedMedia(media: MediaItem[], href: string): MediaItem[] {
+/**
+ * A set for the viewer, its videos and GIFs linked to the page they play on;
+ * without a page they open in the viewer like images.
+ */
+function linkedMedia(media: MediaItem[], href: string | null): MediaItem[] {
+  if (!href) return media
   return media.map((item) => (isPlayable(item) ? { ...item, href } : item))
 }
 
@@ -191,34 +193,6 @@ export function PostAccountLabel({ account }: { account: PostAccount }) {
   )
 }
 
-function Engagement({
-  post,
-  locale,
-  t,
-}: {
-  post: Post
-  locale: Locale
-  t: Translator
-}) {
-  const items = [
-    { icon: MessageCircle, value: post.replies, label: t("feed.replies") },
-    { icon: Repeat2, value: post.reposts, label: t("feed.reposts") },
-    { icon: Heart, value: post.likes, label: t("feed.likes") },
-  ].filter((item) => Number(item.value) > 0)
-  if (!items.length) return null
-  return (
-    <p className="post-engagement">
-      {items.map(({ icon: Icon, value, label }) => (
-        <span key={label} title={label}>
-          <Icon aria-hidden="true" />
-          <span className="sr-only">{label}</span>
-          {formatCompact(value, locale)}
-        </span>
-      ))}
-    </p>
-  )
-}
-
 /** An account's avatar keyed by "<source>:<lowercase handle>". */
 type AccountAvatars = Record<string, string | null>
 
@@ -321,8 +295,8 @@ function MediaGrid({
 }: {
   /** The set with its videos linked (see linkedMedia). */
   media: MediaItem[]
-  /** The page a video or GIF plays on. */
-  href: string
+  /** The page a video or GIF plays on; null opens its still in the viewer. */
+  href: string | null
   /** The archive and the full post allow a taller lone image. */
   full: boolean
   sizes: string
@@ -387,7 +361,7 @@ function MediaGrid({
         )
         // The tile that counts the hidden images opens the viewer, which
         // reaches them, whatever it shows.
-        return isPlayable(item) && !more ? (
+        return href && isPlayable(item) && !more ? (
           <ExternalLink
             className="media-opener is-playable"
             key={item.id || item.url}
@@ -645,8 +619,11 @@ export function PostNote({
   t: Translator
   onOpenMedia: (media: MediaItem[], index: number) => void
 }) {
-  const media = linkedMedia(postMedia(post), post.url)
   const bilibili = isBilibiliPost(post)
+  // A post X no longer has has no page to link: its head is marked instead
+  // and its videos and GIFs open in the viewer.
+  const postHref = !bilibili && post.deletedOnX ? null : post.url
+  const media = linkedMedia(postMedia(post), postHref)
   const wording = useTranslatedText(
     post.text,
     post.translations,
@@ -751,21 +728,14 @@ export function PostNote({
             ? formatStamp(post.publishedAt)
             : formatRelative(post.publishedAt, locale, now)}
       </time>
-      <ExternalLink
-        className="post-note-open"
-        href={post.url}
-        aria-label={originalLabel}
-        title={originalLabel}
-      >
-        <ArrowUpRight aria-hidden="true" />
-      </ExternalLink>
+      <PostOpenLink href={postHref} label={originalLabel} t={t} />
       {close}
     </header>
   )
   const mediaGrid = (full: boolean) => (
     <MediaGrid
       media={media}
-      href={post.url}
+      href={postHref}
       full={full}
       sizes={POST_MEDIA_SIZES}
       openLabel={t("feed.openMedia")}

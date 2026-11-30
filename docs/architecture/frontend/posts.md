@@ -32,7 +32,7 @@ is already loaded scrolls into view instead.
 
 The page keeps its last reads, so a return opens on them. The document keeps
 the month index and the last timeline as loaded; `localStorage`
-(`kano-post-archive-v1`) keeps the index and the first page of the last three
+(`kano-post-archive-v2`) keeps the index and the first page of the last three
 accounts' timelines from their newest post, each for a week. A timeline opens
 on a kept run of the same account and start without a read. Post pages carry
 no time-derived fields, so the run is read again only when this visit's index
@@ -41,7 +41,7 @@ an address whose month the kept timeline holds resumes that timeline from
 its own start without a jump, so the site's navigation restores the scroll.
 Once the timeline leaves that account or month, coming back places it from
 the index like any other choice.
-A change to the shape of either answer takes a new storage key. A month without the account's
+A change to the shape of either answer takes a new storage key, and the next write removes the earlier one. A month without the account's
 posts opens the nearest earlier month that has some (`nearestMonth` in
 `src/posts/timeline.ts`), and changing the account keeps the month in view
 that way unless the timeline is at its newest posts.
@@ -116,6 +116,12 @@ whichever is lower down, so a level wall of short posts still fills,
 stopping at the first that would not,
 and those left out stay laid out out of sight so a resize or a translation
 switch packs again. The posts page holds the older ones.
+
+An X post X no longer has (`post.deletedOnX`, see the
+[snapshot contract](../public-api/snapshot.md)) carries a muted **Deleted**
+pill, titled "Deleted from X", where the open arrow would be, and nothing on
+it links to its X page: its video and GIF stills open the image viewer like
+images, keeping their marks. The handle still links to the account.
 
 A post card's wording, images and quote run from its top, each card as tall
 as its content, with the engagement counts last. On the board a post of

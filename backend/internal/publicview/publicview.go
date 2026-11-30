@@ -212,6 +212,12 @@ func publicPost(p sqlite.Post) map[string]any {
 	if rich := publicRich(p.Rich); rich != nil {
 		out["rich"] = rich
 	}
+	// deletedOnX is present, and true, only for a post X no longer has. The
+	// mark's stored time is when a read found the post gone, not when it was
+	// deleted, so it stays in.
+	if p.DeletedOnX {
+		out["deletedOnX"] = true
+	}
 	return out
 }
 

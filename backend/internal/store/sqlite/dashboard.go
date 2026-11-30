@@ -83,6 +83,9 @@ type Post struct {
 	// account reposted) promoted onto the board, which is not one of Kano's
 	// own posts.
 	Promoted bool
+	// DeletedOnX marks an X post that X no longer has, which public reads
+	// list only while posts_show_deleted or the operator shows it.
+	DeletedOnX bool
 	// RepostedBy lists the own accounts that reposted a promoted post, first
 	// sighting first; it is empty for every other post.
 	RepostedBy []string

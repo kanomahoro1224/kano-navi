@@ -97,6 +97,8 @@ export interface Post {
   promoted?: boolean
   /** The own X accounts that reposted a promoted post, first seen first. */
   repostedBy?: string[]
+  /** An X post that X no longer has; absent for every other post. */
+  deletedOnX?: boolean
   /** The original wording with its stickers, when it has any. */
   rich?: RichSegment[]
 }

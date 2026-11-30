@@ -540,12 +540,12 @@ func validPostsAnswer(payload map[string]any) bool {
 }
 
 // setPostFields asks for what the shared mapping reads: long text, links,
-// counters, the post's media and the quoted status with its author and
-// media.
+// counters, the post's media (a video's or GIF's variants included) and the
+// quoted status with its author and media.
 func setPostFields(query url.Values) {
 	query.Set("tweet.fields", "created_at,public_metrics,attachments,author_id,entities,note_tweet,referenced_tweets")
 	query.Set("expansions", "attachments.media_keys,author_id,referenced_tweets.id,referenced_tweets.id.author_id,referenced_tweets.id.attachments.media_keys")
-	query.Set("media.fields", "type,url,preview_image_url")
+	query.Set("media.fields", "type,url,preview_image_url,variants")
 	query.Set("user.fields", "username,name,profile_image_url")
 }
 

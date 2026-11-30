@@ -92,10 +92,10 @@ func backfillQuotes(ctx context.Context, tx *sql.Tx) error {
 		if err = dropQuotedScheduleCandidate(ctx, tx, r.id, quoted); err != nil {
 			return fail()
 		}
-		if _, err = tx.ExecContext(ctx, `DELETE FROM media_links WHERE owner_type='post' AND owner_id=? AND role=?`, r.id, roleQuoteImage); err != nil {
+		if _, err = tx.ExecContext(ctx, `DELETE FROM media_links WHERE owner_type='post' AND owner_id=? AND role IN (?,?)`, r.id, roleQuoteImage, roleQuoteVideo); err != nil {
 			return fail()
 		}
-		if err = writeQuoteMedia(ctx, tx, r.id, quote.MediaURLs, quote.MediaKinds, now); err != nil {
+		if err = writeQuoteMedia(ctx, tx, r.id, quote.MediaURLs, quote.MediaKinds, quote.MediaVideoURLs, now); err != nil {
 			return fail()
 		}
 		if _, err = tx.ExecContext(ctx, `UPDATE posts SET quote_json=? WHERE id=?`, quoteJSON(quote), r.id); err != nil {

@@ -361,7 +361,7 @@ func backfillUpgrade(ctx context.Context, tx *sql.Tx, added map[string]bool) err
 	}); err != nil {
 		return err
 	}
-	if err := backfillQuotes(ctx, tx); err != nil {
+	if err := backfillXMedia(ctx, tx); err != nil {
 		return err
 	}
 	if added["media_links.kind"] {

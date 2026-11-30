@@ -54,6 +54,8 @@ the downloaders write only the source namespaces.
   `x-<32 hex>` identity is re-keyed to this identity, together with its links
   and cache metadata, when its URL is registered again;
 - `source`, `source_url`: the platform adapter and original public URL;
+  `x-video` marks an X video's or GIF's MP4 file, which the image media step
+  never claims;
 - `status`: `pending`, `ready`, `missing`, or `failed`;
 - `cache_path`: a path relative to the runtime `data/` directory, under `x/`,
   `youtube/`, `bilibili/`, `niconico/` or `avatar/`, or a `sha256/` path under
@@ -75,7 +77,10 @@ extraction never reads them (see [Quoted posts](../sources/quoted-posts.md) and
 [Forwards](../sources/bilibili-dynamics.md#forwards)). An X post's `post-image` and `quote-image`
 links record in `kind` what the image shows: `photo`, or `video` or `gif`
 for the thumbnail of one; `NULL` reads as `photo`. The asset is always the
-image: the cache never downloads a video or GIF file. A Bilibili dynamic's stickers use
+image. The MP4 file a video or GIF thumbnail plays is a separate `x-video`
+asset, linked as `post-video` or `quote-video` at its thumbnail's
+`post-image` or `quote-image` position with the same `kind`; nothing
+downloads or serves it yet, and no public read returns these links. A Bilibili dynamic's stickers use
 `post-emoji`, and those of the dynamic a forward forwards `quote-emoji`,
 under the same post: one link per distinct picture, at most 32 each, and one
 asset per picture however many posts use it. They are downloaded like any
@@ -160,9 +165,9 @@ synthetic response bodies; CI does not download live media.
 
 ## Complete Post Media Declarations
 
-A successful complete post update replaces only its `post-image` and
-`quote-image` links inside the post transaction, preserving declared order and
-removing vanished positions.
+A successful complete post update replaces only its `post-image`,
+`quote-image`, `post-video` and `quote-video` links inside the post
+transaction, preserving declared order and removing vanished positions.
 An explicit empty media list clears the links and primary source URL; an omitted
 media declaration retains the previous snapshot. Failed reads make no post write.
 Unreferenced cached bytes may be retained, but neither post display nor extraction

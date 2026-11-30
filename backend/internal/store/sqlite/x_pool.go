@@ -21,11 +21,17 @@ import (
 // related-account rules in the source architecture documentation.
 
 // poolRaw is the sanitized raw_json of a pooled status: what a later
-// promotion needs without a new request, including its images.
+// promotion needs without a new request, including its images and the MP4
+// files its videos and GIFs play (mediaVideos, only when one names a file).
 func poolRaw(q *xsource.Quote) string {
 	media, kinds := q.MediaURLs, q.MediaKinds
 	if media == nil {
 		media = []string{}
+	}
+	videos, playable := make([]string, len(media)), false
+	for i := range videos {
+		videos[i] = kindAt(q.MediaVideoURLs, i)
+		playable = playable || videos[i] != ""
 	}
 	if len(kinds) != len(media) {
 		kinds = make([]string, len(media))
@@ -36,11 +42,15 @@ func poolRaw(q *xsource.Quote) string {
 			}
 		}
 	}
-	body, _ := json.Marshal(map[string]any{
+	raw := map[string]any{
 		"id": q.ID, "text": q.Text, "created_at": q.PublishedAt, "url": q.URL,
 		"author":    map[string]any{"screen_name": q.AuthorHandle, "name": q.AuthorName},
 		"mediaURLs": media, "mediaKinds": kinds,
-	})
+	}
+	if playable {
+		raw["mediaVideos"] = videos
+	}
+	body, _ := json.Marshal(raw)
 	return string(body)
 }
 

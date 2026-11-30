@@ -153,7 +153,7 @@ row keeps its stored content.
 A post written from an [account export](../sources/x-accounts.md#account-exports) carries
 `raw_json.archive = {origin: "x-export", capturedAt}` beside the detail-shaped
 fields Normalize reads (`tweetID`, `text`, `date_epoch`, `mediaURLs`,
-`mediaKinds`, `qrt`), and is otherwise an own X post: synchronization
+`mediaKinds`, `mediaVideos`, `qrt`), and is otherwise an own X post: synchronization
 rewrites it like any stored post. A post an earlier third-party import wrote
 carries `raw_json.import` instead. The export lists only the account's
 top-level posts, so its posts are `top_level`. When an export does not list

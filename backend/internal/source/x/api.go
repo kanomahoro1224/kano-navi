@@ -56,8 +56,10 @@ var mediaLinkPattern = regexp.MustCompile(`^https?://(?:www\.)?(?:x|twitter)\.co
 // keeps its extraction fingerprint when a detail request refreshes it later:
 // the full text of a long post with its links expanded and its own media
 // links removed, the post's own images (a photo, or a video's or GIF's
-// thumbnail) in post order, the quoted status's projection, the counters,
-// raw_json.mediaURLs and the reply fields StatusKind reads. Reposts are left
+// thumbnail, with the MP4 file of its best variant) in post order, the
+// quoted status's projection, the counters, raw_json.mediaURLs (with
+// mediaKinds and mediaVideos beside it) and the reply fields StatusKind
+// reads. Reposts are left
 // out, and another author's status fails the answer. It returns the posts,
 // newest first, how many posts the answer returned, and the continuation.
 func APIPosts(payload map[string]any, account string) ([]Post, int, string, error) {
@@ -106,12 +108,12 @@ func APIPosts(payload map[string]any, account string) ([]Post, int, string, erro
 			handle = account
 		}
 		metrics := object(entry["public_metrics"])
-		own, kinds := apiMediaLists(apiMedia(entry, media))
+		own, kinds, videos := apiMediaLists(apiMedia(entry, media))
 		raw := map[string]any{
 			"id": id, "text": apiText(entry), "created_at": entry["created_at"],
 			"url":       "https://x.com/" + handle + "/status/" + id,
 			"author":    map[string]any{"screen_name": handle, "name": author["name"]},
-			"mediaURLs": own, "mediaKinds": kinds,
+			"mediaURLs": own, "mediaKinds": kinds, "mediaVideos": videos,
 			"likes": metrics["like_count"], "retweets": first(metrics, "retweet_count", "repost_count"), "replies": metrics["reply_count"],
 		}
 		// The reply fields as FxTwitter names them, so StatusKind reads the
@@ -152,11 +154,11 @@ func APIPosts(payload map[string]any, account string) ([]Post, int, string, erro
 // apiQuote is a referenced status in the shape QuoteOf reads.
 func apiQuote(status map[string]any, users, media map[string]map[string]any) map[string]any {
 	author := users[stringValue(status["author_id"])]
-	own, kinds := apiMediaLists(apiMedia(status, media))
+	own, kinds, videos := apiMediaLists(apiMedia(status, media))
 	return map[string]any{
 		"id": status["id"], "text": apiText(status), "created_at": status["created_at"],
 		"author":    map[string]any{"screen_name": author["username"], "name": author["name"]},
-		"mediaURLs": own, "mediaKinds": kinds,
+		"mediaURLs": own, "mediaKinds": kinds, "mediaVideos": videos,
 	}
 }
 
@@ -201,7 +203,8 @@ func apiText(entry map[string]any) string {
 }
 
 // apiMedia lists a post's own images in attachment order: a photo's URL, or
-// a video's or GIF's thumbnail, with its kind.
+// a video's or GIF's thumbnail and the MP4 file of its best variant, with
+// its kind.
 func apiMedia(entry map[string]any, media map[string]map[string]any) []mediaItem {
 	out := []mediaItem{}
 	for _, key := range list(object(entry["attachments"])["media_keys"]) {
@@ -211,25 +214,31 @@ func apiMedia(entry map[string]any, media map[string]map[string]any) []mediaItem
 		if u == "" {
 			u = stringValue(m["preview_image_url"])
 		}
-		if u != "" {
-			out = append(out, mediaItem{url: u, kind: mediaKind(stringValue(m["type"]))})
+		if u == "" {
+			continue
 		}
+		item := mediaItem{url: u, kind: mediaKind(stringValue(m["type"]))}
+		if item.kind == MediaVideo || item.kind == MediaGIF {
+			item.video = bestVideoVariant(list(m["variants"]))
+		}
+		out = append(out, item)
 	}
 	return out
 }
 
-// apiMediaLists is the raw_json mediaURLs and mediaKinds of apiMedia's
-// images; an untyped image is a photo.
-func apiMediaLists(items []mediaItem) (urls, kinds []any) {
-	urls, kinds = []any{}, []any{}
+// apiMediaLists is the raw_json mediaURLs, mediaKinds and mediaVideos of
+// apiMedia's images; an untyped image is a photo, and an image without an
+// MP4 file has "" in mediaVideos.
+func apiMediaLists(items []mediaItem) (urls, kinds, videos []any) {
+	urls, kinds, videos = []any{}, []any{}, []any{}
 	for _, m := range items {
 		kind := m.kind
 		if kind == "" {
 			kind = MediaPhoto
 		}
-		urls, kinds = append(urls, m.url), append(kinds, kind)
+		urls, kinds, videos = append(urls, m.url), append(kinds, kind), append(videos, m.video)
 	}
-	return urls, kinds
+	return urls, kinds, videos
 }
 
 func list(v any) []any { l, _ := v.([]any); return l }

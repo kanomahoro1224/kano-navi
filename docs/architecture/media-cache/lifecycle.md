@@ -120,8 +120,9 @@ is stored.
 
 The host policy is kept in code because this is also an SSRF boundary; the
 broader privacy allowlist is not a download permission list. The cache
-accepts image MIME types only, so X video URLs may be recognized as official
-media while remaining unavailable to the image cache. A failed redownload
+accepts image MIME types only, and the queue claims only `x`, `youtube`,
+`bilibili` and `niconico` assets, so an X video's MP4 file (an `x-video`
+asset) is registered but never requested. A failed redownload
 keeps the ready file, and versioned public reads never fetch media. Cached
 files, including versions a revalidation replaced, are kept deliberately;
 there is no garbage collection.

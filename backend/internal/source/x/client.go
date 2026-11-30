@@ -240,7 +240,10 @@ type Post struct {
 	MediaURLs                                              []string
 	// MediaKinds holds each own image's kind (MediaPhoto, MediaVideo or
 	// MediaGIF), in MediaURLs order.
-	MediaKinds       []string
+	MediaKinds []string
+	// MediaVideoURLs holds the MP4 file each own video or GIF thumbnail
+	// plays, in MediaURLs order: "" for a photo or a file no source names.
+	MediaVideoURLs   []string
 	MediaAlt         string
 	AuthorScreenName string
 	AuthorAvatarURL  string

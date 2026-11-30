@@ -11,8 +11,9 @@ import (
 // extraction input of its own. Unavailable marks a quoted status the payload
 // names but does not carry (deleted, withheld or protected): only its ID and
 // URL are known then. MediaURLs are the quoted status's images, with their
-// kinds in MediaKinds, which the
-// store links as quote-image media and never as schedule candidates.
+// kinds in MediaKinds and the MP4 file a video or GIF plays in
+// MediaVideoURLs, which the store links as quote-image and quote-video
+// media and never as schedule candidates.
 type Quote struct {
 	ID              string   `json:"id"`
 	AuthorHandle    string   `json:"authorHandle,omitempty"`
@@ -23,6 +24,7 @@ type Quote struct {
 	Unavailable     bool     `json:"unavailable,omitempty"`
 	MediaURLs       []string `json:"-"`
 	MediaKinds      []string `json:"-"`
+	MediaVideoURLs  []string `json:"-"`
 	AuthorAvatarURL string   `json:"-"`
 }
 
@@ -91,6 +93,7 @@ func quoteFrom(m map[string]any) *Quote {
 	q.PublishedAt = parseDate(first(m, "date_epoch", "dateEpoch", "created_timestamp", "date", "created_at"))
 	q.MediaURLs = media[:min(len(media), maxQuoteMedia)]
 	q.MediaKinds = itemKinds(items)[:len(q.MediaURLs)]
+	q.MediaVideoURLs = itemVideos(items)[:len(q.MediaURLs)]
 	return q
 }
 

@@ -104,8 +104,23 @@ API's media `type` (`photo`, `video`, `animated_gif`), for the post's own
 images and a quoted status's alike. The X API mapping and a pooled status
 keep the kinds beside their images as `raw_json.mediaKinds`; an image no
 source types is a photo. The kind is stored on the image's media link (see
-[Media cache](../media-cache/layout-and-model.md#database-model)); a video or GIF file itself is
-never requested.
+[Media cache](../media-cache/layout-and-model.md#database-model)).
+
+Beside a video's or GIF's thumbnail, every path also records the MP4 file it
+plays: the detail answer's `media_extended[].url`, the timeline's and the
+X API's `video/mp4` variant of the highest bit rate (FxTwitter's own `url`
+when it lists no variants), and an account export's `video_info` variant
+the same way. Only an HTTPS `.mp4` path on `video.twimg.com` counts, stored
+without its `?tag=` query; a stream offered only as an `.m3u8` playlist
+has no file. The X API mapping, an account export and a pooled status keep
+the files beside their images as `raw_json.mediaVideos` (`""` for an image
+without one). The store links each file as an `x-video` asset (see
+[Media cache](../media-cache/layout-and-model.md#database-model)); the file itself is never
+requested. Startup links the files that stored posts' `raw_json` names once,
+without a request, and records `x_video_links_backfilled` in
+`app_settings`; a post whose payload names none, such as an X API post read
+before the variants were asked for, gets its file when a later read
+rewrites it.
 
 The operator's timeline fetches read the same timeline differently (see
 [Manual fetches](../workflows/manual-fetches.md)): they
@@ -221,8 +236,9 @@ is stored exactly as they store it, so a later timeline read or detail
 refresh keeps its extraction fingerprint: a long post's whole text
 (`note_tweet`), its `t.co` links replaced by their targets and its own
 media links removed, HTML entities decoded; its own images in attachment
-order (a photo's `url`, or a video's or GIF's `preview_image_url`); the
-like, repost and reply counts; `raw_json.mediaURLs`; and the
+order (a photo's `url`, or a video's or GIF's `preview_image_url`, with the
+MP4 file of its best `variants` entry); the like, repost and reply counts;
+`raw_json.mediaURLs`; and the
 [quote projection](quoted-posts.md) of the status it quotes, read from the
 answer's expansions. Another author's post fails the answer with
 `source_api_invalid_records`. Posts read this way need no detail request

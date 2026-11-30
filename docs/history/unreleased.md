@@ -23,6 +23,10 @@
   unlisted terms, which the queries check on its rows, and stores
   `posts_show_deleted` as `1` with one dashboard revision step when the
   setting is absent. No post row changes.
+- X API reads ask for media `variants`. Startup links the MP4 file of every
+  stored X post's videos and GIFs that its `raw_json` names as a pending
+  `x-video` media asset (`post-video` and `quote-video` links), once, and
+  stores `x_video_links_backfilled`. Nothing downloads these files yet.
 
 </details>
 

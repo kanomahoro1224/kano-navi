@@ -83,9 +83,12 @@ type archiveEntities struct {
 		Expanded string `json:"expanded_url"`
 	} `json:"urls"`
 	Media []struct {
-		URL      string `json:"url"`
-		MediaURL string `json:"media_url_https"`
-		Type     string `json:"type"`
+		URL       string `json:"url"`
+		MediaURL  string `json:"media_url_https"`
+		Type      string `json:"type"`
+		VideoInfo struct {
+			Variants []any `json:"variants"`
+		} `json:"video_info"`
 	} `json:"media"`
 }
 
@@ -218,7 +221,8 @@ func (t *graphTweet) name() string { return t.Core.UserResults.Result.Core.Name 
 // payload is the status in vxtwitter's detail shape, which Normalize and
 // QuoteOf read: its wording with t.co links expanded and media links removed,
 // as is the link to the status it quotes (quotedID), which shows as its card;
-// its time; and its images (a video's or GIF's thumbnail) with their kinds.
+// its time; and its images (a video's or GIF's thumbnail) with their kinds
+// and the MP4 file of a video's or GIF's best variant.
 func (t *graphTweet) payload(id, handle, name, quotedID string) map[string]any {
 	published, err := time.Parse(time.RubyDate, t.Legacy.CreatedAt)
 	if err != nil || id == "" {
@@ -234,14 +238,19 @@ func (t *graphTweet) payload(id, handle, name, quotedID string) map[string]any {
 	if len(media) == 0 {
 		media = entities.Media
 	}
-	urls, kinds := []any{}, []any{}
+	urls, kinds, videos := []any{}, []any{}, []any{}
 	for _, item := range media {
 		text = strings.ReplaceAll(text, item.URL, "")
 		if item.MediaURL == "" {
 			continue
 		}
+		kind, video := mediaKind(item.Type), ""
+		if kind == MediaVideo || kind == MediaGIF {
+			video = bestVideoVariant(item.VideoInfo.Variants)
+		}
 		urls = append(urls, item.MediaURL)
-		kinds = append(kinds, mediaKind(item.Type))
+		kinds = append(kinds, kind)
+		videos = append(videos, video)
 	}
 	for _, link := range entities.URLs {
 		switch {
@@ -262,6 +271,7 @@ func (t *graphTweet) payload(id, handle, name, quotedID string) map[string]any {
 		"tweetURL":         "https://x.com/" + handle + "/status/" + id,
 		"mediaURLs":        urls,
 		"mediaKinds":       kinds,
+		"mediaVideos":      videos,
 	}
 }
 

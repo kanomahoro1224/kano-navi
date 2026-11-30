@@ -24,7 +24,12 @@ const syntheticExport = `[
         ]},
         "extended_entities": {"media": [
           {"url": "https://t.co/photo1", "media_url_https": "https://pbs.twimg.com/media/SyntheticA.jpg", "type": "photo"},
-          {"url": "https://t.co/photo1", "media_url_https": "https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/SyntheticB.jpg", "type": "video"}
+          {"url": "https://t.co/photo1", "media_url_https": "https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/SyntheticB.jpg", "type": "video",
+           "video_info": {"variants": [
+             {"content_type": "application/x-mpegURL", "url": "https://video.twimg.com/ext_tw_video/1/pu/pl/SyntheticB.m3u8?tag=12"},
+             {"bitrate": 256000, "content_type": "video/mp4", "url": "https://video.twimg.com/ext_tw_video/1/pu/vid/avc1/480x270/SyntheticB.mp4?tag=12"},
+             {"bitrate": 2176000, "content_type": "video/mp4", "url": "https://video.twimg.com/ext_tw_video/1/pu/vid/avc1/1280x720/SyntheticB.mp4?tag=12"}
+           ]}}
         ]}
       },
       "quoted_status_result": {"result": {
@@ -88,6 +93,9 @@ func TestParseArchiveReadsOwnTopLevelPosts(t *testing.T) {
 	if strings.Join(post.MediaURLs, " ") != "https://pbs.twimg.com/media/SyntheticA.jpg https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/SyntheticB.jpg" ||
 		strings.Join(post.MediaKinds, " ") != MediaPhoto+" "+MediaVideo {
 		t.Fatalf("media=%v kinds=%v", post.MediaURLs, post.MediaKinds)
+	}
+	if strings.Join(post.MediaVideoURLs, " ") != " https://video.twimg.com/ext_tw_video/1/pu/vid/avc1/1280x720/SyntheticB.mp4" {
+		t.Fatalf("videos=%q", post.MediaVideoURLs)
 	}
 	quote := post.Quote
 	if quote == nil || quote.ID != "1900000000000000999" || quote.AuthorHandle != "someone_synthetic" || quote.Text != "quoted words" ||

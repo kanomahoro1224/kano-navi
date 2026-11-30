@@ -281,16 +281,19 @@ func writeXPostAs(ctx context.Context, tx *sql.Tx, account string, p xsource.Pos
 	} else if count != 1 {
 		return false, nil
 	}
-	if _, err = tx.ExecContext(ctx, `DELETE FROM media_links WHERE owner_type='post' AND owner_id=? AND role IN ('post-image',?)`, p.ID, roleQuoteImage); err != nil {
+	if _, err = tx.ExecContext(ctx, `DELETE FROM media_links WHERE owner_type='post' AND owner_id=? AND role IN ('post-image',?,?,?)`, p.ID, roleQuoteImage, rolePostVideo, roleQuoteVideo); err != nil {
 		return false, err
 	}
 	for i, u := range p.MediaURLs {
 		if err = writeMediaCandidate(ctx, tx, p.ID, u, kindAt(p.MediaKinds, i), i, now); err != nil {
 			return false, err
 		}
+		if err = writeVideoFile(ctx, tx, p.ID, rolePostVideo, kindAt(p.MediaVideoURLs, i), kindAt(p.MediaKinds, i), i, now); err != nil {
+			return false, err
+		}
 	}
 	if p.Quote != nil {
-		if err = writeQuoteMedia(ctx, tx, p.ID, p.Quote.MediaURLs, p.Quote.MediaKinds, now); err != nil {
+		if err = writeQuoteMedia(ctx, tx, p.ID, p.Quote.MediaURLs, p.Quote.MediaKinds, p.Quote.MediaVideoURLs, now); err != nil {
 			return false, err
 		}
 		if own {
@@ -318,16 +321,20 @@ func quoteJSON(q *xsource.Quote) any {
 	return string(body)
 }
 
-// writeQuoteMedia registers a quoted status's images as pending candidates.
-// A quoted image the cache cannot identify is left out rather than failing
-// the post.
-func writeQuoteMedia(ctx context.Context, tx *sql.Tx, postID string, urls, kinds []string, now string) error {
+// writeQuoteMedia registers a quoted status's images as pending candidates,
+// and the MP4 file a video or GIF among them plays (videos, in image order)
+// as its quote-video at the image's position. A quoted image the cache
+// cannot identify is left out rather than failing the post.
+func writeQuoteMedia(ctx context.Context, tx *sql.Tx, postID string, urls, kinds, videos []string, now string) error {
 	position := 0
 	for i, u := range urls {
 		if _, _, err := mediaIdentity(u); err != nil {
 			continue
 		}
 		if err := replaceMediaLinkKind(ctx, tx, "x", u, "post", postID, roleQuoteImage, position, kindAt(kinds, i), now); err != nil {
+			return err
+		}
+		if err := writeVideoFile(ctx, tx, postID, roleQuoteVideo, kindAt(videos, i), kindAt(kinds, i), position, now); err != nil {
 			return err
 		}
 		position++

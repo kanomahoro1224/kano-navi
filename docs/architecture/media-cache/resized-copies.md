@@ -139,7 +139,9 @@ paths, and are not needed on the server, which hashes each file once itself.
 ## Copies Run
 
 The console's Site page shows the [status](#copy-groups) of the `lineblog`,
-`works`, `journey` and `media` groups and starts a copies run
+`works`, `journey` and `media` groups, beside the Media downloads panel that
+edits the largest image the media step downloads
+([Sync settings](../../operations/configuration/sync.md#sync-settings)), and starts a copies run
 (`POST /api/admin/runs {"kind":"variants"}`, see
 [Admin API](../admin-api/runs.md#runs)). The run is one `variants` step on the shared
 single-flight queue. It makes the groups' missing copies in that order
@@ -163,7 +165,7 @@ copy. Copies and originals are streamed
 from their files, never held in memory. A response carries `nosniff`,
 `default-src 'none'; sandbox`, and range and conditional handling. A copy's
 ETag is `<original-sha256>-<width>`, read from its name, so serving it hashes
-nothing; a copy is checked to be a regular file within 10 MiB whose first
+nothing; a copy is checked to be a regular file within 50 MiB whose first
 bytes match its extension. A `/media/<id>` copy is immutable when `v` is
 given; archive copies are cached like their originals
 ([Immutable Fixed Files](layout-and-model.md#immutable-fixed-files)). Originals are never

@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 interface SyncSettingSection {
   /** Names the section under admin.syncSettings.section; a group with one
    * section shows no title. */
-  id: "timed" | "manual" | "llm"
+  id: "timed" | "manual" | "llm" | "media"
   fields: SyncSettingField[]
 }
 
@@ -50,6 +50,7 @@ export const syncSettingGroups = {
       ],
     },
   ],
+  media: [{ id: "media", fields: ["mediaMaxMegabytes"] }],
 } satisfies Record<string, SyncSettingSection[]>
 
 /** Fields with a value whose meaning the label cannot carry. */

@@ -147,7 +147,7 @@ YouTube video ID or another body.
 `xBootstrapDays`, `xDiscoveryLimit`, `youtubeMaxDetailRequests`,
 `fetchMaxPages`, `fetchTimeoutMs`, `fetchRequestDelayMs`,
 `extractionLookbackDays`, `translationScanLimit`, `translationLookbackDays`,
-`llmModelAttempts`) to its
+`llmModelAttempts`, `mediaMaxMegabytes`) to its
 integer value, and
 `fields` lists `{field, default, min, max}` for each. `PUT` keeps omitted
 fields and answers `400 invalid_input` for an unknown field or a value that is

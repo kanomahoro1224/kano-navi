@@ -195,7 +195,10 @@ func (s *SourceSteps) Execute(ctx context.Context, in StepInput) (AttemptResult,
 		covers, err := s.workCovers(ctx)
 		if err == nil {
 			var result mediadownload.Summary
-			result, err = s.Media.DownloadPending(ctx, s.Store, s.mediaBounds())
+			var bounds mediadownload.Bounds
+			if bounds, err = s.mediaBounds(ctx); err == nil {
+				result, err = s.Media.DownloadPending(ctx, s.Store, bounds)
+			}
 			if err == nil {
 				return mediaResult(result, covers), nil
 			}
@@ -335,11 +338,21 @@ func mediaResult(result mediadownload.Summary, covers workCoverCounts) AttemptRe
 	return AttemptResult{Status: status, Result: counts}
 }
 
-func (s *SourceSteps) mediaBounds() mediadownload.Bounds {
+// mediaBounds are the media step's bounds with the operator's download size
+// limit, which an override without one also takes.
+func (s *SourceSteps) mediaBounds(ctx context.Context) (mediadownload.Bounds, error) {
+	bounds := mediadownload.StepBounds
 	if s.MediaBounds != nil {
-		return *s.MediaBounds
+		bounds = *s.MediaBounds
 	}
-	return mediadownload.StepBounds
+	if bounds.MaxBytes == 0 {
+		settings, err := s.Store.SyncSettings(ctx)
+		if err != nil {
+			return bounds, err
+		}
+		bounds.MaxBytes = settings.MediaMaxBytes()
+	}
+	return bounds, nil
 }
 
 // youtubeRecent lists the newest uploads through the run's chain (Data API,

@@ -10,6 +10,7 @@ import type {
 } from "@/admin/types"
 import { Button, Field, Loading, PageHeader, Panel, Switch } from "@/admin/ui"
 import { useAdmin, useResource } from "@/admin/use-admin-data"
+import { SyncSettingsPanel } from "@/admin/views/sync-settings"
 import { TOTPPanel } from "@/admin/views/totp-parts"
 
 /**
@@ -242,9 +243,9 @@ function VariantsPanel({
   )
 }
 
-/** The Site page: the image copies the pages are served, the admin login's
- * one-time code and, last as the least used, the mainland China site
- * suggestion. */
+/** The Site page: the image copies the pages are served, the largest image
+ * the media step downloads, the admin login's one-time code and, last as the
+ * least used, the mainland China site suggestion. */
 export function SiteView() {
   const { t } = useAppSettings()
   const { api } = useAdmin()
@@ -259,6 +260,7 @@ export function SiteView() {
         loading={variants.loading}
         onChange={(next) => variants.setData(next)}
       />
+      <SyncSettingsPanel group="media" level={2} />
       {totp.data ? (
         <TOTPPanel status={totp.data} onChange={(next) => totp.setData(next)} />
       ) : null}

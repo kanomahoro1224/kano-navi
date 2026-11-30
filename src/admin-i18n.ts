@@ -1184,6 +1184,7 @@ export const adminMessages = {
     "admin.ytdlp.version": "Version",
     "admin.ytdlp.update": "Update yt-dlp",
     "admin.syncSettings.llm.title": "Model limits",
+    "admin.syncSettings.media.title": "Media downloads",
     "admin.syncSettings.range": "{min}–{max}, default {default}.",
     "admin.syncSettings.shared": "Shared by X and YouTube.",
     "admin.syncSettings.section.timed": "Timed reads",
@@ -1204,6 +1205,7 @@ export const adminMessages = {
     "admin.syncSettings.field.translationLookbackDays":
       "Translation lookback (days)",
     "admin.syncSettings.field.llmModelAttempts": "Attempts per model",
+    "admin.syncSettings.field.mediaMaxMegabytes": "Largest image (MiB)",
     "admin.followUp.title": "Follow-up checks",
     "admin.followUp.automatic": "Automatic",
     "admin.followUp.offsets": "Rechecked after",

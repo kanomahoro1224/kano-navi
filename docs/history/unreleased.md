@@ -12,6 +12,9 @@
 - `GET /api/admin/posts/settings` and `PUT /api/admin/posts/settings`
   read and store `{showDeleted}`, the app setting `posts_show_deleted`.
 - `GET /api/admin/sources` adds `x.archiveAccounts`.
+- `/api/admin/sync-settings` adds `mediaMaxMegabytes` (1–50, default 10),
+  stored as `sync_media_max_mb`; the media cache reads and serves files up
+  to 50 MiB.
 - Startup rebuilds `posts_account_instant_idx` without the deleted and
   unlisted terms, which the queries check on its rows, and stores
   `posts_show_deleted` as `1` with one dashboard revision step when the
@@ -33,6 +36,8 @@
 
 - Posts has a **Show posts deleted on X** switch, and its account filter
   lists the archive-only accounts after the synchronized ones.
+- Site has a **Media downloads** limit, the largest image the media step
+  downloads; raising it queues the images that failed as too large again.
 
 </details>
 

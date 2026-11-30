@@ -17,11 +17,12 @@ var (
 	ErrMediaVersionNotFound = errors.New("media version not found")
 )
 
-// Source media downloads are capped at 10 MiB by the media downloader.
-// Public reads enforce the same bound before allocating a byte
+// Source media downloads are capped by the operator's download size limit
+// (SyncSettings.MediaMaxMegabytes), at most MediaMaxMegabytesLimit MiB.
+// Writes and public reads enforce that ceiling before allocating a byte
 // slice, so a corrupt or operator-edited cache row cannot trigger an
 // unbounded read.
-const maxCachedMediaBytes = 10 * 1024 * 1024
+const maxCachedMediaBytes = MediaMaxMegabytesLimit << 20
 
 // Profile candidates and selected files share the 15 MiB image bound.
 const maxProfileMediaBytes = 15 * 1024 * 1024

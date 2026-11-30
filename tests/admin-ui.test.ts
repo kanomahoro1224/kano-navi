@@ -121,6 +121,7 @@ function syncSettings() {
       translationScanLimit: 20,
       translationLookbackDays: 30,
       llmModelAttempts: 3,
+      mediaMaxMegabytes: 10,
     },
     fields: [
       ["xBootstrapDays", 1, 30],
@@ -135,6 +136,7 @@ function syncSettings() {
       ["translationScanLimit", 1, 200],
       ["translationLookbackDays", 1, 3650],
       ["llmModelAttempts", 1, 10],
+      ["mediaMaxMegabytes", 1, 50],
     ].map(([field, min, max]) => ({ field, default: min, min, max })),
   }
 }
@@ -193,13 +195,15 @@ test("the real admin Site route saves visitor-region settings and makes image co
             ? overview
             : path === "/settings/visitor-region"
               ? visitorRegion
-              : path.startsWith("/media/variants")
-                ? variantStatus
-                : path === "/media/works-covers"
-                  ? worksCovers
-                  : method === "POST" && path === "/runs"
-                    ? { run: { id: "synthetic-run" } }
-                    : {}
+              : path === "/sync-settings"
+                ? syncSettings()
+                : path.startsWith("/media/variants")
+                  ? variantStatus
+                  : path === "/media/works-covers"
+                    ? worksCovers
+                    : method === "POST" && path === "/runs"
+                      ? { run: { id: "synthetic-run" } }
+                      : {}
     return new Response(JSON.stringify(payload), {
       status: 200,
       headers: { "content-type": "application/json" },
@@ -243,7 +247,7 @@ test("the real admin Site route saves visitor-region settings and makes image co
     const switchInput = root!.container.querySelector('[role="switch"]')
     assert.equal((switchInput as HTMLInputElement | null)?.checked, false)
     await click(switchInput)
-    await submit(root!.container.querySelector("form"))
+    await submit(name.closest("form"))
     const update = requests.find(
       (request) =>
         request.method === "PUT" && request.path === "/settings/visitor-region",

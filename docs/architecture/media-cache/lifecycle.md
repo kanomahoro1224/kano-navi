@@ -108,7 +108,10 @@ fragments and query keys that look like credentials (`token`, `secret`,
 `auth`, `api_key` and the like). Redirects are followed by hand: at most three,
 each revalidated against the same policy. One ten-second deadline covers the
 redirects, headers and body of a request (a smaller YouTube thumbnail size
-gets its own). Bodies are capped at 10 MiB, and the sniffed magic bytes must
+gets its own). Bodies are capped at the operator's largest image setting
+(10 MiB by default, at most 50 MiB; see
+[Sync settings](../../operations/configuration/sync.md#sync-settings)), and the
+sniffed magic bytes must
 be a supported image whose type agrees with a declared image `Content-Type`.
 Failures become fixed codes (`media_destination_rejected`,
 `media_redirect_rejected`, `media_timeout`, `media_missing`,

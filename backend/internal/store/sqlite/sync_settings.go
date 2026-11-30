@@ -39,7 +39,17 @@ type SyncSettings struct {
 	// LLMModelAttempts is how many calls one model gets for one input before
 	// the next model in the queue takes over.
 	LLMModelAttempts int `json:"llmModelAttempts"`
+	// MediaMaxMegabytes is the largest source image, in MiB, the media step
+	// downloads; a larger one fails as media_response_oversized.
+	MediaMaxMegabytes int `json:"mediaMaxMegabytes"`
 }
+
+// MediaMaxMegabytesLimit is the highest download size limit an operator can
+// set, in MiB, and the bound the media cache keeps every file within.
+const MediaMaxMegabytesLimit = 50
+
+// MediaMaxBytes is the media step's download size limit in bytes.
+func (s SyncSettings) MediaMaxBytes() int64 { return int64(s.MediaMaxMegabytes) << 20 }
 
 // SyncSettingSpec describes one setting: its API field, its app_settings key,
 // the environment variable a first start imports it from (none when empty),
@@ -71,7 +81,11 @@ var SyncSettingSpecs = []SyncSettingSpec{
 	{Field: "translationScanLimit", key: "sync_translation_scan_limit", env: "TRANSLATION_SCAN_LIMIT", Default: 20, Min: 1, Max: 200, clamp: true, value: func(s *SyncSettings) *int { return &s.TranslationScanLimit }},
 	{Field: "translationLookbackDays", key: "sync_translation_lookback_days", env: "TRANSLATION_LOOKBACK_DAYS", Default: 30, Min: 1, Max: 3650, clamp: true, value: func(s *SyncSettings) *int { return &s.TranslationLookbackDays }},
 	{Field: "llmModelAttempts", key: "sync_llm_model_attempts", Default: 3, Min: 1, Max: 10, value: func(s *SyncSettings) *int { return &s.LLMModelAttempts }},
+	{Field: "mediaMaxMegabytes", key: mediaMaxMegabytesKey, Default: 10, Min: 1, Max: MediaMaxMegabytesLimit, value: func(s *SyncSettings) *int { return &s.MediaMaxMegabytes }},
 }
+
+// mediaMaxMegabytesKey stores the media step's download size limit.
+const mediaMaxMegabytesKey = "sync_media_max_mb"
 
 // DefaultSyncSettings are the settings before an operator changes any.
 func DefaultSyncSettings() SyncSettings {
@@ -140,7 +154,9 @@ func (s *Store) SyncSettings(ctx context.Context) (SyncSettings, error) {
 	return out, nil
 }
 
-// SaveSyncSettings stores every setting after checking its bounds.
+// SaveSyncSettings stores every setting after checking its bounds. Raising
+// the media download size limit queues the images that failed as too large
+// again, so the next media step tries them under the new limit.
 func (s *Store) SaveSyncSettings(ctx context.Context, settings SyncSettings) error {
 	if !s.Writable() {
 		return ErrReadOnly
@@ -150,12 +166,21 @@ func (s *Store) SaveSyncSettings(ctx context.Context, settings SyncSettings) err
 			return ErrWorkflowValidation
 		}
 	}
+	previous, err := s.SyncSettings(ctx)
+	if err != nil {
+		return err
+	}
 	now := workflowTime(time.Now())
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return ErrUnavailable
 	}
 	defer tx.Rollback()
+	if settings.MediaMaxMegabytes > previous.MediaMaxMegabytes {
+		if _, err = tx.ExecContext(ctx, `UPDATE media_assets SET status='pending',last_error=NULL,last_checked_at=NULL,retry_attempts=0,next_retry_at=NULL,updated_at=? WHERE status='failed' AND last_error='media_response_oversized'`, now); err != nil {
+			return ErrUnavailable
+		}
+	}
 	for _, spec := range SyncSettingSpecs {
 		if _, err = tx.ExecContext(ctx, `INSERT INTO app_settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at`, spec.key, strconv.Itoa(*spec.value(&settings)), now); err != nil {
 			return ErrUnavailable

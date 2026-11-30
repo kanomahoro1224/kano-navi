@@ -4,11 +4,12 @@ Stored sync settings, related X accounts and source timers.
 
 ## Sync Settings
 
-The read limits of source steps, manual fetches and the translate step, and
-the attempts each model gets, are operator settings in `app_settings`, edited
-on `/admin` → Sources (the X and YouTube read limits) and `/admin` → Detection
-(model limits: the attempts, the extraction lookback and the translation
-limits). Each run reads the
+The read limits of source steps, manual fetches and the translate step, the
+attempts each model gets and the largest image the media step downloads are
+operator settings in `app_settings`, edited on `/admin` → Sources (the X and
+YouTube read limits), `/admin` → Detection (model limits: the attempts, the
+extraction lookback and the translation limits) and `/admin` → Site (media
+downloads). Each run reads the
 limits when it
 starts, so a saved value applies from the next run; the attempts per model
 are read for each post, image or translation a model is called for.
@@ -27,17 +28,27 @@ are read for each post, image or translation a model is called for.
 | Translation items per run    | `20`    | 1–200      | Posts and titles the translate step sends to a model                      |
 | Translation lookback (days)  | `30`    | 1–3650     | Age of posts and videos the translate step covers unrequested             |
 | Attempts per model           | `3`     | 1–10       | Calls one model gets for an input before the next queued model takes over |
+| Largest image (MiB)          | `10`    | 1–50       | Largest source image the media step downloads; see below                  |
 
 On startup, each setting without a stored value takes the integer value of
 its environment variable, if set: `X_MAX_STATUS_REQUESTS`, `X_REFRESH_KNOWN`,
 `X_BOOTSTRAP_DAYS`, `X_DISCOVERY_LIMIT`, `YOUTUBE_MAX_DETAIL_REQUESTS`,
 `SOURCE_HISTORY_MAX_PAGES`, `SYNC_TIMEOUT_MS`, `SYNC_REQUEST_DELAY_MS`,
 `TRANSLATION_SCAN_LIMIT` and `TRANSLATION_LOOKBACK_DAYS`, in table order;
-the extraction lookback and the attempts per model have no variable.
+the extraction lookback, the attempts per model and the largest image have
+no variable.
 Manual fetch pages, the timeout, the spacing and the translation limits take
 an out-of-range value at the nearest bound; the others ignore it. A stored
 value is never replaced from the environment, so these variables have no
 effect once stored and need not be set.
+
+An image larger than the largest image setting fails as
+`media_response_oversized` and is not retried on its own
+([Downloads](../../architecture/media-cache/lifecycle.md)). Raising the
+setting queues every image that failed that way again, so the next media
+step tries it under the new limit; lowering it leaves stored files as they
+are. The media cache reads and serves files up to the setting's highest
+value, 50 MiB.
 
 ## Related X accounts
 

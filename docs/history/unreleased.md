@@ -1,5 +1,41 @@
 # Unreleased
 
+> [!IMPORTANT]
+> Posts X no longer has show on the board, Past posts, the public API and MCP
+> after the upgrade, except deleted replies to other accounts. To keep them
+> out, turn off **Show posts deleted on X** at the top of the console's Posts
+> page; posts an operator showed by hand stay shown either way.
+
+<details>
+<summary><strong>Upgrade notes</strong></summary>
+
+- `GET /api/admin/posts/settings` and `PUT /api/admin/posts/settings`
+  read and store `{showDeleted}`, the app setting `posts_show_deleted`.
+- `GET /api/admin/sources` adds `x.archiveAccounts`.
+- Startup rebuilds `posts_account_instant_idx` without the deleted and
+  unlisted terms, which the queries check on its rows, and stores
+  `posts_show_deleted` as `1` with one dashboard revision step when the
+  setting is absent. No post row changes.
+
+</details>
+
+<details>
+<summary><strong>Public pages</strong></summary>
+
+- Posts deleted from X show on the wall and in Past posts while the console
+  setting is on, so Past posts lists the archived posts of kano_hanayori and
+  Kanolive_ under their accounts.
+
+</details>
+
+<details>
+<summary><strong>Operator console</strong></summary>
+
+- Posts has a **Show posts deleted on X** switch, and its account filter
+  lists the archive-only accounts after the synchronized ones.
+
+</details>
+
 <details>
 <summary><strong>Runtime and development</strong></summary>
 

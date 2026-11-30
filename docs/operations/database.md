@@ -119,7 +119,9 @@ not list. Back up data/ first, then:
 5. Copy `decisions.jsonl` to the deployment and apply it with
    `x-archive apply -in <file>`, first with `-dry-run`. Each post records
    what X said it is: own posts and thread replies are shown again, gone
-   posts are marked deleted on X, and the rest stay off the public pages; the
+   posts are marked deleted on X, which the public pages show unless the
+   console's Show posts deleted on X is off, and the rest stay off the
+   public pages; the
    console's post list shows each with its state for an operator's
    decision.
 

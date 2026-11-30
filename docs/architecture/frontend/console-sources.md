@@ -183,8 +183,11 @@ and queues a refresh from the source for the selected posts in one request;
 a new filter, platform or page clears the selection. Beside the account,
 extraction, translation, public pages (Shown, Not shown) and date filters,
 Queued for keeps the posts with an open operator request: any, Extract
-again, Read again from X or AI translation. The account filter lists the X
-accounts and is absent on the Bilibili tab. A platform keeps the other
+again, Read again from X or AI translation. The account filter lists the
+synchronized X accounts, then the archive-only ones, and is absent on the
+Bilibili tab. The page header's Show posts deleted on X switch saves the
+[deleted posts setting](../admin-api/posts.md#post-settings) at once and
+reads the list again, so the posts' public state follows it. A platform keeps the other
 filters and starts the list again at its first page. A
 `#posts/queued-<kind>` link opens the list on one kind, after the platform
 when there is one (`#posts/x/queued-refresh`).

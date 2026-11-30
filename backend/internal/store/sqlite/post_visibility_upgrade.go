@@ -87,6 +87,43 @@ func backfillPostUpstreamState(ctx context.Context, tx *sql.Tx, now string) erro
 	return nil
 }
 
+// upgradePostVisibility converts a snapshot's automatic hides when startup
+// has just added posts.upstream_kind, and records the deleted posts
+// setting's default.
+func upgradePostVisibility(ctx context.Context, tx *sql.Tx, addedKind bool, now string) error {
+	if addedKind {
+		if err := backfillPostUpstreamState(ctx, tx, now); err != nil {
+			return err
+		}
+	}
+	return recordPostsShowDeleted(ctx, tx, now)
+}
+
+// recordPostsShowDeleted stores the deleted posts setting's default ("1")
+// in a stored snapshot without it. When the snapshot holds a post X no
+// longer has that the operator has not shown, it also moves the dashboard
+// revision once, so the public reads and the snapshots browsers keep take
+// in those posts, which the public pages show until an operator turns the
+// setting off. A stored value, the operator's, is never replaced.
+func recordPostsShowDeleted(ctx context.Context, tx *sql.Tx, now string) error {
+	fail := fmt.Errorf("%w: upgrade backfill failed", ErrSchema)
+	result, err := tx.ExecContext(ctx, `INSERT INTO app_settings(key,value,updated_at) SELECT ?,'1',? WHERE NOT EXISTS (SELECT 1 FROM app_settings WHERE key=?)`, PostsShowDeletedSetting, now, PostsShowDeletedSetting)
+	if err != nil {
+		return fail
+	}
+	if added, err := result.RowsAffected(); err != nil || added == 0 {
+		return nil
+	}
+	var gone bool
+	if tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM posts WHERE upstream_deleted_at IS NOT NULL AND shown_at IS NULL AND deleted_at IS NULL)`).Scan(&gone) != nil {
+		return fail
+	}
+	if gone && bumpRevision(ctx, tx, now) != nil {
+		return fail
+	}
+	return nil
+}
+
 // redefinedIndexes are indexes whose definition changed after snapshots
 // stored them; startup rebuilds one whose stored definition differs from
 // bootstrap.sql's.

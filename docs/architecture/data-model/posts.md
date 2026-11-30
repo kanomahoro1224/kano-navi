@@ -57,12 +57,20 @@ the platform columns, and only the operator writes theirs:
 A post that is not soft-deleted (`deleted_at`, which nothing overrides; see
 [Reposts stored as posts](#reposts-stored-as-posts)) is shown when the
 operator shows it, whatever the rest says. Otherwise it is shown when the
-operator does not hide it, X still has it, and:
+operator does not hide it and:
 
-- an own post's kind is not `reply`, `foreign`, `repost` or `unlisted`; an
-  unknown kind shows;
-- a promoted post is not demoted by the X status pool: an operator's demote,
-  or without an operator's decision the rules' `x_statuses.demoted_at` (see
+- an own post's kind is not `reply`, `foreign` or `repost` (an unknown kind
+  shows), and either X still has it and its kind is not `unlisted`, or X no
+  longer has it (see [Posts deleted upstream](#posts-deleted-upstream)) and
+  the app setting `posts_show_deleted` shows such posts. That setting shows
+  them unless it is `0` (see
+  [Post settings](../admin-api/posts.md#post-settings)). A deleted
+  `unlisted` post whose wording opens with another account's handle (spaces
+  or dots, then `@` or `＠` and a handle other than its own account's) reads
+  as a reply, as the account export import reads one, and stays hidden;
+- a promoted post X still has is not demoted by the X status pool: an
+  operator's demote, or without an operator's decision the rules'
+  `x_statuses.demoted_at` (see
   [Related accounts](../sources/x-accounts.md#related-accounts)). Its kind,
   read for its own author, does not hide it.
 
@@ -77,8 +85,10 @@ the quote card shares its translations (see
 is shown. Public reads look up a promoted post's demotion in `x_statuses`
 and read no pooled status otherwise. The console lists every post with its
 state (see [Posts](../admin-api/posts.md)). `posts_account_instant_idx` holds
-the shown own posts by account and instant, so the board reads each
-account's newest posts from it.
+the own posts the operator shows or that neither the operator's hide nor the
+kinds `reply`, `foreign` and `repost` leave out, by account and instant, so
+the board reads each account's newest posts from it and checks the rest of
+the rule on those rows.
 
 Startup adds `upstream_kind` and `shown_at` to a snapshot without them and,
 in the same transaction, moves the automatic hides its `hidden_at` holds into
@@ -91,7 +101,9 @@ cleared where it is the import's own hide (it equals the record's `at`) or
 the pool's (a promoted post the pool demotes). An account export's post is
 `top_level`, and any other X post takes the kind its stored `raw_json`
 tells. Startup rebuilds `posts_account_instant_idx` whenever its stored
-definition differs from the schema's.
+definition differs from the schema's, and stores `posts_show_deleted` as `1`
+in a snapshot without it, moving the dashboard revision once so kept
+snapshots read the deleted posts in; a stored value stays.
 
 ## Events of Hidden Posts
 
@@ -224,13 +236,16 @@ account's run drops a stored post's ID with `x_status_gone` (see the
 stamps it at the review's `checkedAt`. Nothing is removed or rewritten: the row, its
 `raw_json`, its media links and files, its schedule-image candidate and
 review, its LLM states, extractions and translations, and its events and
-their evidence stay as they are. Public reads leave the post out, and with
-it each automatic, unlocked event it is the only source of (see
-[Events of hidden posts](#events-of-hidden-posts)): the board's
-wall and latest post, the post archive and its month index, and with them the
-public API and MCP; the board's and the calendar's schedule images leave out
-its schedule-image candidate. The operator's show (`shown_at`) brings back the
-post and its schedule image. The console lists the post with
+their evidence stay as they are. Public reads show the post as if X still had
+it while `posts_show_deleted` shows such posts, the default (see
+[Post visibility](#post-visibility)), except that its `unlisted` kind hides
+it only when its wording reads as a reply. When the setting is `0`, public
+reads leave the post out, and with it each automatic, unlocked event it is
+the only source of (see [Events of hidden posts](#events-of-hidden-posts)):
+the board's wall and latest post, the post archive and its month index, and
+with them the public API and MCP; the board's and the calendar's schedule
+images leave out its schedule-image candidate. The operator's show
+(`shown_at`) keeps the post and its schedule image either way. The console lists the post with
 `upstreamDeletedAt`. The mark is a state of the source, not an operator
 decision: any later answer that carries the status clears it, whether a
 detail answer, a timeline or X API page listing the stored post, a manual

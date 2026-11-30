@@ -402,6 +402,13 @@ func (a *api) sources(w http.ResponseWriter, r *http.Request) {
 		}
 		accounts = append(accounts, map[string]any{"account": account, "oldest": oldest})
 	}
+	// The archive-only accounts are own accounts no synchronization reads;
+	// the console's post filter offers them after the synchronized ones.
+	archived, err := a.Store.XArchiveAccounts(ctx)
+	if err != nil {
+		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		return
+	}
 	oldest, err := a.Store.OldestSourceTimestamp(ctx, "youtube", "")
 	if err != nil {
 		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
@@ -429,7 +436,7 @@ func (a *api) sources(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"schedules": schedules,
-		"x":         map[string]any{"skipped": a.skipped("x"), "methods": a.fetchMethods(ctx, "x"), "accounts": accounts},
+		"x":         map[string]any{"skipped": a.skipped("x"), "methods": a.fetchMethods(ctx, "x"), "accounts": accounts, "archiveAccounts": archived},
 		"youtube":   map[string]any{"skipped": a.skipped("youtube"), "methods": a.fetchMethods(ctx, "youtube"), "oldest": oldest, "push": a.pushStatus(), "liveProbe": probe},
 		"bilibili":  bilibili,
 		"shop":      map[string]any{"skipped": a.skipped(sqlite.ShopSource), "methods": a.fetchMethods(ctx, history.SourceShop), "status": shop, "webBotAuth": a.webBotAuthStatus()},

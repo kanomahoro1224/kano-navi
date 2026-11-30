@@ -93,6 +93,7 @@ test("every own X post in the Posts list refreshes from the source on its own or
       },
       api: {
         sources: async () => ({ x: { accounts: [{ account: "example" }] } }),
+        postSettings: async () => ({ showDeleted: true }),
         translations: async () => ({ counts: {} }),
         posts: async () => ({
           items,

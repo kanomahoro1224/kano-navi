@@ -393,7 +393,7 @@ func TestSourceFetchMethods(t *testing.T) {
 	code, payload := c.call(t, "GET", "/api/admin/sources", "")
 	x := payload["x"].(map[string]any)
 	youtube := payload["youtube"].(map[string]any)
-	if code != 200 || len(x["accounts"].([]any)) != 1 || youtube["oldest"] != nil || youtube["push"].(map[string]any)["enabled"] != false {
+	if code != 200 || len(x["accounts"].([]any)) != 1 || fmt.Sprint(x["archiveAccounts"]) != "[]" || youtube["oldest"] != nil || youtube["push"].(map[string]any)["enabled"] != false {
 		t.Fatalf("status=%d %v", code, payload)
 	}
 	// Each method reports its modes, bounds and the variable it needs,

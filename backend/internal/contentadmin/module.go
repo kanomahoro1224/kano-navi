@@ -129,6 +129,8 @@ func (m *Module) AdminRoutes() []httpx.Route {
 		{Method: http.MethodGet, Path: "/schedule-attention", Handler: m.guard(m.scheduleAttentionRoute)},
 		{Method: http.MethodPost, Path: "/schedule-images/{id}/review", Handler: m.guard(id(m.manualReviewRoute))},
 		{Method: http.MethodPut, Path: "/schedule-images/{id}/period", Handler: m.guard(id(m.periodRoute))},
+		{Method: http.MethodGet, Path: "/posts/settings", Handler: m.guard(m.postSettingsRoute)},
+		{Method: http.MethodPut, Path: "/posts/settings", Handler: m.guard(m.updatePostSettingsRoute)},
 		{Method: http.MethodPost, Path: "/posts/reprocess", Handler: m.guard(m.reprocessPosts)},
 		{Method: http.MethodPost, Path: "/posts/dismiss", Handler: m.guard(m.dismissPosts)},
 		{Method: http.MethodPost, Path: "/posts/refresh", Handler: m.guard(m.refreshPosts)},

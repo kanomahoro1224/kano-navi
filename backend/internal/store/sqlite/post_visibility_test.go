@@ -38,10 +38,13 @@ func queryIDs(t *testing.T, db *sql.DB, query string, args ...any) []string {
 
 // The public pages show a post by what X says about it and what the
 // operator decided: the operator's show outranks every automatic rule, the
-// operator's hide, a status X no longer has and a reply, another author's
-// status, a repost or an unlisted post hide it, an unknown kind shows, and a
-// promoted post follows the pool's demotion instead of its kind. Nothing
-// shows a soft-deleted post.
+// operator's hide and a reply, another author's status or a repost hide it,
+// an unlisted post X still has hides, an unknown kind shows, and a promoted
+// post follows the pool's demotion instead of its kind. A status X no
+// longer has shows while the operator's setting shows such posts (as it
+// does when unset), unless it is an unlisted post whose wording opens with
+// another account's handle; a promoted one never shows. Nothing shows a
+// soft-deleted post.
 func TestPostVisibilityFollowsUpstreamStateAndOperatorDecisions(t *testing.T) {
 	p := testutil.NewSnapshot(t)
 	s, err := OpenWorkflowCore(p, true)
@@ -51,54 +54,78 @@ func TestPostVisibilityFollowsUpstreamStateAndOperatorDecisions(t *testing.T) {
 	defer s.Close()
 	const at = "'2026-10-20T00:00:00.000Z'"
 	rows := []struct {
-		id, columns, values string
-		shown               bool
+		id, columns, values, text string
+		// shown is whether the public pages show the post while the
+		// operator leaves deleted posts out, withDeleted while they show.
+		shown, withDeleted bool
 	}{
-		{"own-unknown", "", "", true},
-		{"own-top", "upstream_kind", "'top_level'", true},
-		{"own-thread", "upstream_kind", "'self_reply'", true},
-		{"own-reply", "upstream_kind", "'reply'", false},
-		{"own-foreign", "upstream_kind", "'foreign'", false},
-		{"own-repost", "upstream_kind", "'repost'", false},
-		{"own-unlisted", "upstream_kind", "'unlisted'", false},
-		{"own-gone", "upstream_kind,upstream_deleted_at", "'top_level'," + at, false},
-		{"own-hidden", "upstream_kind,hidden_at", "'top_level'," + at, false},
-		{"shown-reply", "upstream_kind,shown_at", "'reply'," + at, true},
-		{"shown-gone", "upstream_kind,upstream_deleted_at,shown_at", "'unlisted'," + at + "," + at, true},
-		{"shown-deleted", "deleted_at,shown_at", at + "," + at, false},
-		{"promoted-reply", "upstream_kind,promoted_at", "'reply'," + at, true},
-		{"promoted-demoted", "promoted_at", at, false},
-		{"promoted-locked", "promoted_at", at, false},
-		{"promoted-demoted-shown", "promoted_at,shown_at", at + "," + at, true},
+		{"own-unknown", "", "", "", true, true},
+		{"own-top", "upstream_kind", "'top_level'", "", true, true},
+		{"own-thread", "upstream_kind", "'self_reply'", "", true, true},
+		{"own-reply", "upstream_kind", "'reply'", "", false, false},
+		{"own-foreign", "upstream_kind", "'foreign'", "", false, false},
+		{"own-repost", "upstream_kind", "'repost'", "", false, false},
+		{"own-unlisted", "upstream_kind", "'unlisted'", "", false, false},
+		{"own-unlisted-mention", "upstream_kind", "'unlisted'", "@fan_synthetic thanks", false, false},
+		{"own-gone", "upstream_kind,upstream_deleted_at", "'top_level'," + at, "", false, true},
+		{"own-gone-unknown", "upstream_deleted_at", at, "@fan_synthetic thanks", false, true},
+		{"own-gone-reply", "upstream_kind,upstream_deleted_at", "'reply'," + at, "", false, false},
+		{"own-gone-repost", "upstream_kind,upstream_deleted_at", "'repost'," + at, "", false, false},
+		{"unlisted-gone", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, "", false, true},
+		{"unlisted-gone-at-reply", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, " .@fan_synthetic thanks", false, false},
+		{"unlisted-gone-wide-at", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, "＠fan_synthetic thanks", false, false},
+		{"unlisted-gone-self", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, "@KANO continued", false, true},
+		{"unlisted-gone-longer-handle", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, "@kano_fan thanks", false, false},
+		{"unlisted-gone-bare-at", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, "@ the venue", false, true},
+		{"own-hidden", "upstream_kind,hidden_at", "'top_level'," + at, "", false, false},
+		{"gone-hidden", "upstream_kind,upstream_deleted_at,hidden_at", "'top_level'," + at + "," + at, "", false, false},
+		{"shown-reply", "upstream_kind,shown_at", "'reply'," + at, "", true, true},
+		{"shown-gone", "upstream_kind,upstream_deleted_at,shown_at", "'unlisted'," + at + "," + at, "", true, true},
+		{"shown-gone-at-reply", "upstream_kind,upstream_deleted_at,shown_at", "'unlisted'," + at + "," + at, "@fan_synthetic thanks", true, true},
+		{"shown-deleted", "deleted_at,shown_at", at + "," + at, "", false, false},
+		{"promoted-reply", "upstream_kind,promoted_at", "'reply'," + at, "", true, true},
+		{"promoted-gone", "upstream_deleted_at,promoted_at", at + "," + at, "", false, false},
+		{"promoted-demoted", "promoted_at", at, "", false, false},
+		{"promoted-locked", "promoted_at", at, "", false, false},
+		{"promoted-demoted-shown", "promoted_at,shown_at", at + "," + at, "", true, true},
 	}
 	for _, row := range rows {
-		columns, values := "id,source,account_handle,text,published_at,url", "?,'x','kano','wording',"+at+",'https://x.com/kano/status/1'"
+		text := row.text
+		if text == "" {
+			text = "wording"
+		}
+		columns, values := "id,source,account_handle,text,published_at,url", "?,'x','kano',?,"+at+",'https://x.com/kano/status/1'"
 		if row.columns != "" {
 			columns, values = columns+","+row.columns, values+","+row.values
 		}
-		testutil.Exec(t, p, `INSERT INTO posts(`+columns+`) VALUES(`+values+`)`, row.id)
+		testutil.Exec(t, p, `INSERT INTO posts(`+columns+`) VALUES(`+values+`)`, row.id, text)
 	}
 	testutil.Exec(t, p, `INSERT INTO posts(id,source,account_handle,text,published_at,url) VALUES('bilibili-1','bilibili','1','wording',`+at+`,'https://www.bilibili.com/opus/1')`)
-	for id, columns := range map[string]string{"promoted-reply": "NULL,NULL", "promoted-demoted": at + ",NULL", "promoted-locked": "NULL,'demote'", "promoted-demoted-shown": at + ",NULL"} {
+	for id, columns := range map[string]string{"promoted-reply": "NULL,NULL", "promoted-gone": "NULL,NULL", "promoted-demoted": at + ",NULL", "promoted-locked": "NULL,'demote'", "promoted-demoted-shown": at + ",NULL"} {
 		testutil.Exec(t, p, `INSERT INTO x_statuses(id,author_handle,text,url,demoted_at,manual_decision,first_seen_at,updated_at) VALUES(?,'agency_synthetic','wording','https://x.com/agency_synthetic/status/1',`+columns+`,`+at+`,`+at+`)`, id)
 	}
-	want := []string{"bilibili-1"}
-	for _, row := range rows {
-		if row.shown {
-			want = append(want, row.id)
+	for _, setting := range []string{"", "1", "0"} {
+		if setting != "" {
+			testutil.Exec(t, p, `INSERT INTO app_settings(key,value,updated_at) VALUES(?,?,`+at+`) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, PostsShowDeletedSetting, setting)
 		}
-	}
-	slices.Sort(want)
-	if got := queryIDs(t, s.db, `SELECT id FROM posts p WHERE `+PostVisibleSQL("p")); !slices.Equal(got, want) {
-		t.Fatalf("visible %v, want %v", got, want)
-	}
-	if got := queryIDs(t, s.db, `SELECT id FROM posts WHERE `+publicPostSQL); !slices.Equal(got, want) {
-		t.Fatalf("unaliased %v, want %v", got, want)
-	}
-	// The index-backed own-post rule agrees with the general one.
-	own := queryIDs(t, s.db, `SELECT id FROM posts p WHERE p.promoted_at IS NULL AND `+PostVisibleSQL("p"))
-	if got := queryIDs(t, s.db, `SELECT id FROM posts WHERE `+ownPublicPostSQL); !slices.Equal(got, own) {
-		t.Fatalf("own rule %v, general %v", got, own)
+		want := []string{"bilibili-1"}
+		for _, row := range rows {
+			if (setting == "0" && row.shown) || (setting != "0" && row.withDeleted) {
+				want = append(want, row.id)
+			}
+		}
+		slices.Sort(want)
+		if got := queryIDs(t, s.db, `SELECT id FROM posts p WHERE `+PostVisibleSQL("p")); !slices.Equal(got, want) {
+			t.Fatalf("setting %q: visible %v, want %v", setting, got, want)
+		}
+		if got := queryIDs(t, s.db, `SELECT id FROM posts WHERE `+publicPostSQL); !slices.Equal(got, want) {
+			t.Fatalf("setting %q: unaliased %v, want %v", setting, got, want)
+		}
+		// The index-backed own-post rule agrees with the general one.
+		own := queryIDs(t, s.db, `SELECT id FROM posts p WHERE p.promoted_at IS NULL AND `+PostVisibleSQL("p"))
+		if got := queryIDs(t, s.db, `SELECT id FROM posts WHERE `+ownPublicPostSQL); !slices.Equal(got, own) {
+			t.Fatalf("setting %q: own rule %v, general %v", setting, got, own)
+		}
 	}
 }
 
@@ -354,6 +381,11 @@ func TestStandaloneConvertsAutomaticHidesIntoUpstreamState(t *testing.T) {
 		}
 	}
 	before := queryIDs(t, db, `SELECT id FROM posts WHERE deleted_at IS NULL AND hidden_at IS NULL AND upstream_deleted_at IS NULL`)
+	// The conversion keeps the old rule's visibility, which left the posts X
+	// no longer has out, as the setting does.
+	if _, err = db.Exec(`INSERT INTO app_settings(key,value,updated_at) VALUES(?,'0',?)`, PostsShowDeletedSetting, operator); err != nil {
+		t.Fatal(err)
+	}
 
 	state := func() map[string]string {
 		t.Helper()
@@ -475,5 +507,64 @@ func TestStandaloneConvertsASnapshotWithoutThePool(t *testing.T) {
 	}
 	if after := queryIDs(t, db, `SELECT id FROM posts p WHERE `+PostVisibleSQL("p")); !slices.Equal(after, before) {
 		t.Fatalf("visibility changed: before %v, after %v", before, after)
+	}
+}
+
+// Startup stores the deleted posts setting's default in a snapshot without
+// it and, when a post X no longer has would join the public reads, moves the
+// revision once; an operator's stored value stays.
+func TestStartupRecordsTheDeletedPostsSetting(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(root, "database", "kano.sqlite")
+	s, err := OpenInitialized(p, true, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	db, err := sql.Open("sqlite", p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	read := func() (setting, revision string) {
+		t.Helper()
+		if err := db.QueryRow(`SELECT COALESCE((SELECT value FROM app_settings WHERE key=?),'-'),(SELECT value FROM app_settings WHERE key='dashboard_revision')`, PostsShowDeletedSetting).Scan(&setting, &revision); err != nil {
+			t.Fatal(err)
+		}
+		return setting, revision
+	}
+	start := func() {
+		t.Helper()
+		upgraded, err := OpenStandalone(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		upgraded.Close()
+	}
+	if setting, _ := read(); setting != "-" {
+		t.Fatalf("a fresh snapshot stores %s", setting)
+	}
+	if _, err = db.Exec(`INSERT INTO posts(id,source,account_handle,text,published_at,url,upstream_kind,upstream_deleted_at) VALUES('gone','x','kano_2525','wording','2026-10-01T00:00:00.000Z','https://x.com/kano_2525/status/1','top_level','2026-10-02T00:00:00.000Z')`); err != nil {
+		t.Fatal(err)
+	}
+	_, before := read()
+	start()
+	setting, after := read()
+	if setting != "1" || after == before {
+		t.Fatalf("first start: setting=%s revision %s to %s", setting, before, after)
+	}
+	start()
+	if again, revision := read(); again != "1" || revision != after {
+		t.Fatalf("second start: setting=%s revision %s to %s", again, after, revision)
+	}
+	if _, err = db.Exec(`UPDATE app_settings SET value='0' WHERE key=?`, PostsShowDeletedSetting); err != nil {
+		t.Fatal(err)
+	}
+	start()
+	if kept, _ := read(); kept != "0" {
+		t.Fatalf("startup replaced the operator's setting with %s", kept)
 	}
 }

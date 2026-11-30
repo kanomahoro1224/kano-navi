@@ -600,8 +600,8 @@ CREATE INDEX post_llm_states_status_idx
 CREATE INDEX posts_account_instant_idx
     ON posts (lower(COALESCE(account_handle, '')), julianday(published_at) DESC, id)
     WHERE deleted_at IS NULL AND promoted_at IS NULL
-      AND (shown_at IS NOT NULL OR (hidden_at IS NULL AND upstream_deleted_at IS NULL
-        AND COALESCE(upstream_kind, '') NOT IN ('reply', 'foreign', 'repost', 'unlisted')));
+      AND (shown_at IS NOT NULL OR (hidden_at IS NULL
+        AND COALESCE(upstream_kind, '') NOT IN ('reply', 'foreign', 'repost')));
 
 CREATE INDEX posts_bilibili_account_idx ON posts (account_handle) WHERE source = 'bilibili';
 

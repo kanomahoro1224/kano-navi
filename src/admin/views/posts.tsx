@@ -3,7 +3,7 @@ import { Download, FileText, Search } from "lucide-react"
 
 import { useAppSettings } from "@/app-settings"
 import type { ViewProps } from "@/admin"
-import type { Sources } from "@/admin/types"
+import type { PostSettings, Sources } from "@/admin/types"
 import {
   Button,
   DateRange,
@@ -14,6 +14,7 @@ import {
   PageHeader,
   Pager,
   Panel,
+  Switch,
 } from "@/admin/ui"
 import { useAdmin, useResource } from "@/admin/use-admin-data"
 import { PlatformTabs, useScopedPage } from "@/admin/views/platform-tabs"
@@ -71,11 +72,54 @@ const llmStatuses = [
 const translationStatuses = ["incomplete", "complete", "requested", "failed"]
 const visibilities = ["shown", "hidden"]
 
+/** The synchronized X accounts, then the archive-only ones. */
+function ownAccounts(sources: Sources | undefined) {
+  const accounts = (sources?.x.accounts || []).map(({ account }) => account)
+  const seen = new Set(accounts.map((account) => account.toLowerCase()))
+  for (const account of sources?.x.archiveAccounts || []) {
+    if (seen.has(account.toLowerCase())) continue
+    seen.add(account.toLowerCase())
+    accounts.push(account)
+  }
+  return accounts
+}
+
+/** Whether the public pages show the posts X no longer has. */
+function ShowDeletedSwitch({
+  settings,
+  onChange,
+}: {
+  settings: PostSettings
+  onChange: (settings: PostSettings) => void
+}) {
+  const { t } = useAppSettings()
+  const { api, act } = useAdmin()
+  const [busy, setBusy] = useState(false)
+  const change = async (showDeleted: boolean) => {
+    setBusy(true)
+    const next = await act(
+      () => api.updatePostSettings({ showDeleted }),
+      "admin.notice.postSettingsSaved",
+    )
+    setBusy(false)
+    if (next) onChange(next)
+  }
+  return (
+    <Switch
+      checked={settings.showDeleted}
+      disabled={busy}
+      onChange={(showDeleted) => void change(showDeleted)}
+      label={t("admin.posts.showDeleted")}
+    />
+  )
+}
+
 function PostList({
   platform,
   sources,
   queued,
   find,
+  showDeleted,
   navigate,
 }: {
   platform: PostPlatform
@@ -83,6 +127,8 @@ function PostList({
   queued: string
   /** A status ID the list opens searched for, from External posts. */
   find: string
+  /** The public rule's setting, so a change reads the states again. */
+  showDeleted: boolean | undefined
   navigate: ViewProps["navigate"]
 }) {
   const { t } = useAppSettings()
@@ -109,7 +155,7 @@ function PostList({
         page,
         pageSize: 30,
       }),
-    [filters, platform, page],
+    [filters, platform, page, showDeleted],
   )
   const update = (patch: Partial<typeof filters>) => {
     setFilters((current) => ({ ...current, ...patch }))
@@ -194,7 +240,7 @@ function PostList({
             onChange={(account) => update({ account })}
             options={[
               any,
-              ...(sources?.x.accounts || []).map(({ account }) => ({
+              ...ownAccounts(sources).map((account) => ({
                 value: account,
                 label: `@${account}`,
               })),
@@ -329,22 +375,31 @@ function PostList({
 export function PostsView({ tab, navigate }: ViewProps) {
   const { t } = useAppSettings()
   const { api } = useAdmin()
-  // The account filter lists the configured X accounts.
+  // The account filter lists the own X accounts.
   const sources = useResource(() => api.sources(), [])
+  const settings = useResource(() => api.postSettings(), [])
   const { platform, preset } = readPostTab(tab)
   return (
     <div className="adm-view">
       <PageHeader
         title={t("admin.posts.title")}
         actions={
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={Download}
-            onClick={() => navigate("sources")}
-          >
-            {t("admin.fetch.openSources")}
-          </Button>
+          <>
+            {settings.data ? (
+              <ShowDeletedSwitch
+                settings={settings.data}
+                onChange={(next) => settings.setData(next)}
+              />
+            ) : null}
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={Download}
+              onClick={() => navigate("sources")}
+            >
+              {t("admin.fetch.openSources")}
+            </Button>
+          </>
         }
       />
       <PlatformTabs
@@ -364,6 +419,7 @@ export function PostsView({ tab, navigate }: ViewProps) {
             sources={sources.data}
             queued={queuedPreset(preset)}
             find={preset.startsWith("find-") ? preset.slice(5) : ""}
+            showDeleted={settings.data?.showDeleted}
             navigate={navigate}
           />
         </Panel>

@@ -86,6 +86,7 @@ test("the Posts platform tabs narrow the query, keep the link's preset and move 
       },
       api: {
         sources: async () => ({ x: { accounts: [{ account: "example" }] } }),
+        postSettings: async () => ({ showDeleted: true }),
         translations: async () => ({ counts: {} }),
         posts: async (query: Record<string, string | number>) => {
           queries.push({ ...query })

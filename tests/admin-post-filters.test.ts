@@ -65,6 +65,7 @@ test("post date and queue filters reach server queries, survive pagination and c
       },
       api: {
         sources: async () => undefined,
+        postSettings: async () => ({ showDeleted: true }),
         translations: async () => ({ counts: {} }),
         posts: async (query: Record<string, string | number>) => {
           queries.push({ ...query })

@@ -77,6 +77,7 @@ import type {
   AdminTranslation,
   VariantStatus,
   VisitorRegionSettings,
+  PostSettings,
   AdminBilibiliStatus,
   AdminXStatus,
   YoutubeQueue,
@@ -384,6 +385,9 @@ function createClient(run: Runner, slow: Runner) {
         `/posts/${enc(id)}/schedule-image`,
         body,
       ),
+    postSettings: () => get<PostSettings>("/posts/settings"),
+    updatePostSettings: (settings: PostSettings) =>
+      send<PostSettings>("PUT", "/posts/settings", settings),
     setPostVisibility: (id: string, visibility: PostVisibility) =>
       send<{ state: unknown }>("PUT", `/posts/${enc(id)}/visibility`, {
         visibility,

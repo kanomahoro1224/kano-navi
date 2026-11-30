@@ -7,6 +7,8 @@ Reading and editing posts and external posts.
 | Method and path                  | Body / query                                                                                                          | Result                           |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
 | `GET /posts`                     | `page`, `pageSize` (≤ 200), `source`, `account`, `from`, `to`, `search`, `llm`, `queued`, `translation`, `visibility` | list of posts                    |
+| `GET /posts/settings`            |                                                                                                                       | `{showDeleted}`                  |
+| `PUT /posts/settings`            | `{showDeleted}`                                                                                                       | `{showDeleted}`                  |
 | `PUT /posts/{id}/visibility`     | `{visibility}`                                                                                                        | `{state}`                        |
 | `POST /posts/{id}/reprocess`     | `{route?}`                                                                                                            | `{state}`                        |
 | `POST /posts/{id}/dismiss`       | none                                                                                                                  | `{state}`; `409 post_not_failed` |
@@ -123,6 +125,19 @@ statuses included, answer `400 invalid_input`. See
 [Refresh from the source](../sources/quoted-posts.md#refresh-from-the-source). The three
 routes answer `{state: {postId, hiddenAt, shownAt, quoteHiddenAt, refreshRequestedAt}}`;
 MCP control has none of them.
+
+### Post Settings
+
+`GET /posts/settings` answers the operator's settings of which posts the
+public pages show, beside the decisions on single posts: `showDeleted` is
+whether they show the posts X no longer has (the app setting
+`posts_show_deleted`; see
+[Post visibility](../data-model/posts.md#post-visibility)). It is `true`
+until an operator turns it off. `PUT /posts/settings` stores the required
+JSON boolean `showDeleted` and answers the stored settings; a change
+increments the dashboard revision, and saving the same value changes
+nothing. An operator's `"shown"` keeps its post on the public pages either
+way.
 
 ## External posts
 

@@ -135,6 +135,12 @@ export interface SourceHealth {
   push?: { enabled: boolean; verified: boolean }
 }
 
+/** Which posts the public pages show, beside decisions on single posts. */
+export interface PostSettings {
+  /** Show posts X no longer has; a post shown by hand shows either way. */
+  showDeleted: boolean
+}
+
 export interface VisitorRegionSettings {
   enabled: boolean
   providerName: string
@@ -602,6 +608,8 @@ export interface Sources {
     /** The manual fetch methods, in the order the console offers them. */
     methods: FetchMethod[]
     accounts: { account: string; oldest: string | null }[]
+    /** Own accounts whose posts come only from imports, never synchronized. */
+    archiveAccounts?: string[]
   }
   youtube: {
     skipped: boolean

@@ -42,7 +42,10 @@ import { SheetDialog } from "./sheet-dialog"
 const POST_MEDIA_SIZES =
   "(max-width: 640px) 100vw, (max-width: 1200px) 34vw, 420px"
 
-/** A video's or GIF's still, which opens its post on X instead of the viewer. */
+/**
+ * A video's or GIF's still. It plays in the viewer once its file is cached,
+ * and opens its post on X until then.
+ */
 export function isPlayable(item: Pick<MediaItem, "kind">) {
   return item.kind === "video" || item.kind === "gif"
 }
@@ -53,12 +56,15 @@ export function playLabel(item: Pick<MediaItem, "kind">, t: Translator) {
 }
 
 /**
- * A set for the viewer, its videos and GIFs linked to the page they play on;
- * without a page they open in the viewer like images.
+ * A set for the viewer, its videos and GIFs without a cached file linked to
+ * the page they play on; the rest, and every one without a page, open in the
+ * viewer.
  */
 function linkedMedia(media: MediaItem[], href: string | null): MediaItem[] {
   if (!href) return media
-  return media.map((item) => (isPlayable(item) ? { ...item, href } : item))
+  return media.map((item) =>
+    isPlayable(item) && !item.videoUrl ? { ...item, href } : item,
+  )
 }
 
 /** The mark over a video's or GIF's still: a play button or a GIF tag. */
@@ -79,16 +85,39 @@ export function MediaKindMark({ kind }: { kind?: MediaItem["kind"] }) {
 }
 
 /**
- * One image of a post in the viewer. A video's or GIF's still carries its
- * mark and opens the page it plays on.
+ * One image of a post in the viewer. A video or GIF with a cached file plays
+ * there, a GIF looping without sound; one without carries its mark and opens
+ * the page it plays on.
  */
 export function PostMediaView({
   item,
   t,
 }: {
-  item: Pick<MediaItem, "url" | "alt" | "kind" | "href">
+  item: Pick<
+    MediaItem,
+    "url" | "alt" | "kind" | "href" | "videoUrl" | "width" | "height"
+  >
   t: Translator
 }) {
+  if (item.videoUrl && isPlayable(item)) {
+    const gif = item.kind === "gif"
+    return (
+      <video
+        key={item.videoUrl}
+        src={item.videoUrl}
+        poster={item.url || undefined}
+        width={item.width ?? undefined}
+        height={item.height ?? undefined}
+        aria-label={item.alt || playLabel(item, t)}
+        controls={!gif}
+        loop={gif}
+        muted={gif}
+        autoPlay
+        playsInline
+        preload="metadata"
+      />
+    )
+  }
   const image = <img src={item.url || undefined} alt={item.alt || ""} />
   return item.href && isPlayable(item) ? (
     <ExternalLink
@@ -282,7 +311,8 @@ export function loneImageFrame(
 /**
  * A post's or a full quote's images: a lone image in its own shape, two to
  * four in one frame, and "+N" on the fourth for the rest. A photo opens the
- * viewer, which reaches every image; a video's or GIF's still plays on X.
+ * viewer, which reaches every image; a video's or GIF's still plays on X
+ * until its file is cached, then in the viewer.
  */
 function MediaGrid({
   media,
@@ -295,7 +325,10 @@ function MediaGrid({
 }: {
   /** The set with its videos linked (see linkedMedia). */
   media: MediaItem[]
-  /** The page a video or GIF plays on; null opens its still in the viewer. */
+  /**
+   * The page a video or GIF without a cached file plays on; null opens its
+   * still in the viewer.
+   */
   href: string | null
   /** The archive and the full post allow a taller lone image. */
   full: boolean
@@ -360,8 +393,8 @@ function MediaGrid({
           </>
         )
         // The tile that counts the hidden images opens the viewer, which
-        // reaches them, whatever it shows.
-        return href && isPlayable(item) && !more ? (
+        // reaches them, whatever it shows; so does a video with a cached file.
+        return href && item.href && isPlayable(item) && !more ? (
           <ExternalLink
             className="media-opener is-playable"
             key={item.id || item.url}
@@ -518,7 +551,8 @@ function QuoteCard({
 
 /**
  * A board quote's first image beside its wording; "+N" counts the rest,
- * which the viewer reaches. A lone video or GIF plays on X.
+ * which the viewer reaches. A lone video or GIF without a cached file plays
+ * on X.
  */
 function QuoteThumb({
   media,
@@ -550,10 +584,10 @@ function QuoteThumb({
   )
   return (
     <div className="post-quote-media is-thumb">
-      {isPlayable(item) && !rest ? (
+      {item.href && isPlayable(item) && !rest ? (
         <ExternalLink
           className="media-opener is-playable"
-          href={item.href || ""}
+          href={item.href}
           aria-label={`${playLabel(item, t)} 1`}
         >
           {content}

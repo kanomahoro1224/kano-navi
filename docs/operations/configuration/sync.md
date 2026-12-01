@@ -29,14 +29,15 @@ are read for each post, image or translation a model is called for.
 | Translation lookback (days)  | `30`    | 1–3650     | Age of posts and videos the translate step covers unrequested             |
 | Attempts per model           | `3`     | 1–10       | Calls one model gets for an input before the next queued model takes over |
 | Largest image (MiB)          | `10`    | 1–50       | Largest source image the media step downloads; see below                  |
+| Largest video (MiB)          | `200`   | 0–1024     | Largest X video or GIF file the media step downloads; `0` downloads none  |
 
 On startup, each setting without a stored value takes the integer value of
 its environment variable, if set: `X_MAX_STATUS_REQUESTS`, `X_REFRESH_KNOWN`,
 `X_BOOTSTRAP_DAYS`, `X_DISCOVERY_LIMIT`, `YOUTUBE_MAX_DETAIL_REQUESTS`,
 `SOURCE_HISTORY_MAX_PAGES`, `SYNC_TIMEOUT_MS`, `SYNC_REQUEST_DELAY_MS`,
 `TRANSLATION_SCAN_LIMIT` and `TRANSLATION_LOOKBACK_DAYS`, in table order;
-the extraction lookback, the attempts per model and the largest image have
-no variable.
+the extraction lookback, the attempts per model and the largest image and
+video have no variable.
 Manual fetch pages, the timeout, the spacing and the translation limits take
 an out-of-range value at the nearest bound; the others ignore it. A stored
 value is never replaced from the environment, so these variables have no
@@ -48,7 +49,9 @@ An image larger than the largest image setting fails as
 setting queues every image that failed that way again, so the next media
 step tries it under the new limit; lowering it leaves stored files as they
 are. The media cache reads and serves files up to the setting's highest
-value, 50 MiB.
+value, 50 MiB. The largest video setting works the same way for X video and
+GIF files ([Video files](../../architecture/media-cache/lifecycle.md#video-files)),
+each limit queuing only its own files again, up to 1024 MiB.
 
 ## Related X accounts
 

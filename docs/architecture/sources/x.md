@@ -115,8 +115,8 @@ without its `?tag=` query; a stream offered only as an `.m3u8` playlist
 has no file. The X API mapping, an account export and a pooled status keep
 the files beside their images as `raw_json.mediaVideos` (`""` for an image
 without one). The store links each file as an `x-video` asset (see
-[Media cache](../media-cache/layout-and-model.md#database-model)); the file itself is never
-requested. Startup links the files that stored posts' `raw_json` names once,
+[Media cache](../media-cache/layout-and-model.md#database-model)), which the media step
+[downloads](../media-cache/lifecycle.md#video-files). Startup links the files that stored posts' `raw_json` names once,
 without a request, and records `x_video_links_backfilled` in
 `app_settings`; a post whose payload names none, such as an X API post read
 before the variants were asked for, gets its file when a later read

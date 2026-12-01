@@ -62,6 +62,18 @@ func allowedMediaMIME(value string) (string, bool) {
 	}
 }
 
+// servedMediaMIME is a ready asset's MIME type the media route serves: an
+// image, or an X video's MP4 file.
+func servedMediaMIME(value string) (string, bool) {
+	if mime, ok := allowedMediaMIME(value); ok {
+		return mime, true
+	}
+	if normalized := strings.ToLower(strings.TrimSpace(strings.SplitN(value, ";", 2)[0])); normalized == mediaVideoMIME {
+		return normalized, true
+	}
+	return "", false
+}
+
 // mediaRecord locates a ready asset's file, or an earlier version a
 // revalidation replaced, before its bytes are read.
 type mediaRecord struct {
@@ -89,6 +101,10 @@ func (s *Store) ReadMedia(ctx context.Context, id, version string) (*MediaFile, 
 		return nil, err
 	}
 	defer stream.File.Close()
+	// A video is only ever streamed.
+	if stream.Size > maxCachedMediaBytes {
+		return nil, ErrMediaNotFound
+	}
 	content, err := io.ReadAll(io.LimitReader(stream.File, stream.Size+1))
 	if err != nil || int64(len(content)) != stream.Size {
 		return nil, ErrMediaNotFound
@@ -130,7 +146,7 @@ func (s *Store) lookupMedia(ctx context.Context, id, version string) (*mediaReco
 			}
 		}
 	}
-	mime, ok := allowedMediaMIME(mimeType.String)
+	mime, ok := servedMediaMIME(mimeType.String)
 	if !ok {
 		return nil, ErrMediaNotFound
 	}
@@ -151,8 +167,12 @@ func (s *Store) openMediaRecord(ctx context.Context, record *mediaRecord) (*Medi
 	if err != nil {
 		return nil, ErrMediaNotFound
 	}
+	limit := int64(maxCachedMediaBytes)
+	if record.mime == mediaVideoMIME {
+		limit = maxCachedVideoBytes
+	}
 	info, err := file.Stat()
-	if err != nil || !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > maxCachedMediaBytes {
+	if err != nil || !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > limit {
 		file.Close()
 		return nil, ErrMediaNotFound
 	}

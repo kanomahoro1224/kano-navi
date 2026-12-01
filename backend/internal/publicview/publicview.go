@@ -260,15 +260,17 @@ func publicRich(segments []sqlite.RichSegment) []any {
 }
 
 // publicMedia lists a post's or quote's images. kind is what the image
-// shows: photo, or the thumbnail of a video or gif on the source.
+// shows: photo, or the thumbnail of a video or gif on the source, whose
+// cached MP4 file's route is videoUrl (null until it is cached, and for a
+// photo).
 func publicMedia(items []sqlite.PostMedia) []any {
 	media := make([]any, 0, len(items))
 	for _, m := range items {
-		kind := m.Kind
+		kind, video := m.Kind, m.VideoURL
 		if kind != "video" && kind != "gif" {
-			kind = "photo"
+			kind, video = "photo", nil
 		}
-		media = append(media, map[string]any{"id": value(m.ID), "url": value(m.URL), "status": m.Status, "sourceUrl": value(m.SourceURL), "alt": value(m.Alt), "position": m.Position, "width": valueInt(m.Width), "height": valueInt(m.Height), "kind": kind})
+		media = append(media, map[string]any{"id": value(m.ID), "url": value(m.URL), "status": m.Status, "sourceUrl": value(m.SourceURL), "alt": value(m.Alt), "position": m.Position, "width": valueInt(m.Width), "height": valueInt(m.Height), "kind": kind, "videoUrl": value(video)})
 	}
 	return media
 }

@@ -32,6 +32,11 @@ type Download struct {
 }
 type Client struct {
 	http *http.Client
+	// videoHTTP requests video files: the same transport without the
+	// whole-request timeout, which a large file would outlast.
+	videoHTTP *http.Client
+	// videoIdleTimeout overrides the video idle timeout when set.
+	videoIdleTimeout time.Duration
 	// maxBytes is this call's download size limit; zero is MaxBytes.
 	maxBytes int64
 	// now reads the clock for the step's time budget.
@@ -45,7 +50,9 @@ func NewClient(client *http.Client) *Client {
 	copy := *client
 	copy.Timeout = 10 * time.Second
 	copy.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &Client{http: &copy, now: time.Now}
+	video := copy
+	video.Timeout = 0
+	return &Client{http: &copy, videoHTTP: &video, now: time.Now}
 }
 func AllowedURL(raw string) bool {
 	u, err := url.Parse(raw)

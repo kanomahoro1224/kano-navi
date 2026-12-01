@@ -826,7 +826,8 @@
   place-items: center;
 }
 
-.media-dialog-stage img {
+.media-dialog-stage img,
+.media-dialog-stage video {
   max-width: 100%;
   max-height: calc(100dvh - 68px);
   border-radius: var(--radius-md);
@@ -836,15 +837,15 @@
 
 /* A set keeps a row below the image for its arrows, and a note one for its
    small print. */
-.media-dialog.has-steps .media-dialog-stage img {
+.media-dialog.has-steps .media-dialog-stage :is(img, video) {
   max-height: calc(100dvh - 116px);
 }
 
-.media-dialog.has-note .media-dialog-stage img {
+.media-dialog.has-note .media-dialog-stage :is(img, video) {
   max-height: calc(100dvh - 96px);
 }
 
-.media-dialog.has-note.has-steps .media-dialog-stage img {
+.media-dialog.has-note.has-steps .media-dialog-stage :is(img, video) {
   max-height: calc(100dvh - 144px);
 }
 

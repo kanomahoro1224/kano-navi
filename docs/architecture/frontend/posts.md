@@ -147,7 +147,7 @@ dialog and the archive show the quote's images like a post's, bounded like
 the board's. The card follows the quoted post's link (its x.com page, or for
 a Bilibili forward the forwarded dynamic's or upload's Bilibili page) from
 anywhere except its images, which open the image viewer with the quote's
-images (a lone video's or GIF's still plays on X). A forward's card names the
+images (a lone video's or GIF's still without a cached file plays on X). A forward's card names the
 forwarded dynamic's author by display name after the bilibili mark, never by
 `@` or mid. Read more also appears when the clamp hides quoted wording; the
 full post dialog and the archive show the whole quote. An unavailable quote

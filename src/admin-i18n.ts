@@ -1206,6 +1206,8 @@ export const adminMessages = {
       "Translation lookback (days)",
     "admin.syncSettings.field.llmModelAttempts": "Attempts per model",
     "admin.syncSettings.field.mediaMaxMegabytes": "Largest image (MiB)",
+    "admin.syncSettings.field.mediaVideoMaxMegabytes": "Largest video (MiB)",
+    "admin.syncSettings.hint.mediaVideoMaxMegabytes": "0 downloads none.",
     "admin.followUp.title": "Follow-up checks",
     "admin.followUp.automatic": "Automatic",
     "admin.followUp.offsets": "Rechecked after",

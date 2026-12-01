@@ -129,8 +129,11 @@ func (s *Store) RemainingMedia(ctx context.Context) (int, error) {
 
 // Successful writes publish an immutable content-addressed file and metadata
 // under the same source lease. Failures retain a previously ready snapshot.
+// An X video file's failure is recorded here too; its bytes are written by
+// SaveVideoFile.
 func (s *Store) SaveMediaDownload(ctx context.Context, asset PendingMedia, content []byte, mime, etag, lastModified, status, code string) error {
-	if s == nil || !s.workflowWritable || !safeHash(asset.ID) || !cachedMediaSource(asset.Source) {
+	video := asset.Source == mediaSourceXVideo && status != "ready"
+	if s == nil || !s.workflowWritable || !safeHash(asset.ID) || !(cachedMediaSource(asset.Source) || video) {
 		return ErrSourceWrite
 	}
 	if status != "ready" && status != "failed" && status != "missing" {

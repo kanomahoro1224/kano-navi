@@ -129,6 +129,9 @@ type PostMedia struct {
 	// Kind is what an X image shows: photo, or the thumbnail of a video or
 	// gif. Every other image is a photo.
 	Kind string
+	// VideoURL is the media route of the MP4 file a video or gif thumbnail
+	// plays, once it is cached; nil otherwise.
+	VideoURL *string
 }
 
 type DashboardEvent struct {

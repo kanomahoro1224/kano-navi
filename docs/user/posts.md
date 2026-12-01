@@ -15,12 +15,13 @@ Phones list the newest three. A long post shows its first lines and
 - Open images in a viewer and step through them. A single image shows
   whole, in its own shape; a very tall or very wide one sits on a blurred
   copy of itself. Up to four images share one frame, and the fourth counts
-  any more. A video or GIF shows its still with a play mark or a GIF tag; it
-  opens the post on X, where it plays.
+  any more. A video or GIF shows its still with a play mark or a GIF tag and
+  plays in the viewer, a GIF looping without sound; one the site has not
+  saved yet opens the post on X, where it plays.
 - See like, repost, and reply counts of X posts as they were last collected.
 - Posts Kano later deleted from X stay on the wall and in Past posts,
   marked **Deleted** where the link to X would be; their videos and GIFs
-  show their still in the image viewer. Deleted replies to other people stay
+  open in the image viewer, playing when the site saved them. Deleted replies to other people stay
   left out like any reply. The site
   can leave deleted posts out instead: they then leave the wall, Past posts
   and the week's schedule image, and so do the schedule entries only those

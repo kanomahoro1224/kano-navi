@@ -542,6 +542,7 @@ export type SyncSettingField =
   | "translationLookbackDays"
   | "llmModelAttempts"
   | "mediaMaxMegabytes"
+  | "mediaVideoMaxMegabytes"
 
 export interface SyncSettings {
   settings: Record<SyncSettingField, number>

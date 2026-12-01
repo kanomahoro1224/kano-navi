@@ -26,6 +26,8 @@ export interface MediaItem {
   alt?: string
   /** What the image shows: a photo, or the still of a video or GIF on X. */
   kind?: "photo" | "video" | "gif"
+  /** The cached file a video's or GIF's still plays, once there is one. */
+  videoUrl?: string | null
   /** The post or quote a video's or GIF's still opens; set by the board. */
   href?: string
 }

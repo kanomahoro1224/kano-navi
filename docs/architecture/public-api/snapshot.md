@@ -50,10 +50,13 @@ removed; a video of unknown format or unknown availability stays
 eligible. Metadata includes configured X accounts and the Featured video ID.
 
 A post's `media` and its quote's `media` list images as `{id, url, status,
-sourceUrl, alt, position, width, height, kind}`. `kind` is `photo`, `video`
-or `gif`: a video's or GIF's entry is its thumbnail, and the board links it
-to the post or the quoted status on X. Every image that is not an X video or
-GIF, a Bilibili one included, is a `photo`.
+sourceUrl, alt, position, width, height, kind, videoUrl}`. `kind` is
+`photo`, `video` or `gif`: a video's or GIF's entry is its thumbnail, and
+`videoUrl` the `/media` route of its cached MP4 file, or `null` until the
+file is cached (always `null` for a photo). The board plays a video or GIF
+with a `videoUrl` in its image viewer and links one without to the post or
+the quoted status on X. Every image that is not an X video or GIF, a
+Bilibili one included, is a `photo`.
 
 A post's `type` is `daily` or `notice`, and its `label` is English base text,
 not localized copy: `SCHEDULE` or `ANNOUNCEMENT` for an X notice by its

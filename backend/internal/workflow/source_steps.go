@@ -36,8 +36,10 @@ type SourceSteps struct {
 	// Shop reads the official shop's sale periods.
 	Shop  *shopsource.Adapter
 	Media *mediadownload.Client
-	// MediaBounds overrides mediadownload.StepBounds when set.
+	// MediaBounds overrides mediadownload.StepBounds when set, and
+	// VideoBounds mediadownload.VideoStepBounds.
 	MediaBounds *mediadownload.Bounds
+	VideoBounds *mediadownload.VideoBounds
 	// Works is the Works page's upload list whose covers the media step
 	// fetches; nil fetches none. Niconico looks up its niconico thumbnails
 	// (nil leaves them uncovered), WorkCoverBounds overrides the lookup
@@ -192,15 +194,21 @@ func (s *SourceSteps) Execute(ctx context.Context, in StepInput) (AttemptResult,
 		}
 		// The Works list's covers join the queue first, so this download
 		// fetches them.
+		// The X video files follow the images, within their own bounds.
 		covers, err := s.workCovers(ctx)
 		if err == nil {
 			var result mediadownload.Summary
+			var videos mediadownload.VideoSummary
 			var bounds mediadownload.Bounds
-			if bounds, err = s.mediaBounds(ctx); err == nil {
+			var videoBounds mediadownload.VideoBounds
+			if bounds, videoBounds, err = s.mediaBounds(ctx); err == nil {
 				result, err = s.Media.DownloadPending(ctx, s.Store, bounds)
 			}
 			if err == nil {
-				return mediaResult(result, covers), nil
+				videos, err = s.Media.DownloadVideos(ctx, s.Store, videoBounds)
+			}
+			if err == nil {
+				return mediaResult(result, videos, covers), nil
 			}
 		}
 		if ctx.Err() != nil {
@@ -321,38 +329,6 @@ func (s *SourceSteps) makeVariants(ctx context.Context) (AttemptResult, error) {
 		counts["stopped"] = total.Stopped
 	}
 	return AttemptResult{Status: status, Result: counts}, nil
-}
-
-// mediaResult is the media step's outcome. Images a bound left queued, failed
-// or missing at the source, and failed Works lookups make it partial; the
-// next run continues with them.
-func mediaResult(result mediadownload.Summary, covers workCoverCounts) AttemptResult {
-	status := "succeeded"
-	if result.Failed > 0 || result.Missing > 0 || result.Remaining > 0 || covers.Failed > 0 {
-		status = "partial"
-	}
-	counts := map[string]any{"attempted": result.Attempted, "ready": result.Ready, "unchanged": result.Unchanged, "missing": result.Missing, "failed": result.Failed, "measured": result.Measured, "resized": result.Resized, "remaining": result.Remaining, "works": covers.result()}
-	if result.Stopped != "" {
-		counts["stopped"] = result.Stopped
-	}
-	return AttemptResult{Status: status, Result: counts}
-}
-
-// mediaBounds are the media step's bounds with the operator's download size
-// limit, which an override without one also takes.
-func (s *SourceSteps) mediaBounds(ctx context.Context) (mediadownload.Bounds, error) {
-	bounds := mediadownload.StepBounds
-	if s.MediaBounds != nil {
-		bounds = *s.MediaBounds
-	}
-	if bounds.MaxBytes == 0 {
-		settings, err := s.Store.SyncSettings(ctx)
-		if err != nil {
-			return bounds, err
-		}
-		bounds.MaxBytes = settings.MediaMaxBytes()
-	}
-	return bounds, nil
 }
 
 // youtubeRecent lists the newest uploads through the run's chain (Data API,

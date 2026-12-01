@@ -342,14 +342,22 @@ func (s *Store) mapQuote(ctx context.Context, source, postID string, stored sql.
 }
 
 // postMediaColumns are scanPostMedia's columns of a media link joined with
-// its asset.
-const postMediaColumns = `ml.media_id,ml.position,ml.alt,ma.source_url,ma.cache_path,ma.mime_type,ma.byte_size,ma.sha256,NULLIF(ma.width,0),NULLIF(ma.height,0),ma.status,COALESCE(ml.kind,'photo')`
+// its asset (postMediaJoins), and of the video file a post-image or
+// quote-image at the same position plays.
+const postMediaColumns = `ml.media_id,ml.position,ml.alt,ma.source_url,ma.cache_path,ma.mime_type,ma.byte_size,ma.sha256,NULLIF(ma.width,0),NULLIF(ma.height,0),ma.status,COALESCE(ml.kind,'photo'),va.id,va.cache_path,va.sha256,va.status`
+
+// postMediaJoins join a media link ml to its asset ma and to the asset va
+// of the video file linked at its position, if any.
+const postMediaJoins = `FROM media_links ml LEFT JOIN media_assets ma ON ma.id=ml.media_id
+	LEFT JOIN media_links vl ON vl.owner_type=ml.owner_type AND vl.owner_id=ml.owner_id AND vl.position=ml.position
+		AND vl.role=CASE ml.role WHEN 'post-image' THEN '` + rolePostVideo + `' WHEN '` + roleQuoteImage + `' THEN '` + roleQuoteVideo + `' END
+	LEFT JOIN media_assets va ON va.id=vl.media_id AND va.source='` + mediaSourceXVideo + `' AND va.status='ready'`
 
 func (s *Store) queryPostMedia(ctx context.Context, id, role string) ([]PostMedia, error) {
 	if memo := readMemoFrom(ctx); memo != nil && memo.postsLoaded[id] {
 		return append([]PostMedia{}, memo.postLinks[postLinkKey(id, role)]...), nil
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT `+postMediaColumns+` FROM media_links ml LEFT JOIN media_assets ma ON ma.id=ml.media_id WHERE ml.owner_type='post' AND ml.owner_id=? AND ml.role=? ORDER BY ml.position ASC`, id, role)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+postMediaColumns+` `+postMediaJoins+` WHERE ml.owner_type='post' AND ml.owner_id=? AND ml.role=? ORDER BY ml.position ASC`, id, role)
 	if err != nil {
 		return nil, dbErr(err)
 	}
@@ -376,7 +384,8 @@ func (s *Store) scanPostMedia(ctx context.Context, row scanner, lead ...any) (Po
 	var bs, w, h sql.NullInt64
 	var status sql.NullString
 	var kind string
-	if err := row.Scan(append(lead, &mid, &pos, &alt, &src, &cp, &mime, &bs, &sha, &w, &h, &status, &kind)...); err != nil {
+	var videoID, videoPath, videoHash, videoStatus sql.NullString
+	if err := row.Scan(append(lead, &mid, &pos, &alt, &src, &cp, &mime, &bs, &sha, &w, &h, &status, &kind, &videoID, &videoPath, &videoHash, &videoStatus)...); err != nil {
 		return PostMedia{}, false, dbErr(err)
 	}
 	if !src.Valid || !status.Valid {
@@ -409,5 +418,13 @@ func (s *Store) scanPostMedia(ctx context.Context, row scanner, lead ...any) (Po
 	if alt.Valid {
 		ap = &alt.String
 	}
-	return PostMedia{ID: ref.ID, URL: ref.PublicURL, Status: ref.Status, SourceURL: ref.SourceURL, Alt: ap, Position: pos, Width: ref.Width, Height: ref.Height, Kind: kind}, true, nil
+	media := PostMedia{ID: ref.ID, URL: ref.PublicURL, Status: ref.Status, SourceURL: ref.SourceURL, Alt: ap, Position: pos, Width: ref.Width, Height: ref.Height, Kind: kind}
+	// A video or GIF still carries the route of its ready video file.
+	if (kind == mediaKindVideo || kind == mediaKindGIF) && videoID.Valid && videoPath.Valid && videoHash.Valid {
+		video := s.mediaReference(ctx, mediaAsset{ID: videoID.String, Status: videoStatus.String, CachePath: &videoPath.String, SHA256: &videoHash.String})
+		if video != nil && video.Status == "ready" {
+			media.VideoURL = video.PublicURL
+		}
+	}
+	return media, true, nil
 }

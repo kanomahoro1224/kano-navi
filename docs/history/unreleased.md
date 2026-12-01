@@ -26,7 +26,13 @@
 - X API reads ask for media `variants`. Startup links the MP4 file of every
   stored X post's videos and GIFs that its `raw_json` names as a pending
   `x-video` media asset (`post-video` and `quote-video` links), once, and
-  stores `x_video_links_backfilled`. Nothing downloads these files yet.
+  stores `x_video_links_backfilled`; the next media steps download them
+  into `data/x/sha256/`, up to 20 per step.
+- `/api/admin/sync-settings` adds `mediaVideoMaxMegabytes` (0–1024, default
+  200), stored as `sync_media_video_max_mb`. The media step's result adds
+  `videos` counts.
+- Public post and quote media items add `videoUrl`, the `/media` route of a
+  cached video or GIF file, served as `video/mp4`, or `null`.
 
 </details>
 
@@ -37,6 +43,8 @@
   setting is on, so Past posts lists the archived posts of kano_hanayori and
   Kanolive_ under their accounts. Each carries a quiet **Deleted** mark in
   place of its link to X, and its videos and GIFs open in the image viewer.
+- X videos and GIFs play in the image viewer once the site has saved them,
+  a GIF looping without sound; until then they open the post on X.
 
 </details>
 
@@ -47,6 +55,8 @@
   lists the archive-only accounts after the synchronized ones.
 - Site has a **Media downloads** limit, the largest image the media step
   downloads; raising it queues the images that failed as too large again.
+  **Largest video** does the same for X videos and GIFs, and `0` turns
+  their downloads off.
 
 </details>
 

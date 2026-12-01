@@ -50,11 +50,16 @@ export const syncSettingGroups = {
       ],
     },
   ],
-  media: [{ id: "media", fields: ["mediaMaxMegabytes"] }],
+  media: [
+    { id: "media", fields: ["mediaMaxMegabytes", "mediaVideoMaxMegabytes"] },
+  ],
 } satisfies Record<string, SyncSettingSection[]>
 
 /** Fields with a value whose meaning the label cannot carry. */
-const hinted = new Set<SyncSettingField>(["extractionLookbackDays"])
+const hinted = new Set<SyncSettingField>([
+  "extractionLookbackDays",
+  "mediaVideoMaxMegabytes",
+])
 
 /**
  * The run bounds of one group: whole numbers within each field's range,

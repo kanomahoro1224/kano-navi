@@ -67,5 +67,7 @@
   `posts_published_at_idx` from a stored snapshot; schedule extraction orders
   posts by their published instant, which `posts_instant_idx` carries. No
   stored row changes.
+- Dependencies update: `modernc.org/sqlite` 1.63.0, `lucide-react` 1.78.0,
+  `tailwind-merge` 3.7.1 and `actions/setup-go` 7.1.0.
 
 </details>

@@ -6,6 +6,8 @@ the maintenance scripts only.
 
 ## Where To Read Next
 
+If `AGENTS.local.md` exists, read it first.
+
 Before changing files under a path, read its guide, then open only the doc
 pages it names. Architecture docs are short indexes of topic pages; open the
 page a change needs, not every page.

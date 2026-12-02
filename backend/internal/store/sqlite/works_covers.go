@@ -595,8 +595,16 @@ type WorksOverlay struct {
 	Recent  []WorksRecentUpload
 	// RecentTotal counts the recent uploads beyond Recent's bound.
 	RecentTotal int
+	// ShowDeleted reports whether the Works page lists the uploads whose
+	// every video is deleted (WorksShowDeletedSetting).
+	ShowDeleted bool
 	Revision    int64
 }
+
+// WorksShowDeletedSetting is the app setting that lists the uploads whose
+// every video is deleted on the Works page: "0" leaves them out, and any
+// other value, or none, lists them.
+const WorksShowDeletedSetting = "works_show_deleted"
 
 // GetWorksOverlay joins the works list with stored videos and images by
 // video ID and derives the recent uploads, on each read. It never writes.
@@ -651,6 +659,9 @@ func (s *Store) GetWorksOverlay(ctx context.Context, index works.Index) (*WorksO
 	}
 	if out.Recent, out.RecentTotal, err = s.worksRecentUploads(ctx, index, state.now); err != nil {
 		return nil, err
+	}
+	if err = s.db.QueryRowContext(ctx, `SELECT COALESCE((SELECT value FROM app_settings WHERE key=?),'1')<>'0'`, WorksShowDeletedSetting).Scan(&out.ShowDeleted); err != nil {
+		return nil, dbErr(err)
 	}
 	if out.Revision, err = s.GetDashboardRevision(ctx); err != nil {
 		return nil, err

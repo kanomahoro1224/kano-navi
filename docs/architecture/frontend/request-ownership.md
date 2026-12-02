@@ -8,7 +8,8 @@ and components and shared primitives never call `fetch`:
 - Page data hooks own a page's requests, state and polling:
   `src/dashboard/use-dashboard.ts` the board's and the posts page's snapshot,
   archive and revision requests, and `src/admin/use-admin-data.ts` every
-  console endpoint call, the session and the overview poll.
+  console endpoint call (the Works ones from its sibling
+  `src/admin/works-endpoints.ts`), the session and the overview poll.
 - `use-dashboard.ts` is the board's entry point: `useDashboard` composes the
   snapshot and its week calendar, and the module re-exports the archive and
   posts page hooks, so pages import every board hook from it. The logic

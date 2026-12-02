@@ -7,9 +7,13 @@ import type { Upload } from "../src/works/types.ts"
 import {
   linkDeleted,
   linkHref,
+  listedUploads,
   uploadDeleted,
 } from "../src/works/upload-gone.ts"
-import type { WorksUploadState } from "../src/works/use-works-uploads.ts"
+import type {
+  WorksUploadsOverlay,
+  WorksUploadState,
+} from "../src/works/use-works-uploads.ts"
 
 const archive =
   "https://web.archive.org/web/20100301000000/http://www.nicovideo.jp/watch/sm9"
@@ -114,6 +118,33 @@ test("an upload is deleted when every video is gone in the collection or removed
     uploadDeleted(upload({ niconico: null, youtubeMembers: [] }), undefined),
     false,
   )
+})
+
+test("the list leaves out only wholly deleted uploads, and only when turned off", () => {
+  const gone = upload({ id: "gone", gone: ["niconico"], youtubeMembers: [] })
+  const partly = upload({ id: "partly", gone: ["niconico"] })
+  const removed = upload({ id: "removed", niconico: null })
+  const hidden = upload({ id: "private", niconico: null })
+  const all = [gone, partly, removed, hidden]
+  const state = (availability: string) => ({
+    cover: null,
+    videos: [{ id: "aaaaaaaaaaa", availability }],
+  })
+  const overlay = (showDeleted?: boolean) =>
+    ({
+      updatedAt: "2026-06-30",
+      revision: 1,
+      uploads: { removed: state("removed"), private: state("private") },
+      showDeleted,
+    }) as unknown as WorksUploadsOverlay
+  const ids = (value: WorksUploadsOverlay | undefined) =>
+    listedUploads(all, value).map((item) => item.id)
+  const every = ["gone", "partly", "removed", "private"]
+  assert.deepEqual(ids(overlay(false)), ["partly", "private"])
+  assert.deepEqual(ids(overlay(true)), every)
+  // Unread, or from an older server without the field, the list is whole.
+  assert.deepEqual(ids(undefined), every)
+  assert.deepEqual(ids(overlay()), every)
 })
 
 test("a TmBox track is gone with a Wayback copy of its own page, or links to the web archive", () => {

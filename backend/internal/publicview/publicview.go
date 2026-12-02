@@ -415,8 +415,8 @@ func worksCover(cover *sqlite.WorksCover) any {
 
 // WorksUploads is the Works page's view of stored data: for each upload with
 // a ready cover or a stored video, the cover's local URL and size and the
-// videos' public fields, and the recent uploads dated after the list. Uploads
-// without either are left out.
+// videos' public fields, the recent uploads dated after the list, and whether
+// the page lists deleted uploads. Uploads without either are left out.
 func WorksUploads(index works.Index, overlay *sqlite.WorksOverlay) map[string]any {
 	uploads := map[string]any{}
 	for _, upload := range overlay.Uploads {
@@ -435,7 +435,7 @@ func WorksUploads(index works.Index, overlay *sqlite.WorksOverlay) map[string]an
 			"sourceLanguage": value(v.Translations.SourceLanguage), "alternates": publicAlternates(v.Alternates),
 		})
 	}
-	return map[string]any{"updatedAt": index.UpdatedAt, "revision": overlay.Revision, "uploads": uploads, "recent": recent, "recentTotal": overlay.RecentTotal}
+	return map[string]any{"updatedAt": index.UpdatedAt, "revision": overlay.Revision, "uploads": uploads, "recent": recent, "recentTotal": overlay.RecentTotal, "showDeleted": overlay.ShowDeleted}
 }
 
 // worksRecentDate is when a recent upload went up: a premiere's scheduled

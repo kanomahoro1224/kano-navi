@@ -141,6 +141,12 @@ export interface PostSettings {
   showDeleted: boolean
 }
 
+/** Which uploads the Works page lists. */
+export interface WorksSettings {
+  /** List the uploads whose every video is deleted. */
+  showDeleted: boolean
+}
+
 export interface VisitorRegionSettings {
   enabled: boolean
   providerName: string

@@ -108,7 +108,10 @@ availability, translations, sourceLanguage}`, where `publishedAt`,
 `scheduledAt`, `durationSeconds` and `availability` are `null` while
 unknown. Uploads with neither are left
 out. A stored video's title is its shown one (an operator's correction
-first); raw JSON and thumbnails' source URLs never appear.
+first); raw JSON and thumbnails' source URLs never appear. `showDeleted` is whether
+the page lists the uploads whose every video is deleted (an operator's
+setting, `true` by default); it changes neither `uploads` nor the upload
+list.
 
 `recent` lists, newest first, at most 48 of the stored videos dated after
 `updatedAt` that the page shows above the list, derived on each read under

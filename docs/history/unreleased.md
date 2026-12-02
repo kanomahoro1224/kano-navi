@@ -11,6 +11,9 @@
 
 - `GET /api/admin/posts/settings` and `PUT /api/admin/posts/settings`
   read and store `{showDeleted}`, the app setting `posts_show_deleted`.
+- `GET /api/admin/works/settings` and `PUT /api/admin/works/settings` read
+  and store `{showDeleted}`, the app setting `works_show_deleted`, and
+  `GET /api/works/uploads` adds `showDeleted`. Unset, it is `true`.
 - `GET /api/admin/sources` adds `x.archiveAccounts`.
 - Public posts, in the dashboard, the post archive and MCP, add
   `deletedOnX: true` to a post X no longer has. The browser keeps Past posts
@@ -53,6 +56,8 @@
 
 - Posts has a **Show posts deleted on X** switch, and its account filter
   lists the archive-only accounts after the synchronized ones.
+- Works has a **Show deleted uploads** switch, on by default. Turned off, the
+  Works page leaves out the uploads whose every video is deleted.
 - Site has a **Media downloads** limit, the largest image the media step
   downloads; raising it queues the images that failed as too large again.
   **Largest video** does the same for X videos and GIFs, and `0` turns

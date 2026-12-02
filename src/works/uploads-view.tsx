@@ -30,7 +30,13 @@ import {
 } from "./content"
 import { RecentUploads } from "./recent-uploads"
 import type { Upload } from "./types"
-import { linkDeleted, linkHref, uploadDeleted } from "./upload-gone"
+import {
+  linkDeleted,
+  linkHref,
+  listedUploads,
+  showsDeleted,
+  uploadDeleted,
+} from "./upload-gone"
 import {
   durationLabel,
   recentUploads,
@@ -379,14 +385,17 @@ export function UploadsView() {
   const [filter, setFilter] = useState<KindFilter>("all")
   const [onlyLoose, setOnlyLoose] = useState(false)
   const [onlyMembers, setOnlyMembers] = useState(false)
-  const [onlyDeleted, setOnlyDeleted] = useState(false)
+  const [deletedFilter, setDeletedFilter] = useState(false)
   const [query, setQuery] = useState("")
   const [order, setOrder] = useState<Order>("newest")
+  const showDeleted = showsDeleted(overlay)
+  const onlyDeleted = showDeleted && deletedFilter
+  const listed = useMemo(() => listedUploads(uploads, overlay), [overlay])
   const groups = useMemo(
     () =>
       groupByYear(
         byDate(
-          uploads.filter(
+          listed.filter(
             (upload) =>
               keep(upload, filter) &&
               (!onlyLoose || !upload.albums.length) &&
@@ -403,7 +412,7 @@ export function UploadsView() {
           order,
         ),
       ),
-    [filter, onlyLoose, onlyMembers, onlyDeleted, stored, query, order],
+    [listed, filter, onlyLoose, onlyMembers, onlyDeleted, stored, query, order],
   )
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0)
   return (
@@ -422,9 +431,7 @@ export function UploadsView() {
           value={filter}
           onChange={setFilter}
           name={(item) => `works.kinds.${item}`}
-          count={(item) =>
-            uploads.filter((upload) => keep(upload, item)).length
-          }
+          count={(item) => listed.filter((upload) => keep(upload, item)).length}
           t={t}
         />
         <OrderToggle order={order} onChange={setOrder} t={t} />
@@ -442,7 +449,7 @@ export function UploadsView() {
           >
             {t("works.notOnAlbum")}
             <small>
-              {uploads.filter((upload) => !upload.albums.length).length}
+              {listed.filter((upload) => !upload.albums.length).length}
             </small>
           </button>
           <button
@@ -456,23 +463,25 @@ export function UploadsView() {
               aria-hidden="true"
             />
             {t("works.membersOnly")}
-            <small>{uploads.filter(isMembers).length}</small>
+            <small>{listed.filter(isMembers).length}</small>
           </button>
-          <button
-            type="button"
-            className="pill-button works-toggle"
-            aria-pressed={onlyDeleted}
-            onClick={() => setOnlyDeleted((value) => !value)}
-          >
-            {t("works.deleted")}
-            <small>
-              {
-                uploads.filter((upload) =>
-                  uploadDeleted(upload, stored?.[upload.id]),
-                ).length
-              }
-            </small>
-          </button>
+          {showDeleted ? (
+            <button
+              type="button"
+              className="pill-button works-toggle"
+              aria-pressed={onlyDeleted}
+              onClick={() => setDeletedFilter((value) => !value)}
+            >
+              {t("works.deleted")}
+              <small>
+                {
+                  listed.filter((upload) =>
+                    uploadDeleted(upload, stored?.[upload.id]),
+                  ).length
+                }
+              </small>
+            </button>
+          ) : null}
         </div>
       </div>
       <p className="works-result-count" role="status">

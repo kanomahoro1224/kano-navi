@@ -14,8 +14,9 @@ import type {
   WorksCoverVideo,
   WorksRecentItem,
   WorksRecentReport,
+  WorksSettings,
 } from "@/admin/types"
-import { Badge, Button, PageHeader, Panel, type Tone } from "@/admin/ui"
+import { Badge, Button, PageHeader, Panel, Switch, type Tone } from "@/admin/ui"
 import { useAdmin, useResource } from "@/admin/use-admin-data"
 
 /** The counts of the covers card, in the order they are shown. */
@@ -357,16 +358,58 @@ function WorksRecentPanel({
   )
 }
 
-/** The Works page: the upload covers and the recent uploads the public
- * Works page lists. */
+/** Whether the public Works page lists the uploads whose every video is
+ * deleted. */
+function ShowDeletedSwitch({
+  settings,
+  onChange,
+}: {
+  settings: WorksSettings
+  onChange: (settings: WorksSettings) => void
+}) {
+  const { t } = useAppSettings()
+  const { api, act } = useAdmin()
+  const [busy, setBusy] = useState(false)
+  const change = async (showDeleted: boolean) => {
+    setBusy(true)
+    const next = await act(
+      () => api.updateWorksSettings({ showDeleted }),
+      "admin.notice.worksSettingsSaved",
+    )
+    setBusy(false)
+    if (next) onChange(next)
+  }
+  return (
+    <Switch
+      checked={settings.showDeleted}
+      disabled={busy}
+      onChange={(showDeleted) => void change(showDeleted)}
+      label={t("admin.works.showDeleted")}
+    />
+  )
+}
+
+/** The Works page: whether it lists deleted uploads, the upload covers and
+ * the recent uploads the public Works page lists. */
 export function WorksView() {
   const { t } = useAppSettings()
   const { api } = useAdmin()
   const covers = useResource(() => api.worksCovers(), [])
   const recent = useResource(() => api.worksRecent(), [])
+  const settings = useResource(() => api.worksSettings(), [])
   return (
     <div className="adm-view">
-      <PageHeader title={t("admin.works.title")} />
+      <PageHeader
+        title={t("admin.works.title")}
+        actions={
+          settings.data ? (
+            <ShowDeletedSwitch
+              settings={settings.data}
+              onChange={(next) => settings.setData(next)}
+            />
+          ) : null
+        }
+      />
       <WorksCoversPanel
         status={covers.data}
         loading={covers.loading}

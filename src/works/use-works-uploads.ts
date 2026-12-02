@@ -62,6 +62,8 @@ export type WorksUploadsOverlay = {
   recent?: WorksRecentUpload[]
   /** How many there are in all, beyond recent's bound. */
   recentTotal?: number
+  /** Whether the list shows deleted uploads; absent from an older server. */
+  showDeleted?: boolean
 }
 
 export type WorksUploadsStatus =

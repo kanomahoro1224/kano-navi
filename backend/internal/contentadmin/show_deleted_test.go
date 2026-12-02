@@ -56,3 +56,26 @@ func TestPostSettingsShowDeletedPosts(t *testing.T) {
 		f.put("/posts/settings", body).expectInvalid(t, "showDeleted must be true or false")
 	}
 }
+
+// The Works page's setting is stored on its own: it lists deleted uploads
+// until it is turned off, and leaves the posts' setting as it is.
+func TestWorksSettingsShowDeletedUploads(t *testing.T) {
+	f := newFixture(t, true)
+	read := func(path string) any {
+		got := f.request(http.MethodGet, path, "", nil)
+		got.expect(t, http.StatusOK, "")
+		return got.json["showDeleted"]
+	}
+	if read("/works/settings") != true {
+		t.Fatal("unset: deleted uploads are not listed")
+	}
+	before := f.revision()
+	f.put("/works/settings", map[string]any{"showDeleted": false}).expect(t, http.StatusOK, "")
+	if read("/works/settings") != false || read("/posts/settings") != true || f.revision() == before {
+		t.Fatalf("off: works=%v posts=%v revision %s", read("/works/settings"), read("/posts/settings"), f.revision())
+	}
+	if got := f.text(`SELECT value FROM app_settings WHERE key=?`, sqlite.WorksShowDeletedSetting); got != "0" {
+		t.Fatalf("stored %s", got)
+	}
+	f.put("/works/settings", map[string]any{}).expectInvalid(t, "showDeleted must be true or false")
+}

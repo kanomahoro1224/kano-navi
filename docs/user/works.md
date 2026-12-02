@@ -99,7 +99,9 @@ songs in one video has a list mark there with the number of songs; select
 it to see them in order.
 **Not on an album** keeps only the uploads no album includes, **Members
 only** keeps the members-only posts, and **Deleted** keeps the entries whose
-every video is deleted. Search by song, artist or partner.
+every video is deleted. The site can leave those entries out of the list
+instead, and the **Deleted** filter with them; an entry with a video left
+stays. Search by song, artist or partner.
 
 The list runs to the date the page header names. Songs posted after it
 appear above the list under **Newer uploads**, newest first: song uploads

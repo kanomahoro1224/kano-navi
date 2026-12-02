@@ -86,8 +86,8 @@ func failure(message string) error { return &opError{message: message} }
 
 func (m *Module) timestamp() string { return sqlite.ISOTime(m.now()) }
 
-// AdminRoutes lists the profile media, schedule image, post reprocess,
-// dismissal, schedule image pick and post quote endpoints. The router has
+// AdminRoutes lists the profile media, schedule image, deleted item setting,
+// post reprocess, dismissal, schedule image pick and post quote endpoints. The router has
 // already authenticated the session and applied the origin guard.
 func (m *Module) AdminRoutes() []httpx.Route {
 	id := func(next func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc {
@@ -129,8 +129,10 @@ func (m *Module) AdminRoutes() []httpx.Route {
 		{Method: http.MethodGet, Path: "/schedule-attention", Handler: m.guard(m.scheduleAttentionRoute)},
 		{Method: http.MethodPost, Path: "/schedule-images/{id}/review", Handler: m.guard(id(m.manualReviewRoute))},
 		{Method: http.MethodPut, Path: "/schedule-images/{id}/period", Handler: m.guard(id(m.periodRoute))},
-		{Method: http.MethodGet, Path: "/posts/settings", Handler: m.guard(m.postSettingsRoute)},
-		{Method: http.MethodPut, Path: "/posts/settings", Handler: m.guard(m.updatePostSettingsRoute)},
+		{Method: http.MethodGet, Path: "/posts/settings", Handler: m.guard(m.showDeletedRoute(sqlite.PostsShowDeletedSetting))},
+		{Method: http.MethodPut, Path: "/posts/settings", Handler: m.guard(m.updateShowDeletedRoute(sqlite.PostsShowDeletedSetting))},
+		{Method: http.MethodGet, Path: "/works/settings", Handler: m.guard(m.showDeletedRoute(sqlite.WorksShowDeletedSetting))},
+		{Method: http.MethodPut, Path: "/works/settings", Handler: m.guard(m.updateShowDeletedRoute(sqlite.WorksShowDeletedSetting))},
 		{Method: http.MethodPost, Path: "/posts/reprocess", Handler: m.guard(m.reprocessPosts)},
 		{Method: http.MethodPost, Path: "/posts/dismiss", Handler: m.guard(m.dismissPosts)},
 		{Method: http.MethodPost, Path: "/posts/refresh", Handler: m.guard(m.refreshPosts)},

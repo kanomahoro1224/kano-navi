@@ -258,7 +258,10 @@ CREATE TABLE posts (
     deleted_at TEXT,
     upstream_deleted_at TEXT,
     upstream_kind TEXT,
-    shown_at TEXT
+    shown_at TEXT,
+    reply_to_status_id TEXT,
+    reply_to_handle TEXT,
+    conversation_id TEXT
   );
 
 CREATE TABLE profile_media (
@@ -538,6 +541,7 @@ CREATE TABLE x_reposts (
     author_handle TEXT,
     first_seen_at TEXT NOT NULL,
     retweet_id TEXT,
+    reposted_at TEXT,
     PRIMARY KEY (status_id, account_handle)
   );
 
@@ -551,6 +555,8 @@ CREATE TABLE x_statuses (
     raw_json TEXT,
     quoted_at TEXT,
     reposted_at TEXT,
+    replied_at TEXT,
+    quote_json TEXT,
     listed_at TEXT,
     keyword INTEGER NOT NULL DEFAULT 0,
     manual_decision TEXT,
@@ -608,6 +614,10 @@ CREATE INDEX posts_bilibili_account_idx ON posts (account_handle) WHERE source =
 CREATE INDEX posts_deleted_idx ON posts (id) WHERE deleted_at IS NOT NULL;
 
 CREATE INDEX posts_instant_idx ON posts (julianday(published_at) DESC, id);
+
+CREATE INDEX posts_reply_to_idx
+    ON posts (reply_to_status_id)
+    WHERE reply_to_status_id IS NOT NULL;
 
 CREATE INDEX posts_url_published_at_idx ON posts (url, published_at DESC);
 

@@ -37,7 +37,7 @@ Commands:
   responses    List or export captured source responses
   migrate-llm  Store OPENAI_API_KEY as the encrypted key of the openai-default provider (-force replaces)
   variants     Make the smaller copies of the LINE BLOG, Works and Journey images (-data, -out)
-  x-archive    Import X account exports and review the posts an earlier import added (import, check, apply)
+  x-archive    Review unlisted posts an earlier import added (check, apply; import is disabled)
   web-bot-auth-key  Print a new WEB_BOT_AUTH_KEY line and its keyid
   totp-secret  Print a new ADMIN_TOTP_SECRET line and its otpauth:// address
   totp-reset   Remove the one-time code bound in the console (-database <path>)

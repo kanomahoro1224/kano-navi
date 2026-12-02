@@ -26,6 +26,10 @@ type Quote struct {
 	MediaKinds      []string `json:"-"`
 	MediaVideoURLs  []string `json:"-"`
 	AuthorAvatarURL string   `json:"-"`
+	// NestedQuote is a status this quoted or reposted status itself quotes
+	// (one level deep). It is kept off posts.quote_json and stored only on
+	// pooled x_statuses rows.
+	NestedQuote *Quote `json:"-"`
 }
 
 const (
@@ -55,6 +59,10 @@ func QuoteOf(payload map[string]any) *Quote {
 }
 
 func quoteFrom(m map[string]any) *Quote {
+	return quoteFromDepth(m, 0)
+}
+
+func quoteFromDepth(m map[string]any, depth int) *Quote {
 	id := firstString(m, "tweetID", "tweetId", "id", "id_str")
 	if !statusIDPattern.MatchString(id) {
 		id = statusIDIn(firstString(m, "tweetURL", "url"))
@@ -94,6 +102,23 @@ func quoteFrom(m map[string]any) *Quote {
 	q.MediaURLs = media[:min(len(media), maxQuoteMedia)]
 	q.MediaKinds = itemKinds(items)[:len(q.MediaURLs)]
 	q.MediaVideoURLs = itemVideos(items)[:len(q.MediaURLs)]
+	if depth == 0 {
+		var nested *Quote
+		for _, k := range quoteKeys {
+			if inner := object(m[k]); len(inner) > 0 {
+				nested = quoteFromDepth(inner, depth+1)
+				break
+			}
+		}
+		if nested == nil {
+			if nestedID := statusIDIn(firstString(m, "qrtURL", "qrt_url")); nestedID != "" {
+				nested = &Quote{ID: nestedID, URL: quoteURL("", nestedID), Unavailable: true}
+			}
+		}
+		if nested != nil && nested.ID != q.ID {
+			q.NestedQuote = nested
+		}
+	}
 	return q
 }
 

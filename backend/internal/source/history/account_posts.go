@@ -20,7 +20,7 @@ const xUsersURL = "https://api.x.com/2/users/"
 var xUserIDPattern = regexp.MustCompile(`^\d{1,19}$`)
 
 // XAPI serves the timed X chain's API method through the user posts
-// timeline: an account's own posts newest first, without reposts or replies,
+// timeline: an account's posts, replies and reposts newest first,
 // newer than since_id and older than until_id. It shares the fetcher's
 // client, so the credential travels only in the Authorization header with
 // the same timeout, response limit and rejected redirects as the manual API
@@ -33,8 +33,8 @@ type XAPI struct {
 	ids map[string]string
 }
 
-// AccountPosts reads one page of the account's own posts. Failures carry
-// the manual API method's controlled source_api_* codes.
+// AccountPosts reads one page of the account's posts, replies and reposts.
+// Failures carry the manual API method's controlled source_api_* codes.
 func (x *XAPI) AccountPosts(ctx context.Context, query xsource.APIQuery) (xsource.APIPage, error) {
 	id, err := x.userID(ctx, query.Account)
 	if err != nil {
@@ -42,7 +42,6 @@ func (x *XAPI) AccountPosts(ctx context.Context, query xsource.APIQuery) (xsourc
 	}
 	values := url.Values{}
 	values.Set("max_results", strconv.Itoa(min(max(query.Max, 5), 100)))
-	values.Set("exclude", "retweets,replies")
 	setPostFields(values)
 	for key, value := range map[string]string{"since_id": query.SinceID, "until_id": query.UntilID, "start_time": query.StartTime, "pagination_token": query.Token} {
 		if value != "" {

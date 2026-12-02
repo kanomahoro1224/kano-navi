@@ -55,24 +55,25 @@ stored post and never writes either (see
 ## Reposts
 
 Timeline pages list an own account's repost under the original status's ID,
-time and author, with `reposted_by` naming the account; X API answers list
+time and author, with `reposted_by` naming the account (including a self-repost
+of one of the account's own statuses); X API answers list
 it as a post of its own ID that references the status as `retweeted`. A
 vxtwitter detail answer for a repost's own ID names the reposting account as
 its author, words itself `RT @author: …` and carries the reposted status
 under `retweet`. Before using that evidence, the detail answer must explicitly
 name the requested outer status ID (`tweetID`, `tweetId` or `id`); a missing
 or different ID fails with `x_invalid_response` and keeps the stored post.
-None of them is ever a post or a cursor, pending or gap
+None of them is ever a post or a pending or gap
 entry: a verified detail answer with `retweet` drops a pending ID with
 `x_status_repost` and finishes a refresh. Recent synchronization, detail
 requests and manual fetches record each repost in `x_reposts`: the reposted
-status ID, the reposting account and, when known, the status's author and
-the repost's first known own ID, with the time it was first seen, which a
-later listing keeps. Every distinct own ID is retained separately as the
-[data model](../data-model/posts.md#reposts-stored-as-posts) describes, including
-multiple reposts of one original in an X API page. The board shows a reposted
-status only once an operator promotes it (below). The timed X API method asks for the
-account's posts without retweets, so it records none.
+status ID, the reposting account and, when known, the status's author,
+the repost's first known own ID, `reposted_at` (the repost's own creation or
+Snowflake timestamp when known, otherwise `first_seen_at`) and the time it was
+first seen, which a later listing keeps. Every distinct own ID is retained
+separately as the [data model](../data-model/posts.md#reposts-stored-as-posts)
+describes, including multiple reposts of one original in an X API page. The
+board shows a reposted status only once an operator promotes it (below).
 
 A detail answer that carries `retweet` with the reposting account as its
 author is never a post: when the reposted status has no ID, or the requested
@@ -85,7 +86,11 @@ supported are retired, in the same transaction (see
 write stores a post under that ID.
 
 Every reposted status the listing or answer carries enters the pool with
-`reposted_at`, whatever its author, and its reasons are evaluated again; a
+`reposted_at` and any nested quoted status in `x_statuses.quote_json`, whatever
+its author, registers its own and nested quote images and video/GIF MP4 files
+under `owner_type='x_status'` (`status-image`, `status-video`,
+`status-quote-image`, `status-quote-video`) so the media step caches them, and
+re-evaluates its reasons; a
 repost item without the status only marks a pooled row reposted. A
 [related account](x-accounts.md#related-accounts)'s status, unless its own timeline
 stored it first, is translated for the `reposted` reason and promoted by a

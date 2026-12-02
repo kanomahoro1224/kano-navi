@@ -5,7 +5,8 @@ The read methods each source offers to fetches.
 ## X timeline method
 
 Timeline fetches page the public FxTwitter timeline
-(`api.fxtwitter.com/2/profile/<handle>/statuses`) newest first. FxTwitter
+(`api.fxtwitter.com/2/profile/<handle>/statuses?with_replies=true`) newest
+first. FxTwitter
 lists 20 statuses a page whatever `count` a request names, so a `count` of
 200 takes ten pages, more than the default
 [page budget](manual-fetches.md#budgets-and-checkpoints). A `count` fetch always begins at the
@@ -15,8 +16,11 @@ its budget stops short of its count reports
 An `all` fetch the budget stops reports `history_page_budget_reached` and
 continues when repeated. Each status is stored from the timeline page itself, without
 vxtwitter detail requests or the incremental pending queue. A `count` fetch
-stops after the account's newest `count` own statuses, and an `all` fetch at
-the end of the timeline. Reposts are skipped and replies are not listed. A
+stops after the account's newest `count` own statuses (posts and replies), and
+an `all` fetch at the end of the timeline. Reposts are recorded in `x_reposts`
+and `x_statuses` (with their media linked for caching), and `reply` posts
+record their kind and reply target fields without creating schedule-image
+candidates. A
 status the timeline lists without usable content is counted as failed and
 reported as `<id>: x_invalid_response`; a timeline that ends before a `count`
 fetch's count reports `x_timeline_end`. Timeline pages use the X source

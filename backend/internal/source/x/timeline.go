@@ -43,7 +43,7 @@ func (a *Adapter) TimelineStatuses(ctx context.Context, account, cursor string, 
 	if !handlePattern.MatchString(account) {
 		return TimelineStatuses{}, &Error{Code: ErrInvalidResponse, Err: errors.New("invalid account")}
 	}
-	body, err := a.Client.Timeline(ctx, account, cursor, count)
+	body, err := a.Client.TimelineWithReplies(ctx, account, cursor, count, true)
 	if err != nil {
 		return TimelineStatuses{}, err
 	}
@@ -73,16 +73,28 @@ func parseTimelineStatuses(body []byte, account string) (TimelineStatuses, error
 		quotedObj := object(status["quote"])
 		quotedAuthor := object(quotedObj["author"])
 		quoteAvatar := extractAuthorAvatarURL(quotedAuthor, quotedObj)
-		if !statusIDPattern.MatchString(id) || !strings.EqualFold(stringValue(author["screen_name"]), account) {
+		if statusIDPattern.MatchString(id) && strings.EqualFold(repostedBy(status), account) {
 			if len(author) > 0 {
 				status["author"] = map[string]any{"screen_name": author["screen_name"], "name": author["name"]}
+			}
+			if len(quotedAuthor) > 0 {
+				quotedObj["author"] = map[string]any{"screen_name": quotedAuthor["screen_name"], "name": quotedAuthor["name"]}
 			}
 			if repost, ok := timelineRepost(status, account); ok {
 				if repost.Status != nil && repost.Status.AuthorAvatarURL == "" {
 					repost.Status.AuthorAvatarURL = authorAvatar
 				}
+				if repost.Status != nil && repost.Status.NestedQuote != nil {
+					if repost.Status.NestedQuote.AuthorAvatarURL == "" {
+						repost.Status.NestedQuote.AuthorAvatarURL = quoteAvatar
+					}
+					recordDiscoveredAvatar(page.Avatars, repost.Status.NestedQuote.AuthorHandle, repost.Status.NestedQuote.AuthorAvatarURL)
+				}
 				page.Reposts = append(page.Reposts, repost)
 			}
+			continue
+		}
+		if !statusIDPattern.MatchString(id) || !strings.EqualFold(stringValue(author["screen_name"]), account) {
 			continue
 		}
 		// Every status repeats the whole author profile; the post keeps its name.
@@ -241,7 +253,7 @@ func (a *Adapter) discoverTimeline(ctx context.Context, account string, opts Opt
 	read := 0
 	timeline := func(cursor string) (timelinePage, error) {
 		read++
-		body, err := a.Client.Timeline(ctx, account, cursor, TimelinePageSize)
+		body, err := a.Client.TimelineWithReplies(ctx, account, cursor, TimelinePageSize, !opts.ExcludeReplies)
 		if err != nil {
 			return timelinePage{}, err
 		}

@@ -56,14 +56,20 @@ wording (including `raw_json.search_text`) and applies the existing text/image
 and manual-review gates. The index is non-unique because multiple stored records
 can share a source URL.
 
-Startup also additively creates two partial post indexes for the board
-snapshot: `posts_account_instant_idx` on
+Startup also additively creates three partial post indexes:
+`posts_account_instant_idx` on
 `posts(lower(COALESCE(account_handle, '')), julianday(published_at) DESC, id)`
 over the own posts the public pages show (see
 [Post visibility](posts.md#post-visibility)), which lists the accounts and
-each account's newest posts, and `posts_bilibili_account_idx` on
+each account's newest posts; `posts_bilibili_account_idx` on
 `posts(account_handle)` over the Bilibili posts, which lists the Bilibili
-accounts. Neither changes a stored row. A stored index whose definition
+accounts; and `posts_reply_to_idx` on `posts(reply_to_status_id)` where
+`reply_to_status_id IS NOT NULL` for reply-parent lookups. Startup backfills
+`posts.reply_to_status_id`, `posts.reply_to_handle` and `posts.conversation_id`
+from stored X `raw_json` once (`x_reply_fields_backfilled`), fills missing
+`x_reposts.reposted_at` from `retweet_id` Snowflake timestamps or
+`first_seen_at`, and links stored reposted `x_statuses` media once
+(`x_repost_media_backfilled`). None of these steps changes stored content rows. A stored index whose definition
 differs from the schema's (`redefinedIndexes` in
 `backend/internal/store/sqlite/post_visibility_upgrade.go`) is dropped and
 created again, and a stored post index the schema does not define

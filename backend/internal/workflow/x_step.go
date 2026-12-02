@@ -85,6 +85,8 @@ func (x *XRecentExecutor) Execute(ctx context.Context, in StepInput) (AttemptRes
 	// Posts read straight from timeline pages, pending IDs waiting for their
 	// backoff, and pending IDs the run stopped requesting.
 	fromTimeline, held := 0, 0
+	// Replies to other accounts and own-account reposts seen during the run.
+	replies, reposts := 0, 0
 	// Operator refreshes whose detail request was made.
 	refreshed := 0
 	dropped := []string{}
@@ -155,6 +157,12 @@ func (x *XRecentExecutor) Execute(ctx context.Context, in StepInput) (AttemptRes
 		discovered += result.DiscoveredCount
 		requested += result.RequestedCount
 		total += len(result.Posts)
+		for _, p := range result.Posts {
+			if p.Kind == xsource.StatusReply {
+				replies++
+			}
+		}
+		reposts += len(result.Reposts)
 		if result.Discovery == xsource.DiscoveryAPI {
 			apiPosts += len(result.FromListing)
 		} else {
@@ -222,6 +230,12 @@ func (x *XRecentExecutor) Execute(ctx context.Context, in StepInput) (AttemptRes
 	}
 	if refreshed > 0 {
 		out["refreshed"] = refreshed
+	}
+	if replies > 0 {
+		out["replies"] = replies
+	}
+	if reposts > 0 {
+		out["reposts"] = reposts
 	}
 	return AttemptResult{Status: status, Result: out}, nil
 }
@@ -329,6 +343,7 @@ func (x *XRecentExecutor) ReadRelated(ctx context.Context, base xsource.Options,
 		}
 		opts := base
 		opts.Chain = []string{xsource.DiscoveryTimeline}
+		opts.ExcludeReplies = true
 		opts.MaxDetailRequests, opts.RefreshKnown = 0, 0
 		opts.PendingIDs, opts.PendingRetries, opts.RefreshIDs = nil, nil, nil
 		opts.KnownIDs, opts.CursorID, opts.Gap, opts.GapCeilings = state.KnownIDs, state.CursorID, state.Gap, state.GapCeilings

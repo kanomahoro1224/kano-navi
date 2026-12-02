@@ -1,7 +1,6 @@
 package main
 
 import (
-	"archive/zip"
 	"bufio"
 	"context"
 	"encoding/json"
@@ -13,7 +12,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -26,12 +24,9 @@ import (
 	"github.com/yexca/kano-navi/backend/internal/store/sqlite"
 )
 
-const xArchiveUsage = `Usage: kano-go x-archive <import|check|apply> [flags]
+const xArchiveUsage = `Usage: kano-go x-archive <check|apply> [flags]
 
-  import  -dir <export directory> [-account <handle>] [-keep-unlisted] [-dry-run]
-          Writes each <handle>.json export as the account's own posts, stores the
-          photos of <handle>-media.zip, and marks an earlier import's posts the
-          export does not list as unlisted, which keeps them off the public pages.
+  import  Disabled; use manual X timeline or X API fetches instead.
   check   -out <decisions.jsonl> [-capture <directory>] [-limit <n>] [-interval <d>] [-min-interval <d>] [-max-interval <d>]
           Reads each unlisted post once from the X detail source and appends
           what it is; run it against a copy of the database. The earlier
@@ -48,14 +43,15 @@ func runXArchive(args []string) int {
 		fmt.Fprintln(os.Stderr, xArchiveUsage)
 		return 2
 	}
+	if args[0] == "import" {
+		return fail("x-archive import is disabled; use manual X timeline or X API fetches instead", 2)
+	}
 	if err := dotenv.Load(".env"); err != nil {
 		return fail("environment file could not be read", 2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	switch args[0] {
-	case "import":
-		return runXArchiveImport(ctx, args[1:])
 	case "check":
 		return runXArchiveCheck(ctx, args[1:])
 	case "apply":
@@ -63,161 +59,6 @@ func runXArchive(args []string) int {
 	}
 	fmt.Fprintln(os.Stderr, xArchiveUsage)
 	return 2
-}
-
-type accountList []string
-
-func (a *accountList) String() string { return strings.Join(*a, ",") }
-func (a *accountList) Set(value string) error {
-	*a = append(*a, strings.TrimPrefix(strings.TrimSpace(value), "@"))
-	return nil
-}
-
-var exportName = regexp.MustCompile(`^([A-Za-z0-9_]{1,30})\.json$`)
-
-func runXArchiveImport(ctx context.Context, args []string) int {
-	flags := flag.NewFlagSet("kano-go x-archive import", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	database := flags.String("database", config.DefaultDatabasePath, "path to the SQLite snapshot")
-	dir := flags.String("dir", "", "directory holding <handle>.json and <handle>-media.zip")
-	keep := flags.Bool("keep-unlisted", false, "leave an earlier import's unlisted posts unmarked")
-	dryRun := flags.Bool("dry-run", false, "count what the import would do and write nothing")
-	var only accountList
-	flags.Var(&only, "account", "import only this account (repeatable)")
-	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || *dir == "" {
-		return fail("invalid arguments for x-archive import", 2)
-	}
-	accounts, err := exportAccounts(*dir, only)
-	if err != nil {
-		return fail(err.Error(), 2)
-	}
-	synchronized := xsource.OptionsFromEnv().Handles
-	imports := make([]sqlite.XArchiveImport, 0, len(accounts))
-	for _, account := range accounts {
-		path := filepath.Join(*dir, account+".json")
-		info, statErr := os.Stat(path)
-		file, openErr := os.Open(path)
-		if statErr != nil || openErr != nil {
-			return fail("export "+account+".json could not be read", 1)
-		}
-		posts, stats, parseErr := xsource.ParseArchive(file, account, info.ModTime().UTC().Format(time.RFC3339))
-		file.Close()
-		if parseErr != nil {
-			return fail("export "+account+".json is not an account export", 1)
-		}
-		fmt.Printf("%s: %d records, %d posts, %d replies, %d reposts, %d of other accounts, %d unreadable\n",
-			account, stats.Records, stats.Posts, stats.Replies, stats.Reposts, stats.OtherAccount, stats.Invalid)
-		imports = append(imports, sqlite.XArchiveImport{
-			Account:      account,
-			Posts:        posts,
-			Synchronized: slices.ContainsFunc(synchronized, func(h string) bool { return strings.EqualFold(h, account) }),
-			HideUnlisted: !*keep,
-		})
-	}
-	store, err := sqlite.OpenStandalone(*database)
-	if err != nil {
-		return fail("database unavailable", 1)
-	}
-	defer store.Close()
-	results, err := store.ImportXArchives(ctx, imports, *dryRun)
-	if err != nil {
-		return fail("export could not be imported", 1)
-	}
-	for i, r := range results {
-		fmt.Printf("%s: %d added, %d rewritten (%d moved from another account), %d kept as synchronized, %d skipped; marked %d replies and %d others unlisted for review, %d more an operator hides",
-			imports[i].Account, r.Added, r.Rewritten, r.Reassigned, r.KeptSynchronized, r.Skipped, r.HiddenReply, r.HiddenUnlisted, r.AlreadyHidden)
-		if r.ArchiveAccountAdded {
-			fmt.Print("; added as an archive-only account")
-		}
-		fmt.Println()
-	}
-	for _, in := range imports {
-		saved, matched, err := importArchivePhotos(ctx, store, *dir, in, *dryRun)
-		if err != nil {
-			return fail("photos of "+in.Account+" could not be stored", 1)
-		}
-		if *dryRun {
-			fmt.Printf("%s: %d photos in the media archive\n", in.Account, matched)
-		} else {
-			fmt.Printf("%s: %d of %d photos stored from the media archive\n", in.Account, saved, matched)
-		}
-	}
-	if *dryRun {
-		fmt.Println("Dry run: nothing was written.")
-	}
-	return 0
-}
-
-// exportAccounts lists the directory's account exports, or checks the
-// requested ones exist.
-func exportAccounts(dir string, only []string) ([]string, error) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, errors.New("export directory could not be read")
-	}
-	found := []string{}
-	for _, entry := range entries {
-		if m := exportName.FindStringSubmatch(entry.Name()); m != nil && entry.Type().IsRegular() {
-			found = append(found, m[1])
-		}
-	}
-	if len(only) == 0 {
-		if len(found) == 0 {
-			return nil, errors.New("no <handle>.json export in the directory")
-		}
-		return found, nil
-	}
-	for _, account := range only {
-		if !slices.Contains(found, account) {
-			return nil, errors.New("no export for " + account)
-		}
-	}
-	return only, nil
-}
-
-// importArchivePhotos stores the media archive's photos of the account's
-// posts. A missing archive stores none; the media step downloads them.
-func importArchivePhotos(ctx context.Context, store *sqlite.Store, dir string, in sqlite.XArchiveImport, dryRun bool) (saved, matched int, err error) {
-	archive, openErr := zip.OpenReader(filepath.Join(dir, in.Account+"-media.zip"))
-	if openErr != nil {
-		return 0, 0, nil
-	}
-	defer archive.Close()
-	byID := make(map[string]*xsource.Post, len(in.Posts))
-	for i := range in.Posts {
-		byID[in.Posts[i].ID] = &in.Posts[i]
-	}
-	for _, file := range archive.File {
-		if ctx.Err() != nil {
-			return saved, matched, ctx.Err()
-		}
-		id, position, ok := xsource.ArchiveMediaFile(filepath.Base(file.Name))
-		post := byID[id]
-		if !ok || post == nil || position >= len(post.MediaURLs) || (position < len(post.MediaKinds) && post.MediaKinds[position] != xsource.MediaPhoto) {
-			continue
-		}
-		matched++
-		if dryRun || file.UncompressedSize64 > 10<<20 {
-			continue
-		}
-		reader, e := file.Open()
-		if e != nil {
-			continue
-		}
-		content, e := io.ReadAll(io.LimitReader(reader, 10<<20+1))
-		reader.Close()
-		if e != nil {
-			continue
-		}
-		stored, e := store.SaveXArchiveImage(ctx, post.MediaURLs[position], content)
-		if e != nil {
-			return saved, matched, e
-		}
-		if stored {
-			saved++
-		}
-	}
-	return saved, matched, nil
 }
 
 // pace spaces detail requests: a random spread around the interval, which

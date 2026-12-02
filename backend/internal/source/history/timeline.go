@@ -123,10 +123,14 @@ func (f *Fetcher) FetchTimeline(ctx context.Context, request Request) (Result, e
 				continue
 			}
 			posts = append(posts, *status.Post)
-			if len(status.Post.MediaURLs) > 0 && matchesKeyword(status.Post.Text, f.Options.ScheduleKeywords) {
+			if status.Post.Kind == xsource.StatusReply {
+				result.Replies++
+			}
+			if status.Post.Kind != xsource.StatusReply && len(status.Post.MediaURLs) > 0 && matchesKeyword(status.Post.Text, f.Options.ScheduleKeywords) {
 				candidates = append(candidates, xsource.ScheduleCandidate{PostID: status.Post.ID, SourceURL: status.Post.URL, MediaURL: status.Post.MediaURLs[0], AccountHandle: request.Account})
 			}
 		}
+		result.Reposts += len(page.Reposts)
 		following := page.Next
 		switch {
 		case counted && previous+result.Listed >= window.Count:

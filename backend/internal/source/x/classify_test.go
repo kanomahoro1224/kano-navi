@@ -106,4 +106,44 @@ func TestAPIPostsTellTheirKind(t *testing.T) {
 			t.Fatalf("%s: kind %q, raw says %q, want %q", post.ID, post.Kind, StatusKind(post.Raw, "kano"), want[i])
 		}
 	}
+	if p := posts[2]; p.ReplyToStatusID != "1900000000000000001" || p.ReplyToHandle != "fan_synthetic" || p.ReplyParent == nil || p.ReplyParent.ID != "1900000000000000001" || p.ReplyParent.Text != "a fan's question" {
+		t.Fatalf("reply parent=%+v post=%+v", p.ReplyParent, p)
+	}
+	if p := posts[3]; p.ReplyToStatusID != "1900000000000000002" || p.ReplyToHandle != "" || p.ReplyParent != nil {
+		t.Fatalf("missing parent post=%+v", p)
+	}
+}
+
+func TestReplyTargetReadsStructuredFields(t *testing.T) {
+	for name, tc := range map[string]struct {
+		payload    map[string]any
+		wantID     string
+		wantHandle string
+		wantConvID string
+	}{
+		"fx object": {
+			payload:    map[string]any{"replying_to": map[string]any{"screen_name": "@fan_synthetic", "post": "1900000000000000001"}, "conversation_id": "1900000000000000000"},
+			wantID:     "1900000000000000001",
+			wantHandle: "fan_synthetic",
+			wantConvID: "1900000000000000000",
+		},
+		"vx flat": {
+			payload:    map[string]any{"replyingTo": "Kano_2525", "replyingToID": "1900000000000000002", "conversationID": "1900000000000000002"},
+			wantID:     "1900000000000000002",
+			wantHandle: "Kano_2525",
+			wantConvID: "1900000000000000002",
+		},
+		"id only": {
+			payload: map[string]any{"replying_to_status": "1900000000000000003"},
+			wantID:  "1900000000000000003",
+		},
+		"invalid values ignored": {
+			payload: map[string]any{"replying_to": map[string]any{"screen_name": "bad handle!", "post": "abc"}, "conversation_id": "nope"},
+		},
+	} {
+		gotID, gotHandle, gotConv := ReplyTarget(tc.payload)
+		if gotID != tc.wantID || gotHandle != tc.wantHandle || gotConv != tc.wantConvID {
+			t.Fatalf("%s: got (%q,%q,%q) want (%q,%q,%q)", name, gotID, gotHandle, gotConv, tc.wantID, tc.wantHandle, tc.wantConvID)
+		}
+	}
 }

@@ -137,9 +137,9 @@ platform identifier as a path component.
 
 After the images and their copies, the media step downloads the MP4 files
 of X videos and GIFs (`x-video` assets, see
-[Database Model](layout-and-model.md#database-model)) whose post is not
-deleted: never-checked files first, newest post first, then failures whose
-retry is due, with the image queue's backoff and codes. At most 20 files
+[Database Model](layout-and-model.md#database-model)) linked to a live post or
+to a reposted `x_statuses` row: never-checked files first, newest owner first,
+then failures whose retry is due, with the image queue's backoff and codes. At most 20 files
 per step, none started after three minutes; a file may run two minutes
 past that, so the pass ends within five. A `media_rate_limited` answer ends
 the pass. Its counts are the step result's `videos`

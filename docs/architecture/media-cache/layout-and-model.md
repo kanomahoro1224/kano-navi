@@ -86,11 +86,14 @@ under the same post: one link per distinct picture, at most 32 each, and one
 asset per picture however many posts use it. They are downloaded like any
 asset, shown only inside the post's original wording (see
 [Bilibili stickers](../data-model/bilibili-stickers.md)) and never schedule
-candidates. A row of the X or Bilibili status pool has
-no media link: a related account's status registers its images as
-`post-image` links only when it is promoted into posts (see
-[Related accounts](../sources/x-accounts.md#related-accounts)), so nothing is downloaded
-for statuses that stay in the pool.
+candidates. A row of the Bilibili status pool, or an unpromoted related-account or quoted
+row of the X status pool, has no media link: a related account's status
+registers its images as `post-image` links only when it is promoted into posts
+(see [Related accounts](../sources/x-accounts.md#related-accounts)). A reposted
+X status (`x_statuses.reposted_at IS NOT NULL`) links its own images and
+video/GIF MP4 files under `owner_type='x_status'` (`status-image`,
+`status-video`, plus `status-quote-image` and `status-quote-video` for any
+nested quote), so the media step caches repost media alongside posts.
 
 The `media_url`, `thumbnail_url`, and image URL columns of content tables are
 source-snapshot fields and are not treated as safe browser URLs by the

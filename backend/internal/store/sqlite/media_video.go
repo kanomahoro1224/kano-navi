@@ -41,7 +41,7 @@ var (
 
 // PendingVideos lists the x-video assets the video pass downloads: never
 // checked files and failures whose retry is due, of posts that are not
-// deleted, newest post first.
+// deleted or reposted pooled statuses, newest first.
 func (s *Store) PendingVideos(ctx context.Context, limit int) ([]PendingMedia, error) {
 	if s == nil || !s.workflowWritable || limit < 1 || limit > 100 {
 		return nil, ErrSourceWrite
@@ -51,11 +51,17 @@ func (s *Store) PendingVideos(ctx context.Context, limit int) ([]PendingMedia, e
 			a.status='pending'
 			OR (a.status IN('failed','missing') AND a.last_error IN`+retryableMediaErrors+`
 				AND a.next_retry_at IS NOT NULL AND julianday(a.next_retry_at)<=julianday(?)))
-		AND EXISTS (SELECT 1 FROM media_links ml JOIN posts p ON p.id=ml.owner_id
-			WHERE ml.media_id=a.id AND ml.owner_type='post' AND ml.role IN(?,?) AND p.deleted_at IS NULL)
-		ORDER BY a.last_checked_at IS NOT NULL,(SELECT MAX(julianday(p.published_at)) FROM media_links ml JOIN posts p ON p.id=ml.owner_id
-			WHERE ml.media_id=a.id AND ml.owner_type='post') DESC,a.created_at,a.id LIMIT ?`,
-		mediaSourceXVideo, workflowTime(time.Now()), rolePostVideo, roleQuoteVideo, limit)
+		AND (
+			EXISTS (SELECT 1 FROM media_links ml JOIN posts p ON p.id=ml.owner_id
+				WHERE ml.media_id=a.id AND ml.owner_type='post' AND ml.role IN(?,?) AND p.deleted_at IS NULL)
+			OR EXISTS (SELECT 1 FROM media_links ml JOIN x_statuses xs ON xs.id=ml.owner_id
+				WHERE ml.media_id=a.id AND ml.owner_type=? AND ml.role IN(?,?) AND xs.reposted_at IS NOT NULL)
+		)
+		ORDER BY a.last_checked_at IS NOT NULL,(SELECT MAX(COALESCE(
+			(SELECT julianday(p.published_at) FROM posts p WHERE ml.owner_type='post' AND p.id=ml.owner_id),
+			(SELECT julianday(COALESCE(xs.reposted_at,xs.published_at)) FROM x_statuses xs WHERE ml.owner_type=? AND xs.id=ml.owner_id)
+		)) FROM media_links ml WHERE ml.media_id=a.id) DESC,a.created_at,a.id LIMIT ?`,
+		mediaSourceXVideo, workflowTime(time.Now()), rolePostVideo, roleQuoteVideo, mediaOwnerXStatus, roleStatusVideo, roleStatusQuoteVideo, mediaOwnerXStatus, limit)
 	if err != nil {
 		return nil, ErrSourceWrite
 	}
@@ -81,9 +87,13 @@ func (s *Store) RemainingVideos(ctx context.Context) (int, error) {
 	}
 	var count int
 	if s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM media_assets a WHERE a.source=? AND a.status='pending' AND a.last_checked_at IS NULL
-		AND EXISTS (SELECT 1 FROM media_links ml JOIN posts p ON p.id=ml.owner_id
-			WHERE ml.media_id=a.id AND ml.owner_type='post' AND ml.role IN(?,?) AND p.deleted_at IS NULL)`,
-		mediaSourceXVideo, rolePostVideo, roleQuoteVideo).Scan(&count) != nil {
+		AND (
+			EXISTS (SELECT 1 FROM media_links ml JOIN posts p ON p.id=ml.owner_id
+				WHERE ml.media_id=a.id AND ml.owner_type='post' AND ml.role IN(?,?) AND p.deleted_at IS NULL)
+			OR EXISTS (SELECT 1 FROM media_links ml JOIN x_statuses xs ON xs.id=ml.owner_id
+				WHERE ml.media_id=a.id AND ml.owner_type=? AND ml.role IN(?,?) AND xs.reposted_at IS NOT NULL)
+		)`,
+		mediaSourceXVideo, rolePostVideo, roleQuoteVideo, mediaOwnerXStatus, roleStatusVideo, roleStatusQuoteVideo).Scan(&count) != nil {
 		return 0, ErrSourceWrite
 	}
 	return count, nil

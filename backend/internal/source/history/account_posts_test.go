@@ -23,7 +23,8 @@ func TestAccountPostsReadsTheUserTimelineWithItsBounds(t *testing.T) {
 		case "/2/users/42/tweets":
 			query := r.URL.Query()
 			if query.Get("since_id") != "1900000000000000001" || query.Get("until_id") != "1900000000000000009" || query.Get("max_results") != "5" ||
-				query.Get("exclude") != "retweets,replies" || query.Get("pagination_token") != "" || !strings.Contains(query.Get("tweet.fields"), "note_tweet") ||
+				query.Get("exclude") != "" || query.Get("pagination_token") != "" || !strings.Contains(query.Get("tweet.fields"), "note_tweet") ||
+				!strings.Contains(query.Get("tweet.fields"), "conversation_id") ||
 				!strings.Contains(query.Get("user.fields"), "profile_image_url") {
 				t.Errorf("unexpected query %v", query)
 			}

@@ -18,9 +18,14 @@ import (
 // claims, so registering a file downloads nothing. No public read returns
 // these links yet.
 const (
-	rolePostVideo     = "post-video"
-	roleQuoteVideo    = "quote-video"
-	mediaSourceXVideo = "x-video"
+	rolePostVideo        = "post-video"
+	roleQuoteVideo       = "quote-video"
+	mediaOwnerXStatus    = "x_status"
+	roleStatusImage      = "status-image"
+	roleStatusVideo      = "status-video"
+	roleStatusQuoteImage = "status-quote-image"
+	roleStatusQuoteVideo = "status-quote-video"
+	mediaSourceXVideo    = "x-video"
 )
 
 // writeVideoFile links the MP4 file a video or GIF thumbnail plays to the
@@ -29,6 +34,11 @@ const (
 // post. A file an older answer listed as an image (an x asset, which the
 // image cache could never store) becomes a pending x-video asset.
 func writeVideoFile(ctx context.Context, tx *sql.Tx, postID, role, file, kind string, pos int, now string) error {
+	return writeOwnerVideoFile(ctx, tx, "post", postID, role, file, kind, pos, now)
+}
+
+// writeOwnerVideoFile links an x-video MP4 file to ownerType/ownerID at pos.
+func writeOwnerVideoFile(ctx context.Context, tx *sql.Tx, ownerType, ownerID, role, file, kind string, pos int, now string) error {
 	if file == "" || (kind != mediaKindVideo && kind != mediaKindGIF) {
 		return nil
 	}
@@ -36,7 +46,7 @@ func writeVideoFile(ctx context.Context, tx *sql.Tx, postID, role, file, kind st
 	if err != nil {
 		return nil
 	}
-	if err = replaceMediaLinkKind(ctx, tx, mediaSourceXVideo, file, "post", postID, role, pos, kind, now); err != nil {
+	if err = replaceMediaLinkKind(ctx, tx, mediaSourceXVideo, file, ownerType, ownerID, role, pos, kind, now); err != nil {
 		return err
 	}
 	_, err = tx.ExecContext(ctx, `UPDATE media_assets SET source=?,status='pending',last_error=NULL,last_checked_at=NULL,retry_attempts=0,next_retry_at=NULL,updated_at=?

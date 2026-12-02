@@ -73,9 +73,14 @@ func (s *Store) WriteXRecentReport(ctx context.Context, account string, result x
 			lookupErr := tx.QueryRowContext(ctx, `SELECT 1 FROM posts WHERE id=?`, p.ID).Scan(&exists)
 			if lookupErr == nil {
 				kept[p.ID] = true
-				listed, clearErr := recordXUpstreamState(ctx, tx, account, p.ID, p.Kind)
+				listed, clearErr := recordXUpstreamState(ctx, tx, account, p.ID, p.Kind, p.ReplyToStatusID, p.ReplyToHandle, p.ConversationID)
 				if clearErr != nil {
 					return out, ErrSourceWrite
+				}
+				if p.ReplyParent != nil {
+					if err = writeRepliedStatus(ctx, tx, p.ReplyParent, p.PublishedAt, now); err != nil {
+						return out, ErrSourceWrite
+					}
 				}
 				changed = changed || listed
 				continue
@@ -104,7 +109,7 @@ func (s *Store) WriteXRecentReport(ctx context.Context, account string, result x
 		case xsource.DroppedForeign:
 			// The answer carries the status, so it exists; another author
 			// wrote it.
-			marked, markErr = recordXUpstreamState(ctx, tx, account, dropped.ID, xsource.StatusForeign)
+			marked, markErr = recordXUpstreamState(ctx, tx, account, dropped.ID, xsource.StatusForeign, "", "", "")
 		}
 		if markErr != nil {
 			return out, ErrSourceWrite
@@ -153,13 +158,24 @@ func (s *Store) WriteXRecentReport(ctx context.Context, account string, result x
 
 // recordXUpstreamState records what an answer that carried an own stored
 // post's status says: the status exists, so its deleted-upstream mark is
-// cleared, and its kind, when the answer tells one, replaces the stored
-// one. It reports whether either changed. A promoted or soft-deleted post
-// is left alone.
-func recordXUpstreamState(ctx context.Context, tx *sql.Tx, account, id, kind string) (bool, error) {
-	return execChanged(ctx, tx, `UPDATE posts SET upstream_deleted_at=NULL,upstream_kind=COALESCE(?,upstream_kind)
+// cleared, its kind replaces the stored one when known, and any missing
+// reply target metadata is filled. It reports whether the row changed. A
+// promoted or soft-deleted post is left alone.
+func recordXUpstreamState(ctx context.Context, tx *sql.Tx, account, id, kind, replyToID, replyToHandle, conversationID string) (bool, error) {
+	return execChanged(ctx, tx, `UPDATE posts SET upstream_deleted_at=NULL,
+		upstream_kind=COALESCE(?,upstream_kind),
+		reply_to_status_id=COALESCE(reply_to_status_id,?),
+		reply_to_handle=COALESCE(reply_to_handle,?),
+		conversation_id=COALESCE(conversation_id,?)
 		WHERE id=? AND source='x' AND lower(account_handle)=lower(?) AND promoted_at IS NULL AND deleted_at IS NULL
-		AND (upstream_deleted_at IS NOT NULL OR upstream_kind IS NOT COALESCE(?,upstream_kind))`, nullable(kind), id, account, nullable(kind))
+		AND (upstream_deleted_at IS NOT NULL
+			OR upstream_kind IS NOT COALESCE(?,upstream_kind)
+			OR reply_to_status_id IS NOT COALESCE(reply_to_status_id,?)
+			OR reply_to_handle IS NOT COALESCE(reply_to_handle,?)
+			OR conversation_id IS NOT COALESCE(conversation_id,?))`,
+		nullable(kind), nullable(replyToID), nullable(replyToHandle), nullable(conversationID),
+		id, account,
+		nullable(kind), nullable(replyToID), nullable(replyToHandle), nullable(conversationID))
 }
 
 // execChanged runs an update and reports whether it changed a row.
@@ -272,7 +288,7 @@ func writeXPostAs(ctx context.Context, tx *sql.Tx, account string, p xsource.Pos
 	if len(p.MediaURLs) > 0 {
 		media = p.MediaURLs[0]
 	}
-	written, err := tx.ExecContext(ctx, `INSERT INTO posts(id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,raw_json,quote_json,upstream_kind) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET account_handle=excluded.account_handle,type=excluded.type,label=excluded.label,text=excluded.text,published_at=excluded.published_at,url=excluded.url,likes=excluded.likes,reposts=excluded.reposts,replies=excluded.replies,media_url=excluded.media_url,media_alt=excluded.media_alt,raw_json=excluded.raw_json,quote_json=excluded.quote_json,upstream_deleted_at=NULL,upstream_kind=COALESCE(excluded.upstream_kind,posts.upstream_kind) WHERE lower(posts.account_handle)=lower(excluded.account_handle) OR posts.account_handle IS NULL`, p.ID, "x", account, p.Type, p.Label, p.Text, p.PublishedAt, p.URL, p.Likes, p.Reposts, p.Replies, nullable(media), nullable(p.MediaAlt), string(raw), quoteJSON(p.Quote), nullable(p.Kind))
+	written, err := tx.ExecContext(ctx, `INSERT INTO posts(id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,raw_json,quote_json,upstream_kind,reply_to_status_id,reply_to_handle,conversation_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET account_handle=excluded.account_handle,type=excluded.type,label=excluded.label,text=excluded.text,published_at=excluded.published_at,url=excluded.url,likes=excluded.likes,reposts=excluded.reposts,replies=excluded.replies,media_url=excluded.media_url,media_alt=excluded.media_alt,raw_json=excluded.raw_json,quote_json=excluded.quote_json,upstream_deleted_at=NULL,upstream_kind=COALESCE(excluded.upstream_kind,posts.upstream_kind),reply_to_status_id=COALESCE(excluded.reply_to_status_id,posts.reply_to_status_id),reply_to_handle=COALESCE(excluded.reply_to_handle,posts.reply_to_handle),conversation_id=COALESCE(excluded.conversation_id,posts.conversation_id) WHERE lower(posts.account_handle)=lower(excluded.account_handle) OR posts.account_handle IS NULL`, p.ID, "x", account, p.Type, p.Label, p.Text, p.PublishedAt, p.URL, p.Likes, p.Reposts, p.Replies, nullable(media), nullable(p.MediaAlt), string(raw), quoteJSON(p.Quote), nullable(p.Kind), nullable(p.ReplyToStatusID), nullable(p.ReplyToHandle), nullable(p.ConversationID))
 	if err != nil {
 		return false, err
 	}
@@ -300,6 +316,11 @@ func writeXPostAs(ctx context.Context, tx *sql.Tx, account string, p xsource.Pos
 			if err = writeQuotedStatus(ctx, tx, p.Quote, p.PublishedAt, now); err != nil {
 				return false, err
 			}
+		}
+	}
+	if own && p.ReplyParent != nil {
+		if err = writeRepliedStatus(ctx, tx, p.ReplyParent, p.PublishedAt, now); err != nil {
+			return false, err
 		}
 	}
 	return true, nil

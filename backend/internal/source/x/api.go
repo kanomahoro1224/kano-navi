@@ -119,11 +119,19 @@ func APIPosts(payload map[string]any, account string) ([]Post, int, string, erro
 		// The reply fields as FxTwitter names them, so StatusKind reads the
 		// post's shape; null when the post answers no status.
 		raw["replying_to"] = nil
+		if conv := stringValue(entry["conversation_id"]); statusIDPattern.MatchString(conv) {
+			raw["conversation_id"] = conv
+		}
+		var replyParent *Quote
 		if replied := referenceOf(entry, "replied_to"); replied != "" {
 			to := map[string]any{"post": replied}
 			if parent, found := referenced[replied]; found {
 				if handle := stringValue(users[stringValue(parent["author_id"])]["username"]); handle != "" {
 					to["screen_name"] = handle
+				}
+				if mapped := quoteFrom(apiQuote(parent, users, media)); mapped != nil && !mapped.Unavailable && mapped.ID == replied {
+					mapped.AuthorAvatarURL = extractAuthorAvatarURL(users[stringValue(parent["author_id"])], nil)
+					replyParent = mapped
 				}
 			}
 			raw["replying_to"] = to
@@ -141,6 +149,7 @@ func APIPosts(payload map[string]any, account string) ([]Post, int, string, erro
 			return nil, read, "", &Error{Code: ErrInvalidResponse}
 		}
 		post.AuthorAvatarURL = extractAuthorAvatarURL(author, nil)
+		post.ReplyParent = replyParent
 		if qID := referenceOf(entry, "quoted"); qID != "" && post.Quote != nil {
 			if qStatus := referenced[qID]; qStatus != nil {
 				post.Quote.AuthorAvatarURL = extractAuthorAvatarURL(users[stringValue(qStatus["author_id"])], nil)

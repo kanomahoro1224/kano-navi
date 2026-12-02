@@ -254,3 +254,128 @@ func TestIDAfterComparesDecimalIDs(t *testing.T) {
 		}
 	}
 }
+
+func TestTimelineRequestsWithRepliesUnlessExcluded(t *testing.T) {
+	seen := []string{}
+	rt := fakeRoundTripper(func(r *http.Request) (*http.Response, error) {
+		seen = append(seen, r.URL.Query().Get("with_replies"))
+		return response(200, timelineBody("", statusAt(timelineNow.Add(-time.Hour))+"@kano")), nil
+	})
+	a := NewAdapter(NewClient(&http.Client{Transport: rt}), Options{BootstrapDays: 7, DiscoveryLimit: 10, MaxDetailRequests: 0})
+	a.Now = func() time.Time { return timelineNow }
+	if _, err := a.FetchRecent(context.Background(), "kano", a.Options); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.TimelineStatuses(context.Background(), "kano", "", 20); err != nil {
+		t.Fatal(err)
+	}
+	excluded := a.Options
+	excluded.ExcludeReplies = true
+	if _, err := a.FetchRecent(context.Background(), "kano", excluded); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(seen, ",") != "true,true," {
+		t.Fatalf("with_replies queries=%v, want [true true \"\"]", seen)
+	}
+}
+
+func TestTimelineCapturesRepliesSelfRepostsNestedQuotesAndGuardsSchedules(t *testing.T) {
+	at := time.Date(2026, 10, 24, 11, 0, 0, 0, time.UTC)
+	replyID := statusAt(at)
+	threadID := statusAt(at.Add(-time.Minute))
+	selfRepostID := statusAt(at.Add(-2 * time.Minute))
+	quotedRepostID := statusAt(at.Add(-3 * time.Minute))
+	innerQuoteID := "1900000000000000099"
+	body, err := json.Marshal(map[string]any{
+		"code": 200,
+		"results": []map[string]any{
+			{
+				"id": replyID, "text": "今週の配信予定ありがとう！", "created_timestamp": at.Unix(),
+				"author":      map[string]any{"screen_name": "kano", "name": "Kano"},
+				"replying_to": map[string]any{"screen_name": "fan_synthetic", "post": "1900000000000000010"},
+				"media":       map[string]any{"all": []any{map[string]any{"type": "photo", "url": "https://pbs.twimg.com/media/reply.jpg"}}},
+			},
+			{
+				"id": threadID, "text": "今週の配信予定の続き", "created_timestamp": at.Add(-time.Minute).Unix(),
+				"author":      map[string]any{"screen_name": "kano", "name": "Kano"},
+				"replying_to": map[string]any{"screen_name": "Kano", "post": "1900000000000000011"},
+				"media":       map[string]any{"all": []any{map[string]any{"type": "photo", "url": "https://pbs.twimg.com/media/thread.jpg"}}},
+			},
+			{
+				"id": selfRepostID, "text": "old own post", "created_timestamp": at.Add(-2 * time.Hour).Unix(),
+				"author":      map[string]any{"screen_name": "kano", "name": "Kano"},
+				"reposted_by": map[string]any{"screen_name": "Kano"},
+			},
+			{
+				"id": quotedRepostID, "text": "agency RT with quote", "created_timestamp": at.Add(-3 * time.Hour).Unix(),
+				"author":      map[string]any{"screen_name": "agency_synthetic", "name": "Agency"},
+				"reposted_by": "kano",
+				"quote": map[string]any{
+					"id": innerQuoteID, "text": "inner quote", "created_timestamp": at.Add(-4 * time.Hour).Unix(),
+					"author": map[string]any{"screen_name": "collab_synthetic", "name": "Collab"},
+					"media":  map[string]any{"all": []any{map[string]any{"type": "photo", "url": "https://pbs.twimg.com/media/inner.jpg"}}},
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt := fakeRoundTripper(func(r *http.Request) (*http.Response, error) {
+		return response(200, string(body)), nil
+	})
+	a := NewAdapter(NewClient(&http.Client{Transport: rt}), Options{BootstrapDays: 7, DiscoveryLimit: 10, MaxDetailRequests: 0})
+	a.Now = func() time.Time { return timelineNow }
+	got, err := a.FetchRecent(context.Background(), "kano", a.Options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Posts) != 2 || len(got.Reposts) != 2 {
+		t.Fatalf("posts=%d reposts=%d", len(got.Posts), len(got.Reposts))
+	}
+	replyPost, threadPost := got.Posts[0], got.Posts[1]
+	if replyPost.Kind != StatusReply || replyPost.ReplyToStatusID != "1900000000000000010" || replyPost.ReplyToHandle != "fan_synthetic" {
+		t.Fatalf("replyPost=%+v", replyPost)
+	}
+	if threadPost.Kind != StatusSelfReply || threadPost.ReplyToStatusID != "1900000000000000011" || threadPost.ReplyToHandle != "Kano" {
+		t.Fatalf("threadPost=%+v", threadPost)
+	}
+	// Only the thread reply creates a schedule candidate; the reply to another account does not.
+	if len(got.ScheduleCandidates) != 1 || got.ScheduleCandidates[0].PostID != threadID {
+		t.Fatalf("schedule candidates=%+v", got.ScheduleCandidates)
+	}
+	// Self-repost is recorded as a repost, not as an own post.
+	if got.Reposts[0].ID != selfRepostID || got.Reposts[0].Author != "kano" {
+		t.Fatalf("self repost=%+v", got.Reposts[0])
+	}
+	// Reposted status keeps its nested quote.
+	if r := got.Reposts[1]; r.ID != quotedRepostID || r.Status == nil || r.Status.NestedQuote == nil || r.Status.NestedQuote.ID != innerQuoteID || len(r.Status.NestedQuote.MediaURLs) != 1 {
+		t.Fatalf("quoted repost=%+v status=%+v", r, r.Status)
+	}
+}
+
+func TestFetchRecentAdvancesCursorFromRepostRetweetID(t *testing.T) {
+	retweetID := statusAt(timelineNow.Add(-5 * time.Minute))
+	repostedAt := timelineNow.Add(-5 * time.Minute).UTC().Format(time.RFC3339Nano)
+	a := NewAdapter(NewClient(&http.Client{Transport: fakeRoundTripper(func(*http.Request) (*http.Response, error) {
+		return response(500, "down"), nil
+	})}), Options{Chain: []string{DiscoveryAPI}, APIBudget: 20, DiscoveryLimit: 10})
+	a.Now = func() time.Time { return timelineNow }
+	a.API = stubAPIReader{page: APIPage{
+		Read:    1,
+		Reposts: []Repost{{ID: "1900000000000000001", RetweetID: retweetID, RepostedAt: repostedAt, Author: "agency_synthetic"}},
+	}}
+	got, err := a.FetchRecent(context.Background(), "kano", a.Options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.NextCursor != retweetID || got.NextCursorTime != repostedAt {
+		t.Fatalf("cursor=%q time=%q, want %q %q", got.NextCursor, got.NextCursorTime, retweetID, repostedAt)
+	}
+}
+
+type stubAPIReader struct{ page APIPage }
+
+func (s stubAPIReader) AccountPosts(context.Context, APIQuery) (APIPage, error) {
+	return s.page, nil
+}

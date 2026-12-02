@@ -72,7 +72,8 @@ func (s *Store) PendingMedia(ctx context.Context, limit int) ([]PendingMedia, er
 			SELECT MAX(COALESCE(
 				(SELECT julianday(COALESCE(v.scheduled_at,v.published_at)) FROM videos v WHERE ml.owner_type='video' AND v.id=ml.owner_id),
 				(SELECT julianday(p.published_at) FROM posts p WHERE ml.owner_type='post' AND p.id=ml.owner_id),
-				(SELECT julianday(p.published_at) FROM posts p WHERE ml.owner_type='asset' AND ml.owner_id GLOB 'schedule-x-*' AND p.id=substr(ml.owner_id,12))
+				(SELECT julianday(p.published_at) FROM posts p WHERE ml.owner_type='asset' AND ml.owner_id GLOB 'schedule-x-*' AND p.id=substr(ml.owner_id,12)),
+				(SELECT julianday(COALESCE(xs.reposted_at,xs.published_at)) FROM x_statuses xs WHERE ml.owner_type='x_status' AND xs.id=ml.owner_id)
 			)) FROM media_links ml WHERE ml.media_id=a.id
 		) AS owner_instant
 		FROM media_assets a WHERE a.source IN('x','youtube','bilibili','niconico') AND length(a.id)=64 AND a.id NOT GLOB '*[^a-f0-9]*' AND (

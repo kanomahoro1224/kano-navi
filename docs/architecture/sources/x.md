@@ -4,15 +4,17 @@ How X timelines are read and how the X API joins the read chain.
 
 The synchronizer discovers status IDs for each account named by `X_HANDLES`
 (default `kano_2525,_Kanotic`) from the public FxTwitter timeline
-`api.fxtwitter.com/2/profile/<handle>/statuses`, which lists the account's
-statuses newest first in pages of 20 with a continuation cursor; the page
-size is fixed whatever `count` a request names. Discovery
+`api.fxtwitter.com/2/profile/<handle>/statuses?with_replies=true`, which lists
+the account's posts, replies and reposts newest first in pages of 20 with a
+continuation cursor; the page size is fixed whatever `count` a request names.
+(Related accounts omit `with_replies`.) Discovery
 pages back until a page's oldest own status is already stored or is not newer
 than the account's stored cursor, so posts published between runs are found
 even when several arrive at once. Before an account has a cursor, statuses
 older than the first-run age limit (seven days by default; see
 [sync settings](../../operations/configuration/sync.md#sync-settings)) also end the first run. A repost
-lists the original status's ID, time and author, so it is never a post: the
+lists the original status's ID, time and author with `reposted_by` naming the
+account (including a self-repost), so it is never a post: the
 run records it as a repost link (see [Reposts](quoted-posts.md#reposts)). The cap, the full-sync post cap or
 the X schedule's incremental `max` (see
 [source schedules](../workflows/source-schedules.md#source-schedules)), counts the
@@ -196,22 +198,32 @@ the account's repost `repost`, and otherwise the reply fields give
 timeline page tells it by `replying_to`, a detail answer by `replyingTo`,
 `retweet` and its author, and an X API answer by its `replied_to` reference,
 which the post's `raw_json` keeps in FxTwitter's `replying_to` shape; a parent
-X does not return counts as a reply. Writing a post records its kind, as does
-a listing of a post already stored, and a pending stored post's
+X does not return counts as a reply. Structured reply relation fields
+(`posts.reply_to_status_id`, `posts.reply_to_handle` and
+`posts.conversation_id`) are extracted alongside `upstream_kind` (`ReplyTarget`),
+and when an upstream answer carries the replied-to parent status (such as X API
+expansions), that parent status enters `x_statuses` with `replied_at` without
+issuing additional detail requests. A `reply` post never creates a
+schedule-image candidate. Writing a post records its kind and reply fields, as
+does a listing of a post already stored, and a pending stored post's
 `x_status_foreign` answer records `foreign`; each such answer also clears the
 post's deleted-upstream mark. An answer without an author or without any
 reply field, even a null one, cannot tell and keeps the stored kind; nothing
-writes `NULL` back. A promoted post's kind is read for its own author.
+writes `NULL` back. A promoted post's kind is read for its own author. The step
+result reports `replies` (count of `reply` posts) and `reposts` when non-zero.
 
 ## X API in the chain
 
 The X schedule's [method chain](../workflows/source-schedules.md#method-chains) can enable the
 official API (`api`, off by default), which needs `X_API_BEARER_TOKEN`
 ([method chains](../workflows/source-schedules.md#method-chains)). It reads
-`https://api.x.com/2/users/<id>/tweets` without reposts and replies, newest
+`https://api.x.com/2/users/<id>/tweets` across all status types (original
+posts, replies and reposts), newest
 first, with the account's cursor as `since_id`, up to the run's cap of new
 posts in pages of 5 to 100 and at most 10 pages; before an account has a
-cursor it reads from the first-run age limit ago instead. The numeric user ID
+cursor it reads from the first-run age limit ago instead. Own repost IDs
+(`retweet_id`) advance the account's cursor alongside own posts so a
+repost-only page moves `since_id` forward. The numeric user ID
 comes from `/2/users/by/username/<handle>` once per process. Requests share
 the manual X API method's client (see
 [X API method](../workflows/fetch-methods.md#x-api-method)): the token only in the

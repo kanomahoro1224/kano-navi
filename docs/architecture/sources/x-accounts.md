@@ -97,45 +97,10 @@ post.
 
 ## Account exports
 
-An account export is the JSON array a browser exporter writes for an X
-profile's posts (`<handle>.json`), with its photos in `<handle>-media.zip`
-(`<handle>_<status>_photo_<n>_<date>.<ext>`). It lists the account's current
-top-level posts only: no replies, thread replies, reposts or deleted posts.
-`kano-go x-archive import` reads it locally and makes no request
-(`ParseArchive` in `backend/internal/source/x/archive.go`): of each own
-record whose `in_reply_to` and `retweeted_status` are empty, it builds a
-detail-shaped payload from X's status record in `metadata` (the wording with
-t.co links expanded and media links and the quoted status's link removed, a
-note post's full wording, the photos and video or GIF thumbnails with their
-kinds, the counts, and the quoted status from `quoted_status_result`) and
-normalizes it like a detail answer. All exports of a run are written in one
-transaction (`ImportXArchives`):
-
-- A post synchronization stored keeps its record. A post an earlier
-  third-party import or an earlier export import wrote takes the export's
-  record, and moves to the export's account when the earlier import filed it
-  under another one (a repost written as the reposter's post). Missing posts
-  are added. Writes go through the own-post path, so a known repost ID is
-  never stored and the operator's decisions stay. Every post the export
-  lists is `top_level`, a synchronized one included unless an answer told
-  its kind.
-- After every account's posts, the earlier third-party import's posts of each
-  account that its export does not list are marked `unlisted` with their
-  reason (see
-  [Posts from account exports](../data-model/posts.md#posts-from-account-exports)),
-  which keeps them off the public pages; `-keep-unlisted` leaves them
-  unmarked. A later export that lists a post an earlier run marked shows it
-  again.
-- An account that is not in `X_HANDLES` joins `x_archive_accounts`: its posts
-  appear in the post archive under its own filter, never on the board, and
-  nothing synchronizes it.
-- After the commit, the media archive's photos of the written posts are
-  stored as their pending assets (`SaveXArchiveImage`, with the media step's
-  type and size checks); video and GIF thumbnails, and photos the archive
-  lacks, wait for the [media step](../media-cache.md).
-
-`-dry-run` counts the same work in a transaction that is rolled back and
-stores no photo.
+`kano-go x-archive import` is disabled; use manual X timeline or X API fetches
+([Fetch methods](../workflows/fetch-methods.md)) to ingest history. The
+`kano-go x-archive check` and `kano-go x-archive apply` commands settle
+`unlisted` posts left by an earlier third-party import.
 
 The unlisted posts mix replies, thread replies, other authors' statuses and
 deleted posts. `kano-go x-archive check`, run against a copy of the database,

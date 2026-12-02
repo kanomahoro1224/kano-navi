@@ -11,10 +11,11 @@ import "strings"
 // never stored. The board shows no reposts: the link and the status are
 // stored apart from posts.
 type Repost struct {
-	ID        string
-	Author    string
-	Status    *Quote
-	RetweetID string
+	ID         string
+	Author     string
+	Status     *Quote
+	RetweetID  string
+	RepostedAt string
 }
 
 // accountRetweet reports whether a vxtwitter detail answer carries a retweet
@@ -44,7 +45,11 @@ func detailRepost(payload map[string]any, id, account string) (Repost, bool) {
 	if original == nil || original.ID == id {
 		return Repost{}, false
 	}
-	repost := Repost{ID: original.ID, Author: original.AuthorHandle, RetweetID: id}
+	repostAt := parseDate(first(payload, "date_epoch", "dateEpoch", "created_timestamp", "date", "created_at"))
+	if repostAt == "" {
+		repostAt = SnowflakeTime(id)
+	}
+	repost := Repost{ID: original.ID, Author: original.AuthorHandle, RetweetID: id, RepostedAt: repostAt}
 	if !original.Unavailable {
 		repost.Status = original
 	}
@@ -62,8 +67,8 @@ func repostedBy(status map[string]any) string {
 	return strings.TrimPrefix(handle, "@")
 }
 
-// timelineRepost reads a timeline item as the account's repost: an item of
-// another author that names the account in reposted_by.
+// timelineRepost reads a timeline item as the account's repost: any item
+// (including a self-repost) that names the account in reposted_by.
 func timelineRepost(status map[string]any, account string) (Repost, bool) {
 	id := stringValue(status["id"])
 	if !statusIDPattern.MatchString(id) || !strings.EqualFold(repostedBy(status), account) {
@@ -120,6 +125,10 @@ func APIReposts(payload map[string]any, account string) []Repost {
 		if own := stringValue(entry["id"]); statusIDPattern.MatchString(own) && own != id {
 			repost.RetweetID = own
 		}
+		repost.RepostedAt = parseDate(entry["created_at"])
+		if repost.RepostedAt == "" && repost.RetweetID != "" {
+			repost.RepostedAt = SnowflakeTime(repost.RetweetID)
+		}
 		// One original can be reposted repeatedly with different own IDs.
 		// Each ID must reach the store's durable exclusion set.
 		key := [2]string{id, repost.RetweetID}
@@ -131,7 +140,16 @@ func APIReposts(payload map[string]any, account string) []Repost {
 			if author := stringValue(users[stringValue(status["author_id"])]["username"]); handlePattern.MatchString(author) {
 				repost.Author = author
 			}
-			if quoted := quoteFrom(apiQuote(status, users, media)); quoted != nil && quoted.ID == id && !quoted.Unavailable {
+			mapped := apiQuote(status, users, media)
+			if innerQuoted := referenceOf(status, "quoted"); innerQuoted != "" {
+				if innerStatus, innerFound := referenced[innerQuoted]; innerFound {
+					mapped["quote"] = apiQuote(innerStatus, users, media)
+				} else {
+					mapped["qrtURL"] = "https://x.com/i/status/" + innerQuoted
+				}
+			}
+			if quoted := quoteFrom(mapped); quoted != nil && quoted.ID == id && !quoted.Unavailable {
+				quoted.AuthorAvatarURL = extractAuthorAvatarURL(users[stringValue(status["author_id"])], nil)
 				repost.Status, repost.Author = quoted, quoted.AuthorHandle
 			}
 		}

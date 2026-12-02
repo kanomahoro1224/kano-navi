@@ -92,3 +92,9 @@ func TestCaptureRepostsListsTheMarkedItems(t *testing.T) {
 		t.Fatal("a missing capture reads as empty")
 	}
 }
+
+func TestXArchiveImportIsDisabled(t *testing.T) {
+	if code := runXArchive([]string{"import", "-dir", t.TempDir()}); code != 2 {
+		t.Fatalf("import exit code=%d, want 2", code)
+	}
+}

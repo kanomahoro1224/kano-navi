@@ -122,11 +122,21 @@ func (c *Client) Profile(ctx context.Context, account string) ([]byte, error) {
 	return c.request(ctx, profileHost, "/"+url.PathEscape(account), nil)
 }
 
-// Timeline reads one newest-first page of the account's statuses, asking for
-// count of them up to TimelinePageSize; FxTwitter answers with its fixed page
-// either way. An empty cursor requests the first page.
+// Timeline reads one newest-first page of the account's statuses, including
+// replies (with_replies=true), asking for count of them up to TimelinePageSize;
+// FxTwitter answers with its fixed page either way. An empty cursor requests
+// the first page.
 func (c *Client) Timeline(ctx context.Context, account, cursor string, count int) ([]byte, error) {
+	return c.TimelineWithReplies(ctx, account, cursor, count, true)
+}
+
+// TimelineWithReplies reads one newest-first page of the account's statuses,
+// passing with_replies=true when withReplies is set.
+func (c *Client) TimelineWithReplies(ctx context.Context, account, cursor string, count int, withReplies bool) ([]byte, error) {
 	query := url.Values{"count": {strconv.Itoa(min(max(count, 1), TimelinePageSize))}}
+	if withReplies {
+		query.Set("with_replies", "true")
+	}
 	if cursor != "" {
 		query.Set("cursor", cursor)
 	}
@@ -174,6 +184,9 @@ type Options struct {
 	// GapCeilings holds the oldest stored status above each gap floor, which
 	// bounds the API read that closes a gap stored without its own Ceiling.
 	GapCeilings map[string]string
+	// ExcludeReplies omits with_replies on FxTwitter timeline reads (used by
+	// related accounts whose timelines only scan top-level announcements).
+	ExcludeReplies bool
 }
 
 func DefaultOptions() Options {
@@ -253,7 +266,13 @@ type Post struct {
 	// Kind is what the answer says the status is for the account it is
 	// stored under (StatusKind), "" when the answer cannot tell.
 	Kind string
-	Raw  map[string]any
+	// ReplyToStatusID, ReplyToHandle and ConversationID record structured reply
+	// metadata when the status replies to another status.
+	ReplyToStatusID, ReplyToHandle, ConversationID string
+	// ReplyParent is the replied-to parent status when the upstream listing
+	// already carried it (such as X API expansions), nil otherwise.
+	ReplyParent *Quote
+	Raw         map[string]any
 }
 type ScheduleCandidate struct{ PostID, SourceURL, MediaURL, AccountHandle string }
 type Result struct {
@@ -372,8 +391,9 @@ func (a *Adapter) FetchRecent(ctx context.Context, account string, opts Options)
 		ids = filtered
 	}
 	result.DiscoveredCount = len(ids)
-	// An API read newer than the cursor may rightly find nothing.
-	if len(ids) == 0 && len(opts.PendingIDs) == 0 && len(opts.RefreshIDs) == 0 && result.Discovery != DiscoveryAPI {
+	// An API read newer than the cursor may rightly find nothing, and a
+	// timeline page with only the account's reposts still has reposts to store.
+	if len(ids) == 0 && len(result.Reposts) == 0 && len(opts.PendingIDs) == 0 && len(opts.RefreshIDs) == 0 && result.Discovery != DiscoveryAPI {
 		return result, &Error{Code: ErrInvalidResponse, Err: errors.New("no status ids")}
 	}
 	queue := []string{}
@@ -438,9 +458,12 @@ func (a *Adapter) FetchRecent(ctx context.Context, account string, opts Options)
 		if post.Quote != nil {
 			recordDiscoveredAvatar(result.AccountAvatars, post.Quote.AuthorHandle, post.Quote.AuthorAvatarURL)
 		}
+		if post.ReplyParent != nil {
+			recordDiscoveredAvatar(result.AccountAvatars, post.ReplyParent.AuthorHandle, post.ReplyParent.AuthorAvatarURL)
+		}
 		result.Posts = append(result.Posts, *post)
 		successful[post.ID] = true
-		if len(post.MediaURLs) > 0 && isSchedule(post.Text, opts.ScheduleKeywords) {
+		if post.Kind != StatusReply && len(post.MediaURLs) > 0 && isSchedule(post.Text, opts.ScheduleKeywords) {
 			result.ScheduleCandidates = append(result.ScheduleCandidates, ScheduleCandidate{PostID: post.ID, SourceURL: post.URL, MediaURL: post.MediaURLs[0], AccountHandle: account})
 		}
 		return true
@@ -563,18 +586,48 @@ func (a *Adapter) FetchRecent(ctx context.Context, account string, opts Options)
 		}
 	}
 	result.PendingIDs = append(result.PendingIDs, failed...)
-	if len(result.Posts) > 0 {
-		newest := result.Posts[0]
-		for _, p := range result.Posts[1:] {
-			pt, _ := time.Parse(time.RFC3339Nano, p.PublishedAt)
-			nt, _ := time.Parse(time.RFC3339Nano, newest.PublishedAt)
-			if pt.After(nt) {
-				newest = p
+	newestID, newestAt := "", ""
+	var newestTime time.Time
+	considerCursor := func(id, at string) {
+		if !statusIDPattern.MatchString(id) {
+			return
+		}
+		if at == "" {
+			at = SnowflakeTime(id)
+		}
+		t, ok := time.Parse(time.RFC3339Nano, at)
+		if newestID == "" {
+			newestID, newestAt = id, at
+			if ok == nil {
+				newestTime = t
+			}
+			return
+		}
+		if ok == nil && !newestTime.IsZero() {
+			if t.After(newestTime) || (t.Equal(newestTime) && idAfter(id, newestID)) {
+				newestID, newestAt, newestTime = id, at, t
+			}
+			return
+		}
+		if idAfter(id, newestID) {
+			newestID, newestAt = id, at
+			if ok == nil {
+				newestTime = t
 			}
 		}
-		result.NextCursor = result.NewestID(newest)
-		result.NextCursorTime = newest.PublishedAt
 	}
+	for _, p := range result.Posts {
+		considerCursor(result.NewestID(p), p.PublishedAt)
+	}
+	// An account's own repost ID (from X API or detail) lives in the same
+	// timeline ID space, so a repost-only page still advances the cursor.
+	for _, r := range result.Reposts {
+		if r.RetweetID != "" {
+			considerCursor(r.RetweetID, r.RepostedAt)
+		}
+	}
+	result.NextCursor = newestID
+	result.NextCursorTime = newestAt
 	// Requests answered only with other accounts' statuses or reposts, or
 	// failed optional refreshes of stored statuses, fail nothing: the listing
 	// served.
@@ -624,6 +677,19 @@ func parseDate(v any) string {
 		}
 	}
 	return ""
+}
+
+// SnowflakeTime decodes an X Snowflake status ID into a UTC RFC3339Nano
+// timestamp, or "" when id is not a 15+ digit Snowflake.
+func SnowflakeTime(id string) string {
+	if len(id) < 15 {
+		return ""
+	}
+	t := snowflakeTime(id)
+	if t.IsZero() {
+		return ""
+	}
+	return t.Format(time.RFC3339Nano)
 }
 
 func snowflakeTime(id string) time.Time {

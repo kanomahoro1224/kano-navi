@@ -57,6 +57,11 @@
   place of its link to X, and its videos and GIFs open in the image viewer.
 - X videos and GIFs play in the image viewer once the site has saved them,
   a GIF looping without sound; until then they open the post on X.
+- Past posts has **Posts**, **Replies**, **Reposts** and **All** tabs above
+  the timeline. A reply shows the post it answers above it, or a line naming
+  whom it answers, without repeating the @mention; a thread reads as one
+  block; and the reposts an account made in a row on one day gather into
+  compact rows, dated by the repost, the first two shown.
 
 </details>
 

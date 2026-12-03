@@ -6,6 +6,7 @@ test("the post archive's address names its month and account", () => {
   assert.deepEqual(postsView("?month=2018-04&account=kano_2525"), {
     month: "2018-04",
     account: "kano_2525",
+    kind: "post",
   })
   assert.equal(
     postsHref({ month: "2018-04", account: "kano_2525" }),
@@ -28,4 +29,25 @@ test("a malformed month or account shows the default view", () => {
     assert.ok(view.account === null, search)
   }
   assert.equal(postsView("?month=2018-13").month, null)
+})
+
+test("the address names a kind other than posts, and posts leaves it bare", () => {
+  for (const kind of ["reply", "repost", "all"] as const) {
+    const href = postsHref({ month: "2018-04", account: "kano_2525", kind })
+    assert.equal(href, `/posts?kind=${kind}&month=2018-04&account=kano_2525`)
+    assert.equal(postsView(href.slice("/posts".length)).kind, kind)
+  }
+  assert.equal(
+    postsHref({ account: "kano_2525", kind: "post" }),
+    "/posts?account=kano_2525",
+  )
+  assert.equal(postsHref({ kind: "post" }), "/posts")
+  for (const search of [
+    "",
+    "?kind=post",
+    "?kind=replies",
+    "?kind=ALL",
+    "?kind=",
+  ])
+    assert.equal(postsView(search).kind, "post", search)
 })

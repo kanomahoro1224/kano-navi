@@ -2,7 +2,7 @@ import type {
   ArchiveSnapshot,
   Locale,
   MediaItem,
-  Post,
+  PostArchiveItem,
   Translator,
 } from "@/types"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -15,11 +15,12 @@ import {
 } from "@/dashboard/components/archive-dialog"
 import {
   ARCHIVE_SKELETON,
-  PostNote,
   PostSkeleton,
 } from "@/dashboard/components/post-wall"
 import { formatLongDate, formatMonth, formatWeekday } from "@/dashboard/format"
-import { groupPostsByDay } from "./timeline"
+import { blockSize, groupBlocksByDay } from "./blocks"
+import { PostBlock } from "./post-block"
+import { RepostGroup } from "./repost-group"
 
 /** How far below the viewport's top a month header still counts as shown. */
 const VISIBLE_MONTH_OFFSET = 140
@@ -71,8 +72,9 @@ function postCard(root: HTMLElement, id: string) {
 }
 
 /**
- * The posts page's column: stored posts newest first, under a heading per
- * Japan month and a date per Japan day. The next page loads as the end
+ * The posts page's column: stored posts, replies and reposts newest first,
+ * in blocks (a post, an own thread, an account's reposts in a row), under a
+ * heading per Japan month and a date per Japan day. The next page loads as the end
  * scrolls near and the month and day in view are reported as the page
  * scrolls; `jump`
  * scrolls a loaded month to the top once it is loaded. A timeline that starts
@@ -90,6 +92,7 @@ export function PostTimeline({
   jump,
   onVisibleMonth,
   onVisibleDay,
+  emptyTitle,
   avatarUrl,
   accountAvatars,
   locale,
@@ -97,7 +100,7 @@ export function PostTimeline({
   t,
   onOpenMedia,
 }: {
-  archive: ArchiveSnapshot<Post> | null
+  archive: ArchiveSnapshot<PostArchiveItem> | null
   isLoading: boolean
   error: Error | null
   onRetry: () => unknown
@@ -110,6 +113,8 @@ export function PostTimeline({
   onVisibleMonth: (month: string) => void
   /** The `YYYY-MM-DD` Japan day whose posts reach the sticky controls. */
   onVisibleDay?: (day: string | null) => void
+  /** What an empty timeline says. */
+  emptyTitle: string
   avatarUrl: string | null
   accountAvatars?: Record<string, string | null>
   locale: Locale
@@ -119,7 +124,7 @@ export function PostTimeline({
 }) {
   const listRef = useRef<HTMLDivElement>(null)
   const items = archive?.items
-  const months = useMemo(() => groupPostsByDay(items || []), [items])
+  const months = useMemo(() => groupBlocksByDay(items || []), [items])
   const monthList = months.map((group) => group.month).join(",")
 
   const reportRef = useRef(onVisibleMonth)
@@ -269,7 +274,7 @@ export function PostTimeline({
         </div>
       ) : null}
       {archive && !archive.items.length ? (
-        <EmptyNote title={t("posts.empty")} />
+        <EmptyNote title={emptyTitle} />
       ) : null}
       {firstPage > 1 ? (
         <div className="archive-more is-newer">
@@ -292,7 +297,12 @@ export function PostTimeline({
           index > 0 && !months[index - 1].month.startsWith(`${year}-`)
         const count =
           monthCounts?.get(month) ??
-          days.reduce((sum, day) => sum + day.posts.length, 0)
+          days.reduce(
+            (sum, day) =>
+              sum +
+              day.blocks.reduce((count, block) => count + blockSize(block), 0),
+            0,
+          )
         return (
           <section
             key={month}
@@ -311,7 +321,7 @@ export function PostTimeline({
               </span>
               <small>{t("feed.monthCount", { count })}</small>
             </h2>
-            {days.map(({ day, posts }) => {
+            {days.map(({ day, blocks }) => {
               const date = dayFromKey(day)
               return (
                 <section
@@ -331,21 +341,28 @@ export function PostTimeline({
                     </span>
                   </time>
                   <div className="posts-day-list">
-                    {posts.map((post) => (
-                      <div key={post.id} data-post-id={post.id}>
-                        <PostNote
-                          post={post}
+                    {blocks.map((block) =>
+                      block.type === "posts" ? (
+                        <PostBlock
+                          key={block.key}
+                          posts={block.posts}
                           avatarUrl={avatarUrl}
                           accountAvatars={accountAvatars}
-                          absoluteTime="clock"
-                          clamp={false}
                           locale={locale}
                           now={now}
                           t={t}
                           onOpenMedia={onOpenMedia}
                         />
-                      </div>
-                    ))}
+                      ) : (
+                        <RepostGroup
+                          key={block.key}
+                          reposts={block.reposts}
+                          locale={locale}
+                          t={t}
+                          onOpenMedia={onOpenMedia}
+                        />
+                      ),
+                    )}
                   </div>
                 </section>
               )

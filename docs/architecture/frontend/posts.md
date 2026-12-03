@@ -4,23 +4,28 @@ The post archive page and how post cards and entry links render.
 
 ## Post Archive Page
 
-`/posts` (`src/posts/posts-app.tsx`) is one newest-first timeline of every
-stored post, with an activity map beside it to move through the years. The
-board's Past posts link opens it with the wall's chosen account. The address
-names the view, `?month=YYYY-MM&account=<handle or mid>`
-(`src/posts/navigation.ts`); a malformed value falls back to the default, and
-without a month the timeline starts from the newest post. Choosing a month or
-an account pushes a history entry, so back and forward return to it; the
-month in view replaces the address's month as the page scrolls, without an
-entry, and the newest month leaves the address without one.
+`/posts` (`src/posts/posts-app.tsx`) is one newest-first timeline of the
+stored posts, replies or reposts its kind lists (see
+[Kinds, Replies, Threads and Reposts](#kinds-replies-threads-and-reposts)),
+with an activity map beside it to move through the years. The board's Past
+posts link opens it with the wall's chosen account. The address names the
+view, `?kind=<reply|repost|all>&month=YYYY-MM&account=<handle or mid>`
+(`src/posts/navigation.ts`); posts, the default kind, leaves `kind` out, a
+malformed value falls back to the default, and without a month the timeline
+starts from the newest item. Choosing a kind, a month or an account pushes a
+history entry, so back and forward return to it; another kind starts from its
+newest items and keeps the account. The month in view replaces the address's
+month as the page scrolls, without an entry, once the timeline shown holds
+it, and the newest month leaves the address without one.
 
-`usePostArchiveIndex` in `src/dashboard/post-archive.ts` reads
-[`/api/posts/months`](../public-api/calendar-and-archives.md#bounded-public-archives) once per visit: the month
+`usePostArchiveIndex` in `src/dashboard/post-archive.ts` reads the kind's
+[`/api/posts/months`](../public-api/calendar-and-archives.md#bounded-public-archives) once per visit and kind: the month
 index, the accounts the page offers (the board's X accounts, then the
 archive-only ones, then Bilibili mids) and their avatars. Until it arrives
-the page shows the last index it knew; a failed read keeps that one, and
-without one offers a retry. The posts read through `useArchive` from the post
-timeline of
+the page shows the last index it knew for the kind; a failed read keeps that
+one, and without one offers a retry. While another kind's index loads, the
+rail keeps the one it showed, faded. The items read through `useArchive`
+from the kind's timeline of
 [`/api/posts`](../public-api/calendar-and-archives.md#bounded-public-archives), following the index's
 revision, as the video dialog reads its own: the newest posts read alongside
 the index, a chosen month waits for this visit's index and starts the
@@ -31,23 +36,25 @@ before it while the first post keeps its place on screen. A chosen month that
 is already loaded scrolls into view instead.
 
 The page keeps its last reads, so a return opens on them. The document keeps
-the month index and the last timeline as loaded; `localStorage`
-(`kano-post-archive-v2`) keeps the index and the first page of the last three
-accounts' timelines from their newest post, each for a week. A timeline opens
-on a kept run of the same account and start without a read. Post pages carry
+each kind's month index and the last timeline as loaded; `localStorage`
+(`kano-post-archive-v2`) keeps each kind's index and the first page of the
+last three timelines from their newest item, each for a week. A timeline opens
+on a kept run of the same kind, account and start without a read. Post pages carry
 no time-derived fields, so the run is read again only when this visit's index
 names another revision, or once when the index read fails. Back or forward to
-an address whose month the kept timeline holds resumes that timeline from
-its own start without a jump, so the site's navigation restores the scroll.
-Once the timeline leaves that account or month, coming back places it from
-the index like any other choice.
+an address whose kind and month the kept timeline holds resumes that
+timeline from its own start without a jump, so the site's navigation restores the scroll.
+Once the timeline leaves that kind, account or month, coming back places it
+from the index like any other choice.
 A change to the shape of either answer takes a new storage key, and the next write removes the earlier one. A month without the account's
 posts opens the nearest earlier month that has some (`nearestMonth` in
 `src/posts/timeline.ts`), and changing the account keeps the month in view
 that way unless the timeline is at its newest posts.
 
 The account cards (`account-band.tsx`) show each account's portrait, the
-years its posts span and their total from the month index (in the rail they
+years its items of the kind span and their total from the month index; a
+kind other than posts leaves out an account without any, unless it is the
+chosen one (in the rail they
 have no outline, and the chosen one is washed in berry); All accounts counts
 every post, including promoted posts filed under their authors, and has no
 portrait, its name, years and total on one line. In windows 960px and wider
@@ -73,9 +80,10 @@ scrolls. Since the bar names the month, a timeline that starts from the
 newest posts keeps its first month's heading for screen readers only, and a
 jump lands on the month's first day with the heading under the bar.
 
-`post-timeline.tsx` groups the loaded posts by Japan month and day
-(`groupPostsByDay`): a heading per month with its count from the index, and
-per day a date that sticks beside its posts; on phones the date heads its
+`post-timeline.tsx` groups the loaded items into blocks and the blocks by
+Japan month and day (`groupBlocksByDay` in `src/posts/blocks.ts`): a heading
+per month with its count from the index, and per day a date that sticks
+beside its posts; on phones the date heads its
 posts and scrolls with them, since the month controls name the day. The posts
 are the board's post cards in full, with the time alone, while a quoted post
 keeps its date; the page takes away their boxes, so they lie between rules
@@ -86,6 +94,51 @@ month heading names the year). A lone image stands at most 440px tall, narrowing
 its frame's shape, and three or four images share a 3:2 frame. Until the
 first page arrives, skeleton posts hold the column's place. Images open in
 the site's media viewer.
+
+### Kinds, Replies, Threads and Reposts
+
+The kind tabs (`kind-tabs.tsx`), **Posts**, **Replies**, **Reposts** and
+**All**, top the timeline column as links to their addresses, the shown one
+marked `aria-current`; a plain click switches in place. Each reads the
+[post archive kind](../public-api/calendar-and-archives.md#post-archive-kinds)
+of the same name, and its empty timeline names it.
+
+`timelineBlocks` splits the newest-first items into blocks. A post joins the
+block below it in the list, as that block's new first post, when the block's
+first post answers it (`replyToStatusId` equals its `id`) from the same
+account, neither promoted: consecutive own posts each answering the one
+before read as one thread, oldest first, keyed by its newest post so a page
+that brings the thread's start keeps it in place. A block takes the Japan
+day of its first post, so a thread past midnight stays under the day it
+began. A repost joins the block below it when the same account reposted on
+the same Japan day; a repost's day and order are its `repostedAt`.
+
+`PostBlock` (`post-block.tsx`) shows a post or a thread with the board's post
+cards. A reply or a thread post (`kind: "reply"` or a `replyToStatusId`)
+shows its wording and translations without the @handles they open with
+(`shownPost`); later mentions stay. A reply (`kind: "reply"`) opens with its
+`replyTo` above it: a 24px portrait (the author's `authorAvatarUrl`, else the
+handle's initial) centered over the reply's 28px one, then the author's name,
+@handle and time, the wording clamped to two lines with its own translation
+switch, and up to four 52px thumbnails, the last counting the rest; the
+card follows the status's `url`, and its thumbnails open the viewer. An
+unavailable `replyTo` is one line, "Replying to @handle", linking to its
+`url` from a small dot. A 2px connector runs from the parent's portrait or
+dot down to the reply's portrait. In a thread every card's content sits
+beside the portrait column, and the later posts show a dot and their time
+only (with the date when it is not the first post's day), the connector
+running from the first portrait through every dot. A status's time names its
+year when it is not the year of the post or repost that shows it.
+
+`RepostGroup` (`repost-group.tsx`) shows an account's reposts under a line
+with the repeat mark naming the account ("@account reposted", or with the
+count and the span of repost times when there are more than one), then a
+compact row per reposted status on the sunken surface: its author's portrait,
+name, @handle and original time, two lines of wording with its translation
+switch, and its first image (a video's or GIF's still with its mark) at the
+right, opening the viewer; the row follows the status's `url`. The first two
+rows show, and **Show N more** (`aria-expanded`) opens the rest. A reposted
+status's quote is not shown.
 
 ### Post Cards and Entry Links
 

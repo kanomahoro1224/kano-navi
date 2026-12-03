@@ -1,43 +1,4 @@
-import type { ArchiveMonth, Post } from "../types.ts"
-
-import { dateKey } from "../dashboard/format.ts"
-
-/** One Japan day of the timeline, newest post first. */
-export interface PostDay {
-  /** `YYYY-MM-DD` in Japan time. */
-  day: string
-  posts: Post[]
-}
-
-/** One Japan month of the timeline, newest day first. */
-export interface PostMonth {
-  /** `YYYY-MM` in Japan time. */
-  month: string
-  days: PostDay[]
-}
-
-/**
- * Splits newest-first posts into Japan months and days, keeping their order.
- * A post without a readable time is left out, since it has no place on a
- * dated timeline.
- */
-export function groupPostsByDay(posts: readonly Post[]): PostMonth[] {
-  const months: PostMonth[] = []
-  for (const post of posts) {
-    const day = dateKey(post.publishedAt)
-    if (!day) continue
-    const month = day.slice(0, 7)
-    let current = months.at(-1)
-    if (current?.month !== month) {
-      current = { month, days: [] }
-      months.push(current)
-    }
-    const last = current.days.at(-1)
-    if (last?.day === day) last.posts.push(post)
-    else current.days.push({ day, posts: [post] })
-  }
-  return months
-}
+import type { ArchiveMonth } from "../types.ts"
 
 /** A month's posts for one account (its lowercase handle), or all of them. */
 export function monthCount(month: ArchiveMonth, filter: string | null) {

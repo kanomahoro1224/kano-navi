@@ -1,0 +1,475 @@
+/*
+ * /posts: what the timeline lists and how its blocks read. The kind tabs top
+ * the column; a reply hangs from the status it answers, an own thread runs
+ * down one connector, and an account's reposts gather under one line as
+ * compact rows. The connector runs at the middle of the post cards' 28px
+ * portrait column, so everything it joins lines up with their handles.
+ */
+
+.posts-day-list {
+  --posts-connector: color-mix(in oklab, var(--soft) 38%, var(--rule));
+}
+
+/* The kind tabs: one line of links over the timeline, the shown one underlined. */
+.posts-kinds {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 22px;
+  border-bottom: 1px solid var(--rule);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.posts-kinds::-webkit-scrollbar {
+  display: none;
+}
+
+.posts-kind {
+  position: relative;
+  flex: none;
+  padding: 8px 12px 11px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+/* The first tab's words line up with the timeline below. */
+.posts-kind:first-child {
+  padding-left: 0;
+}
+
+.posts-kind:first-child[aria-current="page"]::after {
+  left: 0;
+}
+
+.posts-kind:hover {
+  color: var(--ink);
+}
+
+.posts-kind[aria-current="page"] {
+  color: var(--ink);
+}
+
+.posts-kind[aria-current="page"]::after {
+  position: absolute;
+  right: 12px;
+  bottom: -1px;
+  left: 12px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--berry);
+  content: "";
+}
+
+.posts-kind:focus-visible {
+  outline: 2px solid var(--berry);
+  outline-offset: -2px;
+}
+
+/* While another kind's index loads, the rail shows the last one, faded. */
+.posts-rail {
+  transition: opacity 0.2s ease;
+}
+
+.posts-rail.is-stale {
+  opacity: 0.55;
+}
+
+/* A status's head, wording and portrait, in a reply's parent or a repost. */
+.posts-status-avatar,
+:is(.posts-parent, .posts-repost) .post-note-initial {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.posts-status-avatar {
+  object-fit: cover;
+}
+
+:is(.posts-parent, .posts-repost) .post-note-initial {
+  font-size: 11px;
+}
+
+.posts-status-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.posts-status-name {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 800;
+  text-overflow: ellipsis;
+}
+
+.link-card:hover .posts-status-name {
+  color: var(--berry);
+}
+
+.posts-status-handle {
+  min-width: 0;
+  flex-shrink: 100;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.posts-status-head time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.posts-status-head .translation-mark {
+  align-self: center;
+  margin: 0 0 0 auto;
+}
+
+.posts-status-text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: color-mix(in oklab, var(--ink) 82%, var(--soft));
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Square thumbnails, the last counting the rest in its corner. */
+:is(.posts-parent-media, .posts-repost-media) .media-opener {
+  position: relative;
+  display: block;
+  width: var(--posts-thumb);
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  cursor: zoom-in;
+}
+
+:is(.posts-parent-media, .posts-repost-media) .media-opener:focus-visible {
+  outline: 2px solid var(--berry);
+  outline-offset: 2px;
+}
+
+:is(.posts-parent-media, .posts-repost-media) img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:is(.posts-parent-media, .posts-repost-media) .media-kind-mark.is-video {
+  width: 22px;
+  height: 22px;
+}
+
+:is(.posts-parent-media, .posts-repost-media) .media-kind-mark.is-video svg {
+  width: 11px;
+  height: 11px;
+  margin-left: 1px;
+}
+
+:is(.posts-parent-media, .posts-repost-media) .media-kind-mark.is-gif {
+  bottom: 3px;
+  left: 3px;
+  padding: 0 4px;
+  font-size: 9px;
+}
+
+.posts-thumb-more {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgb(20 18 16 / 0.65);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+/*
+ * The status a reply answers: its portrait centered over the reply's, its
+ * wording beside, and the connector from one portrait down to the other.
+ */
+.posts-parent {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 8px;
+  padding-bottom: 12px;
+}
+
+.posts-parent::before {
+  position: absolute;
+  top: 28px;
+  bottom: 4px;
+  left: 13px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--posts-connector);
+  content: "";
+}
+
+.posts-parent > .posts-status-avatar,
+.posts-parent > .post-note-initial {
+  justify-self: center;
+}
+
+.posts-parent-body {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.posts-parent-media {
+  --posts-thumb: 52px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+/* A parent the pool does not hold: one line from a dot. */
+.posts-parent.is-unavailable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding-bottom: 10px;
+  font-size: 12.5px;
+  line-height: 20px;
+}
+
+.posts-parent.is-unavailable::before {
+  top: 16px;
+}
+
+.posts-parent-dot {
+  display: grid;
+  flex: none;
+  width: 28px;
+  place-items: center;
+}
+
+.posts-parent-dot::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--posts-connector);
+  content: "";
+}
+
+.posts-parent-missing {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--soft);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.posts-parent-missing:hover {
+  color: var(--berry);
+}
+
+.posts-parent-missing:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--berry);
+  outline-offset: 2px;
+}
+
+/*
+ * An own thread: one block, its posts' wording beside the portrait column,
+ * the later posts marked by a dot and their time, and the connector from
+ * the first portrait through every dot.
+ */
+.posts-block.is-thread {
+  display: grid;
+  gap: 14px;
+}
+
+.posts-block.is-thread .post-note > :not(.post-note-head) {
+  margin-left: 36px;
+}
+
+.posts-block.is-thread .posts-block-item:not(:last-child) > .post-note {
+  position: relative;
+}
+
+.posts-block.is-thread .posts-block-item:not(:last-child) > .post-note::after {
+  position: absolute;
+  top: 32px;
+  bottom: -21px;
+  left: 13px;
+  width: 2px;
+  margin: 0;
+  border-radius: 1px;
+  background: var(--posts-connector);
+  content: "";
+}
+
+.posts-block.is-thread
+  .posts-block-item.is-follow:not(:last-child)
+  > .post-note::after {
+  top: 21px;
+}
+
+.posts-block-item.is-follow
+  .post-note-head
+  > :is(img, .post-note-initial, .post-note-handle) {
+  display: none;
+}
+
+.posts-block-item.is-follow .post-note-head::before {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline: 10px;
+  border-radius: 50%;
+  background: var(--posts-connector);
+  content: "";
+}
+
+.posts-block-item.is-follow .post-note-head {
+  min-height: 28px;
+}
+
+/* An account's reposts: a line naming it, then compact rows. */
+.posts-reposts {
+  display: grid;
+  gap: 8px;
+}
+
+.posts-reposts-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.posts-reposts-head svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-inline: 6px -2px;
+}
+
+.posts-reposts-who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.posts-reposts-head time {
+  flex: none;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.posts-reposts-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.posts-repost {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  transition: border-color 0.16s ease;
+}
+
+.posts-repost.has-thumb {
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+}
+
+.posts-repost:hover {
+  border-color: color-mix(in oklab, var(--berry) 45%, transparent);
+}
+
+.posts-repost-body {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.posts-repost-media {
+  --posts-thumb: 60px;
+}
+
+.posts-reposts-more {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 4px;
+  padding: 2px 6px 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.posts-reposts-more svg {
+  width: 16px;
+  height: 16px;
+}
+
+.posts-reposts-more:hover {
+  color: var(--berry);
+}
+
+.posts-reposts-more:focus-visible {
+  outline: 2px solid var(--berry);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .posts-kinds {
+    margin-bottom: 14px;
+  }
+
+  .posts-repost {
+    padding: 9px 10px;
+  }
+
+  .posts-repost-media {
+    --posts-thumb: 52px;
+  }
+}

@@ -78,8 +78,21 @@ from another page of the site returns to where you were reading.
   (above them on phones) and each post's time. Each new year starts with
   its number in large figures. When the page starts from an
   earlier month, **Newer posts** above it brings in the posts after it.
-- The archive holds Kano's own posts and her threads; replies to other
-  people and other people's posts are left out.
+- Tabs above the posts choose what the page lists: **Posts** (Kano's own
+  posts and threads, the default), **Replies** (her replies to other
+  people), **Reposts** (the posts her accounts reposted) or **All** of them
+  in one timeline. The address names the tab, and the account cards and the
+  month map count what the tab lists.
+- A thread Kano posted in a row reads as one block, oldest first, its later
+  posts joined by a line and showing only their time.
+- A reply hangs from the post it answers: its author, time, first two lines
+  and small pictures, which link to it on X. When the site does not have
+  that post, a single line names whom Kano replied to and links there.
+- Reposts are dated by when Kano reposted them. The ones an account made in
+  a row on one day gather under one line naming the account, how many and
+  when; each reposted post is a compact row with its author, its own date,
+  two lines of its words and its first picture, and links to it on X. The
+  first two show, and **Show more** opens the rest.
 
 ## Related Docs
 

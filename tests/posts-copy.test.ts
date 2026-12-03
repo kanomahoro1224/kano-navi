@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import test from "node:test"
 import { dashboardMessages } from "../src/dashboard/dashboard-i18n.ts"
 import { postMessages } from "../src/dashboard/post-i18n.ts"
+import { postsMessages } from "../src/posts/posts-i18n.ts"
 
 // The board modules the posts page renders, and the page's own.
 const rendered = [
@@ -13,8 +14,12 @@ const rendered = [
   "src/dashboard/format.ts",
   "src/posts/account-band.tsx",
   "src/posts/activity-map.tsx",
+  "src/posts/kind-tabs.tsx",
+  "src/posts/post-block.tsx",
   "src/posts/post-timeline.tsx",
   "src/posts/posts-app.tsx",
+  "src/posts/repost-group.tsx",
+  "src/posts/status-parts.tsx",
 ]
 
 test("the posts page carries every board key its post cards name", () => {
@@ -49,4 +54,26 @@ test("the shared post copy is the board's, in every locale, without the rest", (
   }
   for (const key of Object.keys(postMessages.en))
     assert.doesNotMatch(key, /^(schedule|videos|spotlight|sales)\./u)
+})
+
+test("the page's own copy has every key it names, in every locale", () => {
+  const keys = Object.keys(postsMessages.en)
+  for (const locale of ["ja", "zh-CN"] as const)
+    assert.deepEqual(
+      Object.keys(postsMessages[locale]).sort(),
+      [...keys].sort(),
+      locale,
+    )
+  for (const file of rendered.filter((name) => name.startsWith("src/posts/"))) {
+    const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8")
+    for (const [, key] of source.matchAll(/"(posts\.[\w.]+)"/gu))
+      assert.ok(keys.includes(key), `${key} in ${file}`)
+    for (const [, prefix] of source.matchAll(/`(posts\.[\w.]*?)\$\{/gu))
+      assert.ok(
+        keys.some((key) => key.startsWith(prefix)),
+        `${prefix}* in ${file}`,
+      )
+  }
+  for (const kind of ["post", "reply", "repost", "all"])
+    assert.ok(keys.includes(`posts.kind.${kind}`), kind)
 })

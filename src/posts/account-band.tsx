@@ -19,7 +19,8 @@ function spanText(first: string | null, last: string | null) {
  * The archive's accounts as cards, All first: the years each one's posts
  * span and how many there are, an account's with its portrait. Choosing one
  * filters the timeline. The page places them above the timeline or in its
- * rail.
+ * rail. With `hideEmpty`, an account without items of the kind shown is
+ * left out unless it is the chosen one.
  */
 export function AccountBand({
   placement,
@@ -29,6 +30,7 @@ export function AccountBand({
   avatars,
   account,
   setAccount,
+  hideEmpty = false,
   locale,
   t,
 }: {
@@ -39,6 +41,7 @@ export function AccountBand({
   avatars: Record<string, string | null>
   account: string | null
   setAccount: (account: string | null) => void
+  hideEmpty?: boolean
   locale: Locale
   t: Translator
 }) {
@@ -52,32 +55,39 @@ export function AccountBand({
       portrait: null as ReactNode,
       span: all,
     },
-    ...postAccounts(accounts, bilibiliAccounts).map((item) => {
-      const url = accountAvatar(
-        item.bilibili ? "bilibili" : "x",
-        item.handle,
-        avatars,
+    ...postAccounts(accounts, bilibiliAccounts)
+      .filter(
+        (item) =>
+          !hideEmpty ||
+          account?.toLowerCase() === item.handle.toLowerCase() ||
+          accountSpan(months, item.handle.toLowerCase()).total > 0,
       )
-      return {
-        key: item.handle,
-        handle: item.handle,
-        name: <PostAccountLabel account={item} />,
-        portrait:
-          item.bilibili && !url ? (
-            <span className="posts-account-mark" aria-hidden="true">
-              <BilibiliLogo />
-            </span>
-          ) : (
-            <AccountAvatar
-              key={url || ""}
-              url={url || null}
-              handle={item.handle}
-              className="is-avatar"
-            />
-          ),
-        span: accountSpan(months, item.handle.toLowerCase()),
-      }
-    }),
+      .map((item) => {
+        const url = accountAvatar(
+          item.bilibili ? "bilibili" : "x",
+          item.handle,
+          avatars,
+        )
+        return {
+          key: item.handle,
+          handle: item.handle,
+          name: <PostAccountLabel account={item} />,
+          portrait:
+            item.bilibili && !url ? (
+              <span className="posts-account-mark" aria-hidden="true">
+                <BilibiliLogo />
+              </span>
+            ) : (
+              <AccountAvatar
+                key={url || ""}
+                url={url || null}
+                handle={item.handle}
+                className="is-avatar"
+              />
+            ),
+          span: accountSpan(months, item.handle.toLowerCase()),
+        }
+      }),
   ]
   return (
     <div

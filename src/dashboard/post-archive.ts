@@ -1,11 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
-import type { ArchiveMonth, ArchiveSnapshot, Post } from "@/types"
+import type {
+  ArchiveMonth,
+  ArchiveSnapshot,
+  PostArchiveItem,
+  PostArchiveKind,
+} from "@/types"
 import { createRequestScope } from "../lib/polling"
 import { readScopedJson } from "./api"
 import {
   type ArchiveRequest,
   monthIndexes,
+  postMonthIndexUrl,
   readArchiveMonth,
   readArchivePage,
 } from "./archive-query"
@@ -50,10 +56,10 @@ function readPostArchiveIndex(result: any): PostArchiveIndex {
 /**
  * The post archive page's last reads, so a return to the page shows them at
  * once and reads them again only when the month index names another
- * revision. This document keeps the index and the last timeline as loaded;
- * localStorage keeps the index and the newest page of the last few accounts'
- * timelines from their newest post, for a week. A change to the shape of
- * either answer takes a new key.
+ * revision. This document keeps each kind's index and the last timeline as
+ * loaded; localStorage keeps each kind's index and the newest page of the
+ * last few timelines from their newest post, for a week. A change to the
+ * shape of either answer takes a new key.
  */
 const POST_ARCHIVE_CACHE_KEY = "kano-post-archive-v2"
 /** Earlier keys, removed on the next write. */
@@ -62,6 +68,7 @@ const POST_ARCHIVE_STORED_TIMELINES = 3
 
 /** Where a post timeline starts, as the archive page asked for it. */
 export interface PostTimelineStart {
+  kind: PostArchiveKind
   account: string | null
   /** A `YYYY-MM` month, or null for the newest post. */
   anchor: string | null
@@ -69,17 +76,20 @@ export interface PostTimelineStart {
 }
 
 const postArchiveMemory: {
-  index: PostArchiveIndex | null
+  indexes: Partial<Record<PostArchiveKind, PostArchiveIndex>>
   timeline: {
     key: string
     start: PostTimelineStart
     snapshot: ArchiveSnapshot<unknown>
   } | null
-} = { index: null, timeline: null }
+} = { indexes: {}, timeline: null }
 
 type StoredEntry = { savedAt: number; value: unknown }
 type StoredPostArchive = {
+  /** The posts' index. */
   index?: StoredEntry
+  /** The other kinds' indexes. */
+  indexes?: Partial<Record<PostArchiveKind, StoredEntry>>
   timelines: (StoredEntry & { key: string })[]
 }
 
@@ -90,6 +100,10 @@ function readStoredPostArchive(): StoredPostArchive {
     )
     return {
       index: stored?.index,
+      indexes:
+        stored?.indexes && typeof stored.indexes === "object"
+          ? stored.indexes
+          : {},
       timelines: Array.isArray(stored?.timelines) ? stored.timelines : [],
     }
   } catch {
@@ -126,10 +140,14 @@ function storedValue<T>(
   }
 }
 
-function restoredPostIndex() {
+function restoredPostIndex(kind: PostArchiveKind) {
+  const stored = readStoredPostArchive()
   return (
-    postArchiveMemory.index ??
-    storedValue(readStoredPostArchive().index, readPostArchiveIndex)
+    postArchiveMemory.indexes[kind] ??
+    storedValue(
+      kind === "post" ? stored.index : stored.indexes?.[kind],
+      readPostArchiveIndex,
+    )
   )
 }
 
@@ -157,6 +175,7 @@ export function rememberPostTimeline(
   firstPage: ArchiveSnapshot<unknown> | null,
 ) {
   const start = {
+    kind: request.postKind ?? "post",
     account: request.account ?? null,
     anchor: request.anchor ? localDateKey(request.anchor).slice(0, 7) : null,
     startPage: request.startPage,
@@ -181,25 +200,43 @@ export function rememberedPostTimeline() {
   return (
     timeline && {
       start: timeline.start,
-      snapshot: timeline.snapshot as ArchiveSnapshot<Post>,
+      snapshot: timeline.snapshot as ArchiveSnapshot<PostArchiveItem>,
     }
   )
 }
 
 /**
- * Reads the post month index once for the archive page, with the accounts
- * the page filters by, showing the last known index until it arrives.
- * `revision` is the read's revision once it arrives, null after a failed
- * read and undefined before. `retry` reads it again after a failure.
+ * Reads a kind's post month index once a visit for the archive page, with
+ * the accounts the page filters by, showing the kind's last known index until
+ * it arrives. `revision` is the read's revision once it arrives, null after a
+ * failed read and undefined before. `retry` reads it again after a failure.
  */
-export function usePostArchiveIndex() {
+export function usePostArchiveIndex(kind: PostArchiveKind = "post") {
   const scope = useMemo(() => createRequestScope(), [])
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<{
+    kind: PostArchiveKind
     index: PostArchiveIndex | null
     error: Error | null
     read: boolean
-  }>(() => ({ index: restoredPostIndex(), error: null, read: false }))
+  }>(() => ({
+    kind,
+    index: restoredPostIndex(kind),
+    error: null,
+    read: false,
+  }))
+  // The kinds this visit has read: a return to one keeps its read.
+  const readKinds = useRef(new Map<PostArchiveKind, PostArchiveIndex>())
+  // Another kind shows its own last known index until its read arrives.
+  if (state.kind !== kind) {
+    const read = readKinds.current.get(kind)
+    setState({
+      kind,
+      index: read ?? restoredPostIndex(kind),
+      error: null,
+      read: Boolean(read),
+    })
+  }
 
   useEffect(() => {
     scope.activate()
@@ -207,30 +244,41 @@ export function usePostArchiveIndex() {
   }, [scope])
 
   useEffect(() => {
+    if (readKinds.current.has(kind)) return undefined
     scope
       .run("index", async (signal) => {
-        const result = await readScopedJson(monthIndexes.posts.url, signal)
+        const result = await readScopedJson(postMonthIndexUrl(kind), signal)
         return { result, index: readPostArchiveIndex(result) }
       })
       .then(
         ({ result, index }) => {
-          postArchiveMemory.index = index
-          writeStoredPostArchive((stored) => ({
-            ...stored,
-            index: { savedAt: Date.now(), value: result },
-          }))
-          setState({ index, error: null, read: true })
+          postArchiveMemory.indexes[kind] = index
+          readKinds.current.set(kind, index)
+          const entry = { savedAt: Date.now(), value: result }
+          writeStoredPostArchive((stored) =>
+            kind === "post"
+              ? { ...stored, index: entry }
+              : { ...stored, indexes: { ...stored.indexes, [kind]: entry } },
+          )
+          setState({ kind, index, error: null, read: true })
         },
         (caught: unknown) => {
           if (caught instanceof Error && caught.name === "AbortError") return
-          setState((value) => ({
-            ...value,
-            error: caught instanceof Error ? caught : new Error(String(caught)),
-          }))
+          setState((value) =>
+            value.kind === kind
+              ? {
+                  ...value,
+                  error:
+                    caught instanceof Error
+                      ? caught
+                      : new Error(String(caught)),
+                }
+              : value,
+          )
         },
       )
     return () => scope.cancelKey("index")
-  }, [attempt, scope])
+  }, [attempt, kind, scope])
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
   const revision =

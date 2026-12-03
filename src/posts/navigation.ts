@@ -1,11 +1,30 @@
 import { useCallback, useEffect, useState } from "react"
 
-/** What the post archive shows: a `YYYY-MM` month and an account, or none. */
+import type { PostArchiveKind } from "../types.ts"
+
+/**
+ * What the post archive shows: what it lists, a `YYYY-MM` month and an
+ * account, or none.
+ */
 export interface PostsView {
   /** Null shows the newest month holding posts. */
   month: string | null
   /** An X handle or Bilibili mid; null shows every account. */
   account: string | null
+  /** Posts when absent, which leaves the address without it. */
+  kind?: PostArchiveKind
+}
+
+/** The tabs of the post archive, in order; posts is the default. */
+export const POST_KINDS: readonly PostArchiveKind[] = [
+  "post",
+  "reply",
+  "repost",
+  "all",
+]
+
+function postKind(value: string | null): PostArchiveKind {
+  return POST_KINDS.find((kind) => kind === value) ?? "post"
 }
 
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/u
@@ -19,12 +38,14 @@ export function postsView(search: string): PostsView {
   return {
     month: month && monthPattern.test(month) ? month : null,
     account: account && accountPattern.test(account) ? account : null,
+    kind: postKind(query.get("kind")),
   }
 }
 
 /** The address of a view of the post archive. */
 export function postsHref(view: Partial<PostsView> = {}) {
   const query = new URLSearchParams()
+  if (view.kind && view.kind !== "post") query.set("kind", view.kind)
   if (view.month) query.set("month", view.month)
   if (view.account) query.set("account", view.account)
   const search = query.toString()

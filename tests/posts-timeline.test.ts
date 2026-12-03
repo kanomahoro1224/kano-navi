@@ -1,17 +1,17 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import type { ArchiveMonth } from "../src/types.ts"
+import type { ArchiveMonth, Post } from "../src/types.ts"
+import { groupBlocksByDay } from "../src/posts/blocks.ts"
 import {
   accountSpan,
   activityLevel,
   activityScale,
   activityYears,
-  groupPostsByDay,
   nearestMonth,
 } from "../src/posts/timeline.ts"
 
 const post = (id: string, publishedAt: string) =>
-  ({ id, publishedAt }) as Parameters<typeof groupPostsByDay>[0][number]
+  ({ id, publishedAt, source: "x", text: id }) as Post
 
 const months: ArchiveMonth[] = [
   { month: "2024-11", total: 3, counts: { kano_example: 3 } },
@@ -20,7 +20,7 @@ const months: ArchiveMonth[] = [
 ]
 
 test("posts fall under their Japan month and day, newest first", () => {
-  const grouped = groupPostsByDay([
+  const grouped = groupBlocksByDay([
     // 00:30 on 1 November in Japan is still 31 October in UTC.
     post("a", "2026-10-31T15:30:00Z"),
     post("b", "2026-10-31T14:59:00Z"),
@@ -31,7 +31,7 @@ test("posts fall under their Japan month and day, newest first", () => {
   assert.deepEqual(
     grouped.map(({ month, days }) => ({
       month,
-      days: days.map(({ day, posts }) => [day, posts.map(({ id }) => id)]),
+      days: days.map(({ day, blocks }) => [day, blocks.map(({ key }) => key)]),
     })),
     [
       { month: "2026-11", days: [["2026-11-01", ["a"]]] },

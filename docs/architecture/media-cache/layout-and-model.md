@@ -93,7 +93,10 @@ registers its images as `post-image` links only when it is promoted into posts
 X status (`x_statuses.reposted_at IS NOT NULL`) links its own images and
 video/GIF MP4 files under `owner_type='x_status'` (`status-image`,
 `status-video`, plus `status-quote-image` and `status-quote-video` for any
-nested quote), so the media step caches repost media alongside posts.
+nested quote), so the media step caches repost media alongside posts. A
+replied-to X status (`x_statuses.replied_at IS NOT NULL`) links its own
+images as `status-image` only (see
+[Replied-to statuses](../sources/quoted-posts.md#replied-to-statuses)).
 
 The `media_url`, `thumbnail_url`, and image URL columns of content tables are
 source-snapshot fields and are not treated as safe browser URLs by the

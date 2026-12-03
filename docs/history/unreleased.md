@@ -36,6 +36,8 @@
   `videos` counts.
 - Public post and quote media items add `videoUrl`, the `/media` route of a
   cached video or GIF file, served as `video/mp4`, or `null`.
+- `GET /api/admin/x-statuses` accepts `reason=replied`, and each status adds
+  `repliedAt` and `repliedBy`.
 
 </details>
 
@@ -62,6 +64,17 @@
   downloads; raising it queues the images that failed as too large again.
   **Largest video** does the same for X videos and GIFs, and `0` turns
   their downloads off.
+- External posts lists the posts Kano replied to under **Replied to**, with
+  links to the replies.
+
+</details>
+
+<details>
+<summary><strong>Synchronization and extraction</strong></summary>
+
+- X synchronization keeps the post a reply answers when the timeline lists it
+  beside the reply, saves its images and translates it like a quoted post,
+  within the translation lookback.
 
 </details>
 

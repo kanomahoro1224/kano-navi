@@ -152,16 +152,17 @@ The list pages the X status pool, newest status first (see
 the own accounts (`X_HANDLES`) or any own post the pool holds as a quote;
 those belong to Posts. `author` is a handle,
 matched without case or a leading `@`; `reason` is `keyword`, `manual`,
-`quoted`, `reposted` or `none`; `state` is `promoted` (a promoted post the
+`quoted`, `replied`, `reposted` or `none`; `state` is `promoted` (a promoted post the
 public pages show), `demoted` (one they leave out, whether the pool demotes it
 or the operator hid it in Posts) or `stored` (pool only); `search` matches
 the text or the status ID. Each
 status is `{id, authorHandle, authorName, text, publishedAt, url, images,
 reasons, state, related, decision, decisionReason, decidedAt, quotedAt,
-repostedAt, listedAt, firstSeenAt, quotedBy, repostedBy, translation}`:
-`images` counts its pooled image addresses, `related` says its author is a
-related account, `quotedBy` lists up to five own posts quoting it, newest
-first, `repostedBy` the own accounts that reposted it, and `translation` is
+repliedAt, repostedAt, listedAt, firstSeenAt, quotedBy, repliedBy, repostedBy,
+translation}`: `images` counts its pooled image addresses, `related` says its
+author is a related account, `quotedBy` and `repliedBy` list up to five own
+posts quoting it and replying to it, each newest first, `repostedBy` the own
+accounts that reposted it, and `translation` is
 its `x_status` translation summary (see [Translations](models.md#translations)), or
 null for a status whose post owns the translations.
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -199,6 +200,49 @@ func TestTranslationTakesPooledQuotesAfterPosts(t *testing.T) {
 	}
 }
 
+func TestTranslationTakesRepliedStatusesWithinTheLookback(t *testing.T) {
+	s, err := OpenStandalone(filepath.Join(t.TempDir(), "database", "kano.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	now := time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC)
+	status := func(id, quoted, replied string) string {
+		value := func(at string) string {
+			if at == "" {
+				return "NULL"
+			}
+			return "'" + at + "'"
+		}
+		return `INSERT INTO x_statuses(id,author_handle,text,published_at,url,quoted_at,replied_at,first_seen_at,updated_at) VALUES('` + id + `','fan_synthetic','返信先` + id[len(id)-1:] + `','2026-01-01T00:00:00.000Z','https://x.com/fan_synthetic/status/` + id + `',` + value(quoted) + `,` + value(replied) + `,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')`
+	}
+	for _, statement := range []string{
+		// Replied to within the lookback, though published long before it.
+		status("1900000000000000211", "", "2026-10-19T12:00:00.000Z"),
+		// Replied to only before the lookback.
+		status("1900000000000000212", "", "2026-10-01T00:00:00.000Z"),
+		// Quoted before the lookback and replied to within it.
+		status("1900000000000000213", "2026-09-01T00:00:00.000Z", "2026-10-18T00:00:00.000Z"),
+		// Replied to before the lookback and quoted within it.
+		status("1900000000000000214", "2026-10-19T00:00:00.000Z", "2026-10-01T00:00:00.000Z"),
+	} {
+		if _, err = s.DB().Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	candidates, err := s.ListTranslationCandidates(context.Background(), now.AddDate(0, 0, -7), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for _, c := range candidates {
+		got = append(got, c.OwnerType+":"+c.OwnerID)
+	}
+	if want := []string{"x_status:1900000000000000211", "x_status:1900000000000000214", "x_status:1900000000000000213"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("candidates=%v want %v", got, want)
+	}
+}
+
 func TestQuoteCardsResolvePooledTranslationsWithoutThePool(t *testing.T) {
 	path := testutil.NewSnapshot(t)
 	quote := func(text string) string {
@@ -282,7 +326,10 @@ func TestRepliesAndRepostsStoreMetadataParentAndCacheMedia(t *testing.T) {
 		ReplyParent: &xsource.Quote{
 			ID: parentID, AuthorHandle: "fan_synthetic", AuthorName: "Fan",
 			Text: "応援してます", PublishedAt: "2026-10-12T00:30:00Z",
-			URL: "https://x.com/fan_synthetic/status/" + parentID,
+			URL:            "https://x.com/fan_synthetic/status/" + parentID,
+			MediaURLs:      []string{twimg("parent-photo"), twimg("parent-thumb")},
+			MediaKinds:     []string{xsource.MediaPhoto, xsource.MediaVideo},
+			MediaVideoURLs: []string{"", "https://video.twimg.com/ext_tw_video/800/pu/vid/parent.mp4"},
 		},
 		Raw: map[string]any{"id": replyID},
 	}
@@ -345,9 +392,15 @@ func TestRepliesAndRepostsStoreMetadataParentAndCacheMedia(t *testing.T) {
 	if err != nil || len(dash.Posts) != 0 {
 		t.Fatalf("public posts=%+v err=%v", dash.Posts, err)
 	}
-	// Both reply and repost (plus nested quote) images and videos are claimed by media downloaders.
+	// The parent's images are linked to it; its video file is not.
+	var parentLinks string
+	if err = db.QueryRow(`SELECT group_concat(role||':'||position,',') FROM (SELECT role,position FROM media_links WHERE owner_type='x_status' AND owner_id=? ORDER BY role,position)`, parentID).Scan(&parentLinks); err != nil || parentLinks != "status-image:0,status-image:1" {
+		t.Fatalf("parent links=%q err=%v", parentLinks, err)
+	}
+	// Reply, parent and repost (plus nested quote) images and the reply and
+	// repost videos are claimed by media downloaders.
 	pendingImages, err := s.PendingMedia(ctx, 20)
-	if err != nil || len(pendingImages) != 3 {
+	if err != nil || len(pendingImages) != 5 {
 		t.Fatalf("pending images=%+v err=%v", pendingImages, err)
 	}
 	pendingVideos, err := s.PendingVideos(ctx, 20)

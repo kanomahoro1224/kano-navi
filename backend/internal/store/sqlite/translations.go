@@ -29,7 +29,7 @@ const (
 	TranslationOwnerPost  = "post"
 	TranslationOwnerVideo = "video"
 	// TranslationOwnerXStatus is a pooled X status (x_statuses) that an own
-	// account quotes or reposts and that is not a stored post.
+	// account quotes, replies to or reposts and that is not a stored post.
 	TranslationOwnerXStatus = "x_status"
 	// TranslationOwnerBilibiliStatus is a pooled Bilibili dynamic
 	// (bilibili_statuses) that an own forward forwards and that is not a
@@ -106,15 +106,20 @@ const xRelatedAuthorSQL = "EXISTS (SELECT 1 FROM app_settings xra, json_each(CAS
 // status; another author's repost is stored only, so it is never translated.
 const xStatusReposted = "CASE WHEN " + xRelatedAuthorSQL + " THEN %[1]s.reposted_at END"
 
-// xStatusInstant is when a pooled status was last quoted or first seen
-// reposted by an own account: the lookback of its translation follows the
-// quoting or reposting post, not the status's own age.
-const xStatusInstant = "CASE WHEN (" + xStatusReposted + ") IS NULL OR julianday(%[1]s.quoted_at) >= julianday(" + xStatusReposted + ") THEN COALESCE(%[1]s.quoted_at, " + xStatusReposted + ") ELSE " + xStatusReposted + " END"
+// xStatusAnswered is the later of when an own post last quoted a pooled
+// status and when one last replied to it.
+const xStatusAnswered = "CASE WHEN %[1]s.replied_at IS NULL OR julianday(%[1]s.quoted_at) >= julianday(%[1]s.replied_at) THEN COALESCE(%[1]s.quoted_at, %[1]s.replied_at) ELSE %[1]s.replied_at END"
+
+// xStatusInstant is when a pooled status was last quoted or replied to, or
+// first seen reposted by an own account: the lookback of its translation
+// follows the quoting, replying or reposting post, not the status's own age.
+const xStatusInstant = "CASE WHEN (" + xStatusReposted + ") IS NULL OR julianday(" + xStatusAnswered + ") >= julianday(" + xStatusReposted + ") THEN COALESCE(" + xStatusAnswered + ", " + xStatusReposted + ") ELSE " + xStatusReposted + " END"
 
 // xStatusTranslationScope selects the pooled statuses the machine step
-// translates: quoted ones and a related account's reposted ones that are
-// not stored posts, whose own translations a quote of them reuses.
-const xStatusTranslationScope = "(%[1]s.quoted_at IS NOT NULL OR %[1]s.reposted_at IS NOT NULL AND " + xRelatedAuthorSQL + ") AND NOT EXISTS (SELECT 1 FROM posts xp WHERE xp.id = %[1]s.id)"
+// translates: quoted and replied-to ones and a related account's reposted
+// ones that are not stored posts, whose own translations a quote of them
+// reuses.
+const xStatusTranslationScope = "(%[1]s.quoted_at IS NOT NULL OR %[1]s.replied_at IS NOT NULL OR %[1]s.reposted_at IS NOT NULL AND " + xRelatedAuthorSQL + ") AND NOT EXISTS (SELECT 1 FROM posts xp WHERE xp.id = %[1]s.id)"
 
 // bilibiliStatusTranslationScope selects the pooled dynamics the machine
 // step translates: forwarded ones that are not stored posts. Their lookback
@@ -913,8 +918,9 @@ type TranslationCandidate struct {
 // posts and videos, then pooled X statuses, then pooled Bilibili dynamics
 // (see candidateGroup), each never attempted for this wording first, then
 // the least recently attempted, newest first within each group. A pooled X
-// status's instant is when an own post last quoted it, a pooled dynamic's
-// when an own forward last forwarded it.
+// status's instant is when an own post last quoted or replied to it (or an
+// own account reposted it), a pooled dynamic's when an own forward last
+// forwarded it.
 func (s *Store) ListTranslationCandidates(ctx context.Context, since time.Time, limit int) ([]TranslationCandidate, error) {
 	if limit < 1 {
 		return []TranslationCandidate{}, nil

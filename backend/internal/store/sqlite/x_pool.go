@@ -78,7 +78,7 @@ func writeQuotedStatus(ctx context.Context, tx *sql.Tx, q *xsource.Quote, quoted
 
 // writeRepliedStatus stores the parent status an own post replies to in the
 // pool when the upstream response already carried it, recording replied_at as
-// the newest replying post's publication time.
+// the newest replying post's publication time, and links its own images.
 func writeRepliedStatus(ctx context.Context, tx *sql.Tx, q *xsource.Quote, repliedAt, now string) error {
 	if q == nil || q.Unavailable || q.ID == "" || q.AuthorHandle == "" {
 		return nil
@@ -94,7 +94,32 @@ func writeRepliedStatus(ctx context.Context, tx *sql.Tx, q *xsource.Quote, repli
 			replied_at=CASE WHEN x_statuses.replied_at IS NULL OR julianday(excluded.replied_at)>julianday(x_statuses.replied_at) THEN excluded.replied_at ELSE x_statuses.replied_at END,
 			updated_at=excluded.updated_at`,
 		q.ID, q.AuthorHandle, nullable(q.AuthorName), q.Text, nullable(q.PublishedAt), q.URL, poolRaw(q), repliedAt, quoteJSON(q.NestedQuote), now, now)
-	return err
+	if err != nil {
+		return err
+	}
+	return writeStatusImages(ctx, tx, q, now)
+}
+
+// writeStatusImages links a pooled status's own images as status-image under
+// owner_type='x_status' so the media step caches them. Its video files and a
+// status it quotes stay unlinked; a repost links those
+// (writeRepostStatusMedia) and keeps them.
+func writeStatusImages(ctx context.Context, tx *sql.Tx, q *xsource.Quote, now string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM media_links WHERE owner_type=? AND owner_id=? AND role=?`,
+		mediaOwnerXStatus, q.ID, roleStatusImage); err != nil {
+		return err
+	}
+	pos := 0
+	for i, u := range q.MediaURLs {
+		if _, _, err := mediaIdentity(u); err != nil {
+			continue
+		}
+		if err := replaceMediaLinkKind(ctx, tx, "x", u, mediaOwnerXStatus, q.ID, roleStatusImage, pos, kindAt(q.MediaKinds, i), now); err != nil {
+			return err
+		}
+		pos++
+	}
+	return nil
 }
 
 // writeRepostStatusMedia links a reposted status's images, videos/GIFs, and

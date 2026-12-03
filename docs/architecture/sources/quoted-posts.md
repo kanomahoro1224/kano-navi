@@ -1,6 +1,7 @@
 # Quoted Posts
 
-How quoted posts and reposts are resolved and refreshed from the source.
+How quoted posts, reposts and replied-to statuses are resolved and refreshed
+from the source.
 
 A status a post quotes (`qrt` in the detail answer, `quote` on a timeline
 page) is never a post of its own: it does not enter `posts`, the timeline
@@ -32,8 +33,8 @@ newest own post that quotes it. A quote of a stored post (a self-quote)
 enters the pool too, but its translations stay the stored post's. No public
 reader reads a pooled status (public reads look up only a promoted post's
 demotion, see [Post visibility](../data-model/posts.md#post-visibility)), and
-nothing of a pooled status gets a card,
-a media link or a schedule candidate of its own. Startup fills the pool from
+a quote gives a pooled status no card, media link or schedule candidate of
+its own. Startup fills the pool from
 the quotes stored posts' `raw_json` already hold, with no request.
 
 The [translate step](translation.md) translates quoted statuses by status ID,
@@ -108,6 +109,24 @@ archive, and is translated, extracted and cached as a post. The public post
 names the own accounts that reposted it, from `x_reposts` and first
 sighting first, as `repostedBy` (see
 [Public snapshot contract](../public-api/snapshot.md)).
+
+## Replied-to Statuses
+
+The status an own reply answers enters the pool when the answer that carries
+the reply carries it too: a timeline page lists it beside the reply as
+another author's status, and an X API answer carries it as a `replied_to`
+expansion. A detail answer carries none; a reply read from one, or whose
+status no answer carried, records only the status's ID and author (see
+[Post kinds](x.md#post-kinds)). The row takes
+the status's quote projection, any status it quotes in
+`x_statuses.quote_json`, and `replied_at`, the publication time of the
+newest own reply to it; a status its related author's timeline listed keeps
+that listing's wording. Its own images are linked as `status-image` under
+`owner_type='x_status'`, so the media step caches them; its video files and
+the status it quotes stay unlinked. The [translate step](translation.md)
+translates it like a quoted status, within the translation lookback counted
+from its newest reply. The console's External posts list it under `replied`
+with the own replies to it.
 
 ## Refresh from the Source
 

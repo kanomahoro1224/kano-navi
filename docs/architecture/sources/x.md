@@ -200,10 +200,11 @@ timeline page tells it by `replying_to`, a detail answer by `replyingTo`,
 which the post's `raw_json` keeps in FxTwitter's `replying_to` shape; a parent
 X does not return counts as a reply. Structured reply relation fields
 (`posts.reply_to_status_id`, `posts.reply_to_handle` and
-`posts.conversation_id`) are extracted alongside `upstream_kind` (`ReplyTarget`),
-and when an upstream answer carries the replied-to parent status (such as X API
-expansions), that parent status enters `x_statuses` with `replied_at` without
-issuing additional detail requests. A `reply` post never creates a
+`posts.conversation_id`) are extracted alongside `upstream_kind` (`ReplyTarget`).
+When the answer carries the replied-to status, it enters the X status pool
+without a request of its own (see
+[Replied-to statuses](quoted-posts.md#replied-to-statuses)). A `reply` post
+never creates a
 schedule-image candidate. Writing a post records its kind and reply fields, as
 does a listing of a post already stored, and a pending stored post's
 `x_status_foreign` answer records `foreign`; each such answer also clears the

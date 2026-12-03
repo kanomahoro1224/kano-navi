@@ -32,8 +32,10 @@ Every available X quote is also a row of the X status pool `x_statuses` (see
 `author_name`, `text`, `published_at`, `url`, a sanitized `raw_json` (a
 quote's `{id, text, created_at, url, author, mediaURLs}`, or the timeline
 status as an own post stores it), `quoted_at`, the publication time of the
-newest own post that quotes it, `reposted_at`, when an own account's repost
-of it was first seen, `listed_at`, when its related
+newest own post that quotes it, `replied_at`, the publication time of the
+newest own reply to it, `reposted_at`, when an own account's repost
+of it was first seen, `quote_json`, the projection of a status a reposted or
+replied-to status quotes, `listed_at`, when its related
 author's timeline first listed it, `keyword` (1 while a keyword rule
 matches), the operator's `manual_decision` (`promote` or `demote`) with
 `manual_reason` and `manual_at`, `demoted_at`, set while the rules demote

@@ -286,13 +286,25 @@ func TestTimelineCapturesRepliesSelfRepostsNestedQuotesAndGuardsSchedules(t *tes
 	selfRepostID := statusAt(at.Add(-2 * time.Minute))
 	quotedRepostID := statusAt(at.Add(-3 * time.Minute))
 	innerQuoteID := "1900000000000000099"
+	parentID := "1900000000000000010"
 	body, err := json.Marshal(map[string]any{
 		"code": 200,
 		"results": []map[string]any{
 			{
+				// The status the reply answers, listed before it.
+				"id": parentID, "type": "status", "text": "配信楽しみ！", "created_timestamp": at.Add(-time.Hour).Unix(),
+				"author": map[string]any{"screen_name": "fan_synthetic", "name": "Fan", "avatar_url": "https://pbs.twimg.com/profile_images/1/fan_normal.jpg"},
+				"media":  map[string]any{"all": []any{map[string]any{"type": "photo", "url": "https://pbs.twimg.com/media/parent.jpg"}}},
+			},
+			{
+				// Another author's status no own post answers.
+				"id": "1900000000000000012", "type": "status", "text": "unrelated", "created_timestamp": at.Add(-time.Hour).Unix(),
+				"author": map[string]any{"screen_name": "other_synthetic", "name": "Other"},
+			},
+			{
 				"id": replyID, "text": "今週の配信予定ありがとう！", "created_timestamp": at.Unix(),
 				"author":      map[string]any{"screen_name": "kano", "name": "Kano"},
-				"replying_to": map[string]any{"screen_name": "fan_synthetic", "post": "1900000000000000010"},
+				"replying_to": map[string]any{"screen_name": "fan_synthetic", "status": parentID},
 				"media":       map[string]any{"all": []any{map[string]any{"type": "photo", "url": "https://pbs.twimg.com/media/reply.jpg"}}},
 			},
 			{
@@ -334,10 +346,15 @@ func TestTimelineCapturesRepliesSelfRepostsNestedQuotesAndGuardsSchedules(t *tes
 		t.Fatalf("posts=%d reposts=%d", len(got.Posts), len(got.Reposts))
 	}
 	replyPost, threadPost := got.Posts[0], got.Posts[1]
-	if replyPost.Kind != StatusReply || replyPost.ReplyToStatusID != "1900000000000000010" || replyPost.ReplyToHandle != "fan_synthetic" {
+	if replyPost.Kind != StatusReply || replyPost.ReplyToStatusID != parentID || replyPost.ReplyToHandle != "fan_synthetic" {
 		t.Fatalf("replyPost=%+v", replyPost)
 	}
-	if threadPost.Kind != StatusSelfReply || threadPost.ReplyToStatusID != "1900000000000000011" || threadPost.ReplyToHandle != "Kano" {
+	// The page's parent rides on the reply and never becomes a post.
+	if p := replyPost.ReplyParent; p == nil || p.ID != parentID || p.AuthorHandle != "fan_synthetic" || p.AuthorName != "Fan" || p.Text != "配信楽しみ！" ||
+		strings.Join(p.MediaURLs, ",") != "https://pbs.twimg.com/media/parent.jpg" || p.AuthorAvatarURL == "" {
+		t.Fatalf("reply parent=%+v", replyPost.ReplyParent)
+	}
+	if threadPost.Kind != StatusSelfReply || threadPost.ReplyToStatusID != "1900000000000000011" || threadPost.ReplyToHandle != "Kano" || threadPost.ReplyParent != nil {
 		t.Fatalf("threadPost=%+v", threadPost)
 	}
 	// Only the thread reply creates a schedule candidate; the reply to another account does not.

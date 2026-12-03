@@ -65,6 +65,9 @@ func parseTimelineStatuses(body []byte, account string) (TimelineStatuses, error
 		return TimelineStatuses{}, &Error{Code: ErrInvalidResponse, Err: errors.New("timeline without results")}
 	}
 	page := TimelineStatuses{Statuses: []TimelineStatus{}, Reposts: []Repost{}, Avatars: map[string]string{}, Next: payload.Cursor.Bottom}
+	// others holds the other authors' statuses the page lists, such as the
+	// status an own reply answers, which a with-replies page lists beside it.
+	others := map[string]*Quote{}
 	for _, status := range payload.Results {
 		id := stringValue(status["id"])
 		author := object(status["author"])
@@ -94,7 +97,16 @@ func parseTimelineStatuses(body []byte, account string) (TimelineStatuses, error
 			}
 			continue
 		}
-		if !statusIDPattern.MatchString(id) || !strings.EqualFold(stringValue(author["screen_name"]), account) {
+		if !statusIDPattern.MatchString(id) {
+			continue
+		}
+		if !strings.EqualFold(stringValue(author["screen_name"]), account) {
+			if other := quoteFrom(status); other != nil && !other.Unavailable && other.ID == id {
+				if other.AuthorAvatarURL == "" {
+					other.AuthorAvatarURL = authorAvatar
+				}
+				others[id] = other
+			}
 			continue
 		}
 		// Every status repeats the whole author profile; the post keeps its name.
@@ -125,6 +137,11 @@ func parseTimelineStatuses(body []byte, account string) (TimelineStatuses, error
 			entry.PublishedAt = snowflakeTime(id).Format(time.RFC3339Nano)
 		}
 		page.Statuses = append(page.Statuses, entry)
+	}
+	for _, entry := range page.Statuses {
+		if entry.Post != nil && entry.Post.ReplyToStatusID != "" {
+			entry.Post.ReplyParent = others[entry.Post.ReplyToStatusID]
+		}
 	}
 	return page, nil
 }

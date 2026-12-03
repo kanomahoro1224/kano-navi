@@ -270,7 +270,8 @@ type Post struct {
 	// metadata when the status replies to another status.
 	ReplyToStatusID, ReplyToHandle, ConversationID string
 	// ReplyParent is the replied-to parent status when the upstream listing
-	// already carried it (such as X API expansions), nil otherwise.
+	// already carried it (an X API expansion, or another author's status a
+	// timeline page lists beside the reply), nil otherwise.
 	ReplyParent *Quote
 	Raw         map[string]any
 }

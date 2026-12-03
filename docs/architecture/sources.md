@@ -16,7 +16,7 @@ How each external source is read, which limits bound it, and how fetched posts b
 - [Time Zones](sources/time-zones.md): open when you change how source times are interpreted.
 - [Schedule Images](sources/schedule-images.md): open when you change schedule image handling.
 - [LLM Provider Catalog](sources/llm-providers.md): open when you change providers, models, or routing.
-- [Quoted Posts](sources/quoted-posts.md): open when you change quotes, reposts, or source refreshes.
+- [Quoted Posts](sources/quoted-posts.md): open when you change quotes, reposts, replied-to statuses, or source refreshes.
 - [Translation](sources/translation.md): open when you change translation.
 
 ## Related Docs

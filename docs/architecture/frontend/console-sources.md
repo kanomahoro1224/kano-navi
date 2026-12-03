@@ -133,8 +133,9 @@ X tab lists the
 X status pool, without Kano's own accounts' statuses, in the post list's
 feed layout:
 author, name and Japan time; the wording with its image count, links to the
-own posts that quote it (opening Posts searched for the post), the accounts
-that reposted it, a link to a promoted status's post in Posts and a locked
+own posts that quote it and that reply to it (opening Posts searched for the
+post), the accounts that reposted it, a link to a promoted status's post in
+Posts and a locked
 decision's reason; the translation summary of a status that has no post;
 badges for its state (On the board, Demoted, Stored only), a lock
 and its reasons; and icon actions to promote a related account's status or

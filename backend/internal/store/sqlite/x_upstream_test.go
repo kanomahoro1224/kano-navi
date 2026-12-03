@@ -104,7 +104,7 @@ func TestGoneStatusMarksThePostDeletedUpstreamUntilItIsReadAgain(t *testing.T) {
 		for _, asset := range assets {
 			schedule = schedule || asset.ID == "schedule-x-"+post.ID
 		}
-		page, archiveErr := s.GetPostTimeline(ctx, "", "", 1, 50)
+		page, archiveErr := s.GetPostTimeline(ctx, "", "", "", 1, 50)
 		if archiveErr != nil {
 			t.Fatal(archiveErr)
 		}
@@ -153,7 +153,7 @@ func TestGoneStatusMarksThePostDeletedUpstreamUntilItIsReadAgain(t *testing.T) {
 			t.Fatalf("%s = %q, want %q (err=%v)", query, got, want, err)
 		}
 	}
-	if months, _, monthsErr := s.GetPostMonths(ctx); monthsErr != nil || len(months) != 1 || months[0].Total != 1 {
+	if months, _, monthsErr := s.GetPostMonths(ctx, ""); monthsErr != nil || len(months) != 1 || months[0].Total != 1 {
 		t.Fatalf("months=%+v err=%v", months, monthsErr)
 	}
 

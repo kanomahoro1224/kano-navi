@@ -126,141 +126,33 @@ func timelineEnd(until string) (string, error) {
 	return day.AddDate(0, 0, 1).UTC().Format(time.RFC3339), nil
 }
 
-// GetPostArchive reads stored posts published in a Japan-date range, newest
-// first, optionally for one account.
-func (s *Store) GetPostArchive(ctx context.Context, from, to, account string, page, pageSize int) (*ArchivePage[Post], error) {
+// GetPostArchive reads the post archive items of a kind (PostKind*, empty
+// for PostKindPost) dated in a Japan-date range, newest first, optionally
+// for one account.
+func (s *Store) GetPostArchive(ctx context.Context, from, to, account, kind string, page, pageSize int) (*ArchivePage[PostItem], error) {
 	if s != nil && s.readDB != nil {
-		return s.publicReader().GetPostArchive(ctx, from, to, account, page, pageSize)
+		return s.publicReader().GetPostArchive(ctx, from, to, account, kind, page, pageSize)
 	}
 	start, end, err := archiveBounds(from, to)
 	if err != nil {
 		return nil, err
 	}
-	return s.postArchive(ctx, start, end, account, page, pageSize)
+	return s.postArchive(ctx, start, end, account, kind, page, pageSize)
 }
 
-// GetPostTimeline reads stored posts published on or before an inclusive
-// Japan date, or every dated post when until is empty, newest first,
-// optionally for one account. Its pages continue through every month, so a
-// client can scroll back without a date range.
-func (s *Store) GetPostTimeline(ctx context.Context, until, account string, page, pageSize int) (*ArchivePage[Post], error) {
+// GetPostTimeline reads the post archive items of a kind dated on or before
+// an inclusive Japan date, or every dated item when until is empty, newest
+// first, optionally for one account. Its pages continue through every month,
+// so a client can scroll back without a date range.
+func (s *Store) GetPostTimeline(ctx context.Context, until, account, kind string, page, pageSize int) (*ArchivePage[PostItem], error) {
 	if s != nil && s.readDB != nil {
-		return s.publicReader().GetPostTimeline(ctx, until, account, page, pageSize)
+		return s.publicReader().GetPostTimeline(ctx, until, account, kind, page, pageSize)
 	}
 	end, err := timelineEnd(until)
 	if err != nil {
 		return nil, err
 	}
-	return s.postArchive(ctx, "", end, account, page, pageSize)
-}
-
-// postArchive reads one page of shown posts in the UTC instants [start, end);
-// an empty bound leaves that side open.
-func (s *Store) postArchive(ctx context.Context, start, end, account string, page, pageSize int) (*ArchivePage[Post], error) {
-	if s == nil || s.db == nil {
-		return nil, ErrUnavailable
-	}
-	ctx = withReadMemo(ctx)
-	if account != "" && !accountPattern.MatchString(account) {
-		return nil, ErrInvalidAccount
-	}
-	const instant = `julianday(published_at)`
-	conditions, bounds := []string{wallPostSQL, instant + ` IS NOT NULL`}, []any{}
-	if start != "" {
-		conditions, bounds = append(conditions, instant+` >= julianday(?)`), append(bounds, start)
-	}
-	if end != "" {
-		conditions, bounds = append(conditions, instant+` < julianday(?)`), append(bounds, end)
-	}
-	inRange := ` WHERE ` + strings.Join(conditions, " AND ")
-	filter, filterArgs := "", []any{}
-	if account != "" {
-		filter, filterArgs = ` AND lower(account_handle)=lower(?)`, []any{account}
-	}
-	args := append(append([]any{}, bounds...), filterArgs...)
-
-	counts := map[string]int64{}
-	countRows, err := s.db.QueryContext(ctx, `SELECT lower(COALESCE(account_handle,'')), COUNT(*) FROM posts`+inRange+` GROUP BY 1`, bounds...)
-	if err != nil {
-		return nil, dbErr(err)
-	}
-	for countRows.Next() {
-		var handle string
-		var count int64
-		if err := countRows.Scan(&handle, &count); err != nil {
-			_ = countRows.Close()
-			return nil, dbErr(err)
-		}
-		if handle != "" {
-			counts[handle] = count
-		}
-	}
-	if err := countRows.Err(); err != nil {
-		_ = countRows.Close()
-		return nil, dbErr(err)
-	}
-	_ = countRows.Close()
-
-	var total int64
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM posts`+inRange+filter, args...).Scan(&total); err != nil {
-		return nil, dbErr(err)
-	}
-	page, pageSize, totalPages := archivePaging(total, page, pageSize)
-	rows, err := s.db.QueryContext(ctx, `SELECT `+postColumns+` FROM posts`+inRange+filter+` ORDER BY `+instant+` DESC,id ASC LIMIT ? OFFSET ?`, append(args, pageSize, (page-1)*pageSize)...)
-	if err != nil {
-		return nil, dbErr(err)
-	}
-	postRows := make([]postRow, 0, pageSize)
-	for rows.Next() {
-		r, err := scanPostRow(rows)
-		if err != nil {
-			_ = rows.Close()
-			return nil, dbErr(err)
-		}
-		postRows = append(postRows, r)
-	}
-	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return nil, dbErr(err)
-	}
-	// Media resolution runs its own queries; release this cursor first.
-	_ = rows.Close()
-	if err = s.prefetchPostRows(ctx, postRows); err != nil {
-		return nil, err
-	}
-	items := make([]Post, 0, len(postRows))
-	for _, row := range postRows {
-		post, mapErr := s.mapPost(ctx, row)
-		if mapErr != nil {
-			return nil, mapErr
-		}
-		items = append(items, post)
-	}
-	refs := make([]*Post, len(items))
-	for i := range items {
-		refs[i] = &items[i]
-	}
-	if err = s.attachPostTranslations(ctx, refs...); err != nil {
-		return nil, err
-	}
-
-	// An open bound has no neighbor: julianday('') is NULL and matches nothing.
-	previous, next, err := s.adjacentDates(ctx, "posts", instant, " AND "+wallPostSQL+filter, filterArgs, start, end)
-	if err != nil {
-		return nil, err
-	}
-	revision, err := s.GetDashboardRevision(ctx)
-	if err != nil {
-		return nil, err
-	}
-	accountAvatars, err := s.AccountAvatars(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return &ArchivePage[Post]{
-		Items: items, Page: page, PageSize: pageSize, Total: total, TotalPages: totalPages,
-		HasNext: page < totalPages, Revision: revision, Previous: previous, Next: next, AccountCounts: counts, AccountAvatars: accountAvatars,
-	}, nil
+	return s.postArchive(ctx, "", end, account, kind, page, pageSize)
 }
 
 // ArchiveMonth is one Japan month that holds stored posts or videos: its
@@ -272,17 +164,15 @@ type ArchiveMonth struct {
 	Counts map[string]int64
 }
 
-// GetPostMonths lists every Japan month holding a shown post, oldest first,
-// so the archive can offer a jump to any of them. Accounts are not filtered:
-// the counts let the board narrow each month to the chosen account.
-func (s *Store) GetPostMonths(ctx context.Context) ([]ArchiveMonth, int64, error) {
+// GetPostMonths lists every Japan month holding a post archive item of a
+// kind, oldest first, so the archive can offer a jump to any of them.
+// Accounts are not filtered: the counts let the board narrow each month to
+// the chosen account.
+func (s *Store) GetPostMonths(ctx context.Context, kind string) ([]ArchiveMonth, int64, error) {
 	if s != nil && s.readDB != nil {
-		return s.publicReader().GetPostMonths(ctx)
+		return s.publicReader().GetPostMonths(ctx, kind)
 	}
-	return s.archiveMonths(ctx, `SELECT strftime('%Y-%m', julianday(published_at) + 0.375) AS month,
-	     lower(COALESCE(account_handle,'')), COUNT(*)
-	   FROM posts WHERE `+wallPostSQL+` AND julianday(published_at) IS NOT NULL
-	   GROUP BY 1, 2 ORDER BY 1, 2`)
+	return s.postMonths(ctx, kind)
 }
 
 // GetVideoMonths lists every Japan month holding a public video, oldest

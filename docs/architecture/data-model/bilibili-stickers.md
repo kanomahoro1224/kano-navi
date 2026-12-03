@@ -42,10 +42,12 @@ matches), the operator's `manual_decision` (`promote` or `demote`) with
 its promoted post without an operator's decision, `first_seen_at` and
 `updated_at`. A quote's `text` equals the `text` of the `quote_json` written
 with it, since both come from one projection; a status its related author's
-timeline listed keeps that listing's wording and payload. No public reader
-reads a pooled status: public reads only look up a promoted post's
-`manual_decision` and `demoted_at` by its ID (see
-[Post visibility](posts.md#post-visibility)).
+timeline listed keeps that listing's wording and payload. Only the post
+archive reads a pooled status, as the status an own reply answers or a
+reposted one (see
+[Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds));
+other public reads only look up a promoted post's `manual_decision` and
+`demoted_at` by its ID (see [Post visibility](posts.md#post-visibility)).
 
 Every available forwarded dynamic is likewise a row of the Bilibili status
 pool `bilibili_statuses` (see [Forwards](../sources/bilibili-dynamics.md#forwards)): `id` (the

@@ -1,4 +1,4 @@
-import type { ArchiveMonth, ArchiveSnapshot } from "@/types"
+import type { ArchiveMonth, ArchiveSnapshot, PostArchiveKind } from "@/types"
 import { addDays, localDateKey, startOfWeek } from "./format"
 import type { VideoCategory } from "./video-groups"
 
@@ -14,6 +14,8 @@ export interface ArchiveRequest {
   monthStart: Date
   /** Post timelines only: an X handle or Bilibili mid, or null for all. */
   account?: string | null
+  /** Post timelines only: what they list; posts when absent. */
+  postKind?: PostArchiveKind | null
   /** Video timelines only: one category, or null for every video. */
   category?: VideoCategory | null
   /**
@@ -72,6 +74,11 @@ function timelineUntil(anchor: Date | null | undefined) {
     : ""
 }
 
+/** The `kind` query of a post read, empty for the default posts. */
+function postKindQuery(kind: PostArchiveKind | null | undefined) {
+  return kind && kind !== "post" ? `&kind=${kind}` : ""
+}
+
 export function archiveUrl(request: ArchiveRequest, page: number) {
   if (request.kind === "schedule") {
     const { from, to } = archiveRange(request.kind, request.monthStart)
@@ -83,9 +90,9 @@ export function archiveUrl(request: ArchiveRequest, page: number) {
       ? request.category
         ? `&category=${request.category}`
         : ""
-      : request.account
-        ? `&account=${encodeURIComponent(request.account)}`
-        : ""
+      : (request.account
+          ? `&account=${encodeURIComponent(request.account)}`
+          : "") + postKindQuery(request.postKind)
   return `/api/${request.kind}?page=${page}&pageSize=${TIMELINE_PAGE_SIZE}${until ? `&until=${until}` : ""}${filter}`
 }
 
@@ -100,7 +107,11 @@ export function archiveKey(request: ArchiveRequest) {
         ? `from-page:${request.startPage}`
         : `until:${timelineUntil(request.anchor)}`
       : rangeKey(archiveRange(request.kind, request.monthStart))
-  return `${request.kind}:${span}:${request.account || ""}:${request.category || ""}`
+  const postKind =
+    request.postKind && request.postKind !== "post"
+      ? `:${request.postKind}`
+      : ""
+  return `${request.kind}:${span}:${request.account || ""}:${request.category || ""}${postKind}`
 }
 
 /** One archive page answer, or an error when it is not one. */
@@ -123,6 +134,14 @@ export const monthIndexes = {
   posts: { url: "/api/posts/months", counts: "accountCounts" },
   videos: { url: "/api/videos/months", counts: "categoryCounts" },
 } as const
+
+/** The post month index of a kind: the default posts' without one. */
+export function postMonthIndexUrl(kind?: PostArchiveKind | null) {
+  const query = postKindQuery(kind)
+  return query
+    ? `${monthIndexes.posts.url}?${query.slice(1)}`
+    : monthIndexes.posts.url
+}
 
 export function readArchiveMonth(
   value: unknown,

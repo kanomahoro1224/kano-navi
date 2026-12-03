@@ -55,11 +55,12 @@ var TranslationPostSources = []string{"x", "bilibili"}
 
 // TranslatedPostSQL is a condition on the posts row aliased alias: its source
 // is one the machine step translates, it is not soft-deleted, and the public
-// pages show it (see PostVisibleSQL) or a post quotes it (quotedPostSQL),
-// whose quote card shares its translations. Any other post the public pages
-// leave out is not translated until it is shown.
+// pages show it (see PostVisibleSQL), the post archive lists it as an own
+// reply (archiveReplySQL), or a post quotes it (quotedPostSQL), whose quote
+// card shares its translations. Any other post the public pages leave out is
+// not translated until it is shown.
 func TranslatedPostSQL(alias string) string {
-	return alias + ".source IN ('" + strings.Join(TranslationPostSources, "','") + "') AND " + alias + ".deleted_at IS NULL AND (" + postShownSQL(alias) + " OR " + quotedPostSQL(alias) + ")"
+	return alias + ".source IN ('" + strings.Join(TranslationPostSources, "','") + "') AND " + alias + ".deleted_at IS NULL AND (" + postShownSQL(alias) + " OR " + archiveReplySQL(alias) + " OR " + quotedPostSQL(alias) + ")"
 }
 
 // quotedPostSQL holds for the posts row aliased alias when a post quotes it:

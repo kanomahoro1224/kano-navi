@@ -11,11 +11,12 @@ import (
 )
 
 // The X status pool (x_statuses) holds statuses that are not Kano's posts:
-// every status an own account quotes or reposts, whatever its author, and
-// every status of a related account (see x_related.go). No public reader
-// reads or joins it: a pooled status reaches the board only as the quote
-// projection stored on the quoting post (posts.quote_json) and the
-// translations keyed by its status ID. Both the pool row and the projection
+// every status an own account quotes, reposts or replies to, whatever its
+// author, and every status of a related account (see x_related.go). A
+// pooled status reaches the board only as the quote projection stored on
+// the quoting post (posts.quote_json) and the translations keyed by its
+// status ID; only the post archive reads pool rows, as the status a reply
+// answers and a reposted one (post_statuses.go). Both the pool row and the projection
 // come from the same xsource.Quote, so the pool text equals the quote text
 // the board shows. x_reposts records the own accounts' reposts. See the
 // related-account rules in the source architecture documentation.

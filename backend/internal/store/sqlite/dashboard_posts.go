@@ -347,10 +347,12 @@ func (s *Store) mapQuote(ctx context.Context, source, postID string, stored sql.
 const postMediaColumns = `ml.media_id,ml.position,ml.alt,ma.source_url,ma.cache_path,ma.mime_type,ma.byte_size,ma.sha256,NULLIF(ma.width,0),NULLIF(ma.height,0),ma.status,COALESCE(ml.kind,'photo'),va.id,va.cache_path,va.sha256,va.status`
 
 // postMediaJoins join a media link ml to its asset ma and to the asset va
-// of the video file linked at its position, if any.
+// of the video file linked at its position, if any: a post's or quote's, or
+// a pooled status's (status-video, status-quote-video).
 const postMediaJoins = `FROM media_links ml LEFT JOIN media_assets ma ON ma.id=ml.media_id
 	LEFT JOIN media_links vl ON vl.owner_type=ml.owner_type AND vl.owner_id=ml.owner_id AND vl.position=ml.position
-		AND vl.role=CASE ml.role WHEN 'post-image' THEN '` + rolePostVideo + `' WHEN '` + roleQuoteImage + `' THEN '` + roleQuoteVideo + `' END
+		AND vl.role=CASE ml.role WHEN 'post-image' THEN '` + rolePostVideo + `' WHEN '` + roleQuoteImage + `' THEN '` + roleQuoteVideo + `'
+			WHEN '` + roleStatusImage + `' THEN '` + roleStatusVideo + `' WHEN '` + roleStatusQuoteImage + `' THEN '` + roleStatusQuoteVideo + `' END
 	LEFT JOIN media_assets va ON va.id=vl.media_id AND va.source='` + mediaSourceXVideo + `' AND va.status='ready'`
 
 func (s *Store) queryPostMedia(ctx context.Context, id, role string) ([]PostMedia, error) {

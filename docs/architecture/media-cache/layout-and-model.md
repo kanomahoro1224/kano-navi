@@ -93,7 +93,8 @@ registers its images as `post-image` links only when it is promoted into posts
 X status (`x_statuses.reposted_at IS NOT NULL`) links its own images and
 video/GIF MP4 files under `owner_type='x_status'` (`status-image`,
 `status-video`, plus `status-quote-image` and `status-quote-video` for any
-nested quote), so the media step caches repost media alongside posts. A
+nested quote), so the media step caches repost media alongside posts and
+the post archive shows it. A
 replied-to X status (`x_statuses.replied_at IS NOT NULL`) links its own
 images as `status-image` only (see
 [Replied-to statuses](../sources/quoted-posts.md#replied-to-statuses)).

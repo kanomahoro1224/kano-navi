@@ -74,16 +74,20 @@ operator does not hide it and:
   [Related accounts](../sources/x-accounts.md#related-accounts)). Its kind,
   read for its own author, does not hide it.
 
-The board (its wall, window count and latest post), the post archive and its
-month index, the public API and MCP apply the rule, and so do the events a
+The board (its wall, window count and latest post), the post archive's
+default `post` kind and its month index, the public API and MCP apply the
+rule (the archive's `reply`, `repost` and `all` kinds add own replies and
+reposts by their own terms; see
+[Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds)), and so do the events a
 post alone supports (see [Events of hidden posts](#events-of-hidden-posts)),
 schedule extraction (see [Schedule extraction pipeline](../sources/extraction.md)),
 machine translation and the console's request counts: a post the public pages
 leave out is not extracted, and not translated unless a post quotes it, since
-the quote card shares its translations (see
-[Translation](../sources/translation.md)); other requests for it wait until it
-is shown. Public reads look up a promoted post's demotion in `x_statuses`
-and read no pooled status otherwise. The console lists every post with its
+the quote card shares its translations, or the archive's `reply` kind lists
+it (see [Translation](../sources/translation.md)); other requests for it wait
+until it is shown. Public reads look up a promoted post's demotion in `x_statuses`; otherwise
+only the post archive reads pooled statuses, as the status a reply answers
+and a reposted one. The console lists every post with its
 state (see [Posts](../admin-api/posts.md)). `posts_account_instant_idx` holds
 the own posts the operator shows or that neither the operator's hide nor the
 kinds `reply`, `foreign` and `repost` leave out, by account and instant, so

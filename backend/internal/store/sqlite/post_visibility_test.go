@@ -130,8 +130,10 @@ func TestPostVisibilityFollowsUpstreamStateAndOperatorDecisions(t *testing.T) {
 }
 
 // A post the public pages leave out is not translated, unless a post quotes
-// it: the quote card shares the quoted post's translations, so the quoted
-// post stays a translation candidate and its request counts as queued.
+// it or the post archive lists it as an own reply: the quote card shares the
+// quoted post's translations, so the quoted post stays a translation
+// candidate and its request counts as queued. A reply the operator hides is
+// not translated.
 func TestQuotedPostsOffThePublicPagesStayTranslated(t *testing.T) {
 	p := testutil.NewSnapshot(t)
 	s, err := OpenWorkflowCore(p, true)
@@ -145,11 +147,13 @@ func TestQuotedPostsOffThePublicPagesStayTranslated(t *testing.T) {
 		t.Helper()
 		testutil.Exec(t, p, `INSERT INTO posts(id,source,account_handle,text,published_at,url`+columns+`) VALUES(?,'x','kano','ことば '||?,?,'https://x.com/kano/status/'||?`+values+`)`, id, id, at, id)
 	}
-	insert("quoting", ",quote_json", `,'{"id":"quoted-reply","text":"ことば quoted-reply"}'`)
-	insert("quoted-reply", ",upstream_kind", ",'reply'")
+	insert("quoting", ",quote_json", `,'{"id":"quoted-foreign","text":"ことば quoted-foreign"}'`)
+	insert("quoted-foreign", ",upstream_kind", ",'foreign'")
+	insert("lone-foreign", ",upstream_kind", ",'foreign'")
+	insert("quoted-deleted", ",upstream_kind,deleted_at", ",'foreign','"+at+"'")
 	insert("lone-reply", ",upstream_kind", ",'reply'")
-	insert("quoted-deleted", ",upstream_kind,deleted_at", ",'reply','"+at+"'")
-	for _, id := range []string{"quoted-reply", "quoted-deleted"} {
+	insert("hidden-reply", ",upstream_kind,hidden_at", ",'reply','"+at+"'")
+	for _, id := range []string{"quoted-foreign", "quoted-deleted"} {
 		testutil.Exec(t, p, `INSERT INTO x_statuses(id,author_handle,text,url,quoted_at,first_seen_at,updated_at) VALUES(?,'kano','ことば','https://x.com/kano/status/1',?,?,?)`, id, at, at, at)
 	}
 	candidates, err := s.ListTranslationCandidates(ctx, time.Time{}, 50)
@@ -163,21 +167,22 @@ func TestQuotedPostsOffThePublicPagesStayTranslated(t *testing.T) {
 		}
 	}
 	slices.Sort(got)
-	if strings.Join(got, ",") != "quoted-reply,quoting" {
+	if strings.Join(got, ",") != "lone-reply,quoted-foreign,quoting" {
 		t.Fatalf("translated posts %v", got)
 	}
-	for _, id := range []string{"quoted-reply", "lone-reply"} {
+	for _, id := range []string{"quoted-foreign", "lone-foreign", "hidden-reply"} {
 		testutil.Exec(t, p, `INSERT INTO translation_states(owner_type,owner_id,field,source_hash,status,requested,updated_at) VALUES('post',?,'text','','pending',1,?)`, id, at)
 	}
 	queued, err := s.ListAdminPosts(ctx, AdminPostFilter{Queued: "translation"})
-	if err != nil || queued.Total != 1 || queued.Items[0].ID != "quoted-reply" {
+	if err != nil || queued.Total != 1 || queued.Items[0].ID != "quoted-foreign" {
 		t.Fatalf("queued translations=%+v err=%v", queued, err)
 	}
 }
 
 // Every answer records what it says a post is, and an answer that cannot
 // tell keeps the stored kind. A reply then stays off the board, the
-// archive, translation and its events, while the console lists it with its
+// archive's default posts and its events, while translation takes it, as
+// the archive lists it among the replies, and the console lists it with its
 // kind; an operator's show brings it back.
 func TestSyncRecordsWhatAnAnswerSaysAPostIs(t *testing.T) {
 	p := testutil.NewSnapshot(t)
@@ -217,7 +222,7 @@ func TestSyncRecordsWhatAnAnswerSaysAPostIs(t *testing.T) {
 		for _, item := range dashboard.Posts {
 			board = append(board, item.ID)
 		}
-		page, archiveErr := s.GetPostTimeline(ctx, "", "", 1, 50)
+		page, archiveErr := s.GetPostTimeline(ctx, "", "", "", 1, 50)
 		if archiveErr != nil {
 			t.Fatal(archiveErr)
 		}
@@ -237,7 +242,7 @@ func TestSyncRecordsWhatAnAnswerSaysAPostIs(t *testing.T) {
 		return board, archive, translated
 	}
 	board, archive, translated := public()
-	if strings.Join(board, ",") != top.ID+","+unknown.ID || strings.Join(archive, ",") != top.ID+","+unknown.ID || strings.Join(translated, ",") != top.ID+","+unknown.ID {
+	if strings.Join(board, ",") != top.ID+","+unknown.ID || strings.Join(archive, ",") != top.ID+","+unknown.ID || strings.Join(translated, ",") != top.ID+","+reply.ID+","+unknown.ID {
 		t.Fatalf("board=%v archive=%v translated=%v", board, archive, translated)
 	}
 	testutil.Exec(t, p, `INSERT INTO events(id,source,source_item_id,title,starts_on,created_at,updated_at) VALUES('reply-event','x',?,'synthetic','2026-10-21','','')`, reply.ID)

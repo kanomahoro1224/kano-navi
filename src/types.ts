@@ -103,7 +103,44 @@ export interface Post {
   deletedOnX?: boolean
   /** The original wording with its stickers, when it has any. */
   rich?: RichSegment[]
+  /**
+   * Post archive reads only: "reply" for an own reply to another account,
+   * "post" for any other post.
+   */
+  kind?: "post" | "reply"
+  /** Post archive reads only: an own X post's parent and thread root ids. */
+  replyToStatusId?: string | null
+  conversationId?: string | null
+  /** Post archive reads only: the status an own reply answers. */
+  replyTo?: PostStatus | null
 }
+
+/** What the post archive lists: posts (the default), replies, reposts or all. */
+export type PostArchiveKind = "post" | "reply" | "repost" | "all"
+
+/**
+ * A stored X status shown with a post archive item: the status a reply
+ * answers or a reposted one. An unavailable status has only its id,
+ * authorHandle and url.
+ */
+export interface PostStatus extends PostQuote {
+  authorAvatarUrl: string | null
+  /** The status a reposted status quotes; always null on a reply's parent. */
+  quote: PostQuote | null
+}
+
+/** An own account's repost in the post archive, dated by the repost. */
+export interface PostRepost {
+  kind: "repost"
+  id: string
+  accountHandle: string | null
+  accountUrl: string
+  repostedAt: string
+  status: PostStatus
+}
+
+/** One post archive item: a post or reply, or a repost. */
+export type PostArchiveItem = Post | PostRepost
 
 /**
  * A quoted X status, or the dynamic a Bilibili forward forwards (authorHandle

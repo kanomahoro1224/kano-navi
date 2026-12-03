@@ -369,7 +369,7 @@ func TestOperatorPromotesAnotherAuthorsRepost(t *testing.T) {
 	if want := (map[string]string{otherID: "_SyntheticB,kano_2525", "1900000000000000351": "", "1900000000000000352": ""}); !reflect.DeepEqual(reposters, want) {
 		t.Fatalf("repostedBy=%v", reposters)
 	}
-	archive, err := f.s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "", 1, 50)
+	archive, err := f.s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "", "", 1, 50)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -383,7 +383,7 @@ func TestOperatorPromotesAnotherAuthorsRepost(t *testing.T) {
 		t.Fatalf("archive=%+v", archive.Items)
 	}
 	// An account's archive filter is its own posts only.
-	own, err := f.s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "_SyntheticB", 1, 50)
+	own, err := f.s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "_SyntheticB", "", 1, 50)
 	if err != nil || len(own.Items) != 1 || own.Items[0].ID != "1900000000000000352" {
 		t.Fatalf("account archive=%+v err=%v", own, err)
 	}

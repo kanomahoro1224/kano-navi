@@ -133,7 +133,7 @@ func TestDashboardPostsLeaveOutArchiveOnlyAccounts(t *testing.T) {
 		t.Fatalf("window count=%d, want the promoted post alone", dashboard.Summary.Counts.Posts)
 	}
 	// The post archive still lists the account's posts.
-	page, err := store.GetPostTimeline(context.Background(), "", "archived", 1, 30)
+	page, err := store.GetPostTimeline(context.Background(), "", "archived", "", 1, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,11 +177,15 @@ func TestPublicPostReadsMarkPostsDeletedOnX(t *testing.T) {
 	if got := marks(dashboard.Posts); got != want {
 		t.Fatalf("board marks %q, want %q", got, want)
 	}
-	page, err := store.GetPostTimeline(context.Background(), "", "", 1, 30)
+	page, err := store.GetPostTimeline(context.Background(), "", "", "", 1, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := marks(page.Items); got != want {
+	archived := make([]Post, 0, len(page.Items))
+	for _, item := range page.Items {
+		archived = append(archived, item.Post)
+	}
+	if got := marks(archived); got != want {
 		t.Fatalf("archive marks %q, want %q", got, want)
 	}
 }

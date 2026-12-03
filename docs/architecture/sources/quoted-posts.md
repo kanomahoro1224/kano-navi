@@ -30,11 +30,13 @@ text is the text the quote card shows. The row keeps the status ID, author,
 wording, publication time, x.com URL and a sanitized `raw_json` with the
 quoted images' addresses, and `quoted_at`, the publication time of the
 newest own post that quotes it. A quote of a stored post (a self-quote)
-enters the pool too, but its translations stay the stored post's. No public
-reader reads a pooled status (public reads look up only a promoted post's
-demotion, see [Post visibility](../data-model/posts.md#post-visibility)), and
-a quote gives a pooled status no card, media link or schedule candidate of
-its own. Startup fills the pool from
+enters the pool too, but its translations stay the stored post's. Only the
+post archive reads a pooled status, as the status an own reply answers or
+one an own account reposted (see
+[Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds));
+other public reads look up only a promoted post's demotion (see
+[Post visibility](../data-model/posts.md#post-visibility)). A quote gives a
+pooled status no card, media link or schedule candidate of its own. Startup fills the pool from
 the quotes stored posts' `raw_json` already hold, with no request.
 
 The [translate step](translation.md) translates quoted statuses by status ID,
@@ -74,7 +76,9 @@ Snowflake timestamp when known, otherwise `first_seen_at`) and the time it was
 first seen, which a later listing keeps. Every distinct own ID is retained
 separately as the [data model](../data-model/posts.md#reposts-stored-as-posts)
 describes, including multiple reposts of one original in an X API page. The
-board shows a reposted status only once an operator promotes it (below).
+board shows a reposted status only once an operator promotes it (below); the
+post archive's `repost` kind lists every recorded repost of a pooled status
+(see [Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds)).
 
 A detail answer that carries `retweet` with the reposting account as its
 author is never a post: when the reposted status has no ID, or the requested
@@ -125,8 +129,10 @@ that listing's wording. Its own images are linked as `status-image` under
 `owner_type='x_status'`, so the media step caches them; its video files and
 the status it quotes stay unlinked. The [translate step](translation.md)
 translates it like a quoted status, within the translation lookback counted
-from its newest reply. The console's External posts list it under `replied`
-with the own replies to it.
+from its newest reply. The post archive shows it as the reply's `replyTo`
+(see [Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds)).
+The console's External posts list it under `replied` with the own replies
+to it.
 
 ## Refresh from the Source
 

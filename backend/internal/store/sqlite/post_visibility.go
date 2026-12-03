@@ -121,6 +121,16 @@ func PostVisibleSQL(alias string) string {
 	return postColumn(alias, "deleted_at") + ` IS NULL AND ` + postShownSQL(alias)
 }
 
+// archiveReplySQL holds for the posts row aliased alias (or the unaliased
+// posts table) when it is an own X reply to another account that the post
+// archive lists and the machine step translates, though the other public
+// readers leave it out: live and not promoted, and shown by the operator, or
+// not hidden and either still on X or kept by the deleted-posts setting.
+func archiveReplySQL(alias string) string {
+	c := func(column string) string { return postColumn(alias, column) }
+	return `(` + c("source") + `='x' AND ` + c("deleted_at") + ` IS NULL AND ` + c("promoted_at") + ` IS NULL AND ` + c("upstream_kind") + `='` + xsource.StatusReply + `' AND (` + c("shown_at") + ` IS NOT NULL OR (` + c("hidden_at") + ` IS NULL AND (` + c("upstream_deleted_at") + ` IS NULL OR ` + showDeletedSQL + `))))`
+}
+
 // ownPublicPostSQL holds for an own post of the unaliased posts table that
 // the public pages show. Its terms are posts_account_instant_idx's, so a
 // query that applies it reads that index.

@@ -38,6 +38,13 @@
   cached video or GIF file, served as `video/mp4`, or `null`.
 - `GET /api/admin/x-statuses` accepts `reason=replied`, and each status adds
   `repliedAt` and `repliedBy`.
+- `GET /api/posts` and `GET /api/posts/months` take `kind`: `post` (the
+  default, the posts they listed before), `reply`, `repost` or `all`; any
+  other value answers 400 `invalid_kind`. Post items add `kind`,
+  `replyToStatusId`, `conversationId` and `replyTo`, and the `repost` and
+  `all` kinds list repost items with `kind: "repost"`, `id`,
+  `accountHandle`, `accountUrl`, `repostedAt` and `status`. No other public
+  read changes.
 
 </details>
 
@@ -75,6 +82,8 @@
 - X synchronization keeps the post a reply answers when the timeline lists it
   beside the reply, saves its images and translates it like a quoted post,
   within the translation lookback.
+- Translation takes Kano's replies to other accounts within the translation
+  lookback, unless the operator hides them.
 
 </details>
 

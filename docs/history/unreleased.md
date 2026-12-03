@@ -62,6 +62,8 @@
   whom it answers, without repeating the @mention; a thread reads as one
   block; and the reposts an account made in a row on one day gather into
   compact rows, dated by the repost, the first two shown.
+- Gemini 4 Neon joins the About page's shown development models, and
+  Gemini 4 Hydrogen moves behind the "+5" button.
 
 </details>
 

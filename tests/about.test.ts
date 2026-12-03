@@ -110,25 +110,31 @@ test("About lists the apps with their unsigned platforms and opens the other mod
       /from the Kano_LINE_Blog_Recovery project by ZhFuwe\./u,
     )
 
-    // Three models show; "+4" opens the rest and Escape closes them.
+    // Three models show; "+5" opens the rest and Escape closes them.
     const models = page.querySelector(".about-chips.is-mono")!
     assert.deepEqual(
       [...models.querySelectorAll(":scope > li:not(.is-more)")].map(
         (item) => item.textContent,
       ),
-      ["Claude Opus 5.5", "Gemini 4 Hydrogen", "GPT-6.2-Sol"],
+      ["Claude Opus 5.5", "Gemini 4 Neon", "GPT-6.2-Sol"],
     )
     const more = models.querySelector("button.about-more-button")!
     const panel = models.querySelector(".about-more-panel")!
-    assert.equal(more.textContent, "+4")
-    assert.equal(more.getAttribute("aria-label"), "4 more models")
+    assert.equal(more.textContent, "+5")
+    assert.equal(more.getAttribute("aria-label"), "5 more models")
     assert.equal(panel.hasAttribute("hidden"), true)
     await click(more)
     assert.equal(more.getAttribute("aria-expanded"), "true")
     assert.equal(panel.hasAttribute("hidden"), false)
     assert.deepEqual(
       [...panel.querySelectorAll("li")].map((item) => item.textContent),
-      ["GPT-6.1-Sol", "Gemini 4 Carbon", "GPT-6-Astra", "GPT-5.6-Sol"],
+      [
+        "Gemini 4 Hydrogen",
+        "GPT-6.1-Sol",
+        "Gemini 4 Carbon",
+        "GPT-6-Astra",
+        "GPT-5.6-Sol",
+      ],
     )
     await act(async () => {
       ;(browser.document as unknown as Document).dispatchEvent(

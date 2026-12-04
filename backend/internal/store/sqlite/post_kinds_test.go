@@ -290,3 +290,32 @@ func TestPostArchiveKeepsHiddenOwnPostsOffThroughThePool(t *testing.T) {
 	}
 	t.Fatalf("reply %s missing: %s", replyToOwn, itemIDs(replies.Items))
 }
+
+// TestPostArchiveCountsOnlyLoadableReposts checks that a repost the archive
+// cannot show (a pooled status without a usable author, or a reposting
+// account that is no handle) is neither listed nor counted.
+func TestPostArchiveCountsOnlyLoadableReposts(t *testing.T) {
+	s := openPostKindsStore(t)
+	ctx := context.Background()
+	const authorless = "1910000000000000021"
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := s.db.Exec(query, args...); err != nil {
+			t.Fatalf("%v: %s", err, query)
+		}
+	}
+	exec(`INSERT INTO x_statuses(id,author_handle,text,published_at,url,reposted_at,first_seen_at,updated_at) VALUES(?,'not a handle','wording','2026-10-10T03:00:00.000Z','https://x.com/i/web/status/1','2026-10-12T03:00:00.000Z','2026-10-12T03:00:00Z','2026-10-12T03:00:00Z')`, authorless)
+	exec(`INSERT INTO x_reposts(status_id,account_handle,first_seen_at,reposted_at) VALUES(?,'kano','2026-10-12T03:00:00Z','2026-10-12T03:00:00.000Z')`, authorless)
+	exec(`INSERT INTO x_reposts(status_id,account_handle,first_seen_at,reposted_at) VALUES(?,'not a handle','2026-10-12T03:00:00Z','2026-10-12T03:00:00.000Z')`, kindReposted)
+	page, err := s.GetPostTimeline(ctx, "", "", "repost", 1, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := itemIDs(page.Items); got != "repost:sub_synthetic:910 repost:Kano:910" || page.Total != 2 || fmt.Sprint(page.AccountCounts) != "map[kano:1 sub_synthetic:1]" {
+		t.Fatalf("reposts=%s total=%d counts=%v", got, page.Total, page.AccountCounts)
+	}
+	months, _, err := s.GetPostMonths(ctx, "repost")
+	if err != nil || len(months) != 1 || months[0].Total != 2 {
+		t.Fatalf("months=%+v err=%v", months, err)
+	}
+}

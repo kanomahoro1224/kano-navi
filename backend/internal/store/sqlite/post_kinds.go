@@ -123,17 +123,32 @@ func ownPostOffArchiveSQL(alias string) string {
 	return postColumn(alias, "promoted_at") + ` IS NULL AND NOT (` + PostVisibleSQL(alias) + ` OR ` + archiveReplySQL(alias) + `)`
 }
 
+// handleSQL holds for expr when it is a handle accountPattern accepts: 1 to
+// 30 ASCII letters, digits or underscores.
+func handleSQL(expr string) string {
+	return `(length(` + expr + `) BETWEEN 1 AND 30 AND ` + expr + ` NOT GLOB '*[^A-Za-z0-9_]*')`
+}
+
+// statusIDSQL holds for expr when it is a status ID quoteIDPattern accepts:
+// 10 to 22 ASCII digits.
+func statusIDSQL(expr string) string {
+	return `(length(` + expr + `) BETWEEN 10 AND 22 AND ` + expr + ` NOT GLOB '*[^0-9]*')`
+}
+
 // repostArmSQL selects the item rows of the own accounts' reposts of pooled
 // statuses and of shown own posts (self reposts, which the pool need not
 // hold). A stored post under the status's ID decides for it: a promoted
 // post the wall lists is listed as that post, not again as a repost, and a
 // post the operator hides, a soft-deleted one, one the rules leave out
 // because X no longer has it and an own post no public read lists
-// (ownPostOffArchiveSQL) keep the repost out too.
+// (ownPostOffArchiveSQL) keep the repost out too. The account and the
+// status's ID and author must be ones loadReposts can show, so every listed
+// and counted row loads.
 var repostArmSQL = `SELECT '` + itemArmRepost + `' AS arm, r.status_id AS id, lower(r.account_handle) AS account, ` + repostInstant + ` AS instant
 	FROM x_reposts r
-	WHERE ` + repostInstant + ` IS NOT NULL
-	AND (EXISTS (SELECT 1 FROM x_statuses rs WHERE rs.id=r.status_id) OR EXISTS (SELECT 1 FROM posts op WHERE op.id=r.status_id AND ` + ownStatusSQL("op") + `))
+	WHERE ` + repostInstant + ` IS NOT NULL AND ` + handleSQL("r.account_handle") + ` AND ` + statusIDSQL("r.status_id") + `
+	AND (EXISTS (SELECT 1 FROM x_statuses rs WHERE rs.id=r.status_id AND ` + handleSQL("rs.author_handle") + `)
+		OR EXISTS (SELECT 1 FROM posts op WHERE op.id=r.status_id AND ` + ownStatusSQL("op") + ` AND ` + handleSQL("op.account_handle") + `))
 	AND NOT EXISTS (SELECT 1 FROM posts WHERE posts.id=r.status_id AND (
 		hidden_at IS NOT NULL OR deleted_at IS NOT NULL
 		OR (upstream_deleted_at IS NOT NULL AND shown_at IS NULL AND (promoted_at IS NOT NULL OR NOT ` + showDeletedSQL + `))

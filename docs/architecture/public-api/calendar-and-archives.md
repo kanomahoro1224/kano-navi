@@ -148,7 +148,9 @@ translation adds the replies the `reply` kind lists (see
   soft-deleted one, one left out because X no longer has it and an own post
   no public read lists (neither shown nor a listed reply) keeps the repost
   out, though the pool holds a copy of it. A repost whose status is neither in the pool nor a shown own
-  post is not listed.
+  post is not listed, nor is one whose reposting account, status ID or
+  status author is not a usable handle or ID, so every listed and counted
+  repost loads.
 - `all` lists the `post` and `reply` items once each and the `repost` items,
   in one order: posts by publication, reposts by the repost.
 

@@ -36,11 +36,12 @@ introduce a separate token system for a single page.
   year opens with its number large under a gingham strip. On wide screens a
   sticky rail beside it holds the account cards (portrait, years and total;
   the chosen one in berry), one or two a row, over
-  a map of every year's months shaded in berry; narrower screens put the cards
-  above the column and get one slim band of month controls joined to the
-  header instead of the map, naming the month and day in view. The cards
-  scroll sideways in one row on phones, and the date heads each day there
-  without sticking.
+  a map of every year's months shaded in berry; narrower screens get one slim
+  band joined to the header instead of the tabs and the rail: a kind menu at
+  its start, the month and day in view in its middle, and the account
+  portraits at its end opening a menu of the cards. Latest floats at the bottom only away from
+  the newest month, and on phones each day's date is a small label on its
+  rule, without sticking.
 - /journey is static, sourced content with local fixed images and original links.
 - /works is the static discography in an editorial treatment: on top of the
   shared shell it gives the shared tokens a warm ivory and clay reading in

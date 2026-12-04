@@ -3,8 +3,8 @@
  * cards and the month controls are the board's, from the base, posts and
  * month-dialogs files in src/dashboard/styles/ (not the whole board.css);
  * this file lays out the account cards and the activity map in the rail
- * beside the timeline (the cards above it in narrower windows), and the
- * timeline's months and days.
+ * beside the timeline (in narrower windows the month bar and an account menu
+ * instead), and the timeline's months and days.
  */
 
 .posts-page {
@@ -14,21 +14,14 @@
   padding-top: 32px;
 }
 
-/* The accounts: one card each, the chosen one in berry. */
-.posts-accounts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 28px;
-}
-
 /*
- * In the rail, All across its width and the accounts one or two a row as
- * the width allows.
+ * The accounts in the rail: one card each, the chosen one in berry, All
+ * across its width and the accounts one or two a row as the width allows.
  */
 .posts-accounts.is-rail {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
   margin: 0;
 }
 
@@ -212,14 +205,20 @@
 }
 
 /*
- * Narrow screens: the month bar takes the map's place, stuck to the site
- * header as one band that carries the header's scrolled stripe.
+ * Narrow screens: one bar takes the tabs' and the rail's place, stuck to the
+ * site header as one band that carries the header's scrolled stripe: the
+ * kind menu at its start, the month in its middle and the account menu at
+ * its end.
  */
 .posts-bar {
   position: sticky;
   z-index: 30;
   top: 60px;
   display: none;
+  /* The month takes the room between the menus, centred in it. */
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
   margin: 0 calc(var(--gutter) * -1) 8px;
   padding: 4px var(--gutter);
   background: color-mix(in oklab, hsl(var(--background)) 84%, transparent);
@@ -242,29 +241,255 @@
 }
 
 .posts-bar .archive-month {
+  min-width: 0;
   flex-wrap: nowrap;
-  justify-content: space-between;
+  justify-content: center;
 }
 
 .posts-bar .archive-month-label.is-picker {
   min-width: 0;
-  flex: 0 1 auto;
-  justify-content: flex-start;
-  margin-left: -10px;
+  gap: 3px;
+  padding-inline: 6px;
+  font-size: 15px;
   white-space: nowrap;
 }
 
+/* Where the menus leave too little room, the day gives way first. */
+.posts-bar .archive-month-label.is-picker > span:first-child {
+  flex: none;
+}
+
 .posts-bar .archive-month-detail {
-  margin-left: 4px;
-  color: var(--soft);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The smallest phones leave the day to the timeline's day labels. */
+@media (max-width: 359.98px) {
+  .posts-bar .archive-month-detail {
+    display: none;
+  }
+}
+
+/* The jump grid opens centred under the month. */
+.posts-bar .month-picker {
+  left: 50%;
+  translate: -50% 0;
+}
+
+.posts-bar .posts-account-trigger {
+  justify-self: end;
+}
+
+/* The kind menu's button: the kind shown, in the tabs' type. */
+.posts-kind-trigger {
+  display: inline-flex;
+  justify-self: start;
+  min-width: 0;
+  min-height: 36px;
+  align-items: center;
+  gap: 4px;
+  margin-left: -10px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
   font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.posts-kind-trigger:hover,
+.posts-kind-trigger[data-state="open"] {
+  background: var(--sunken);
+}
+
+.posts-kind-trigger:focus-visible {
+  outline: 2px solid var(--berry);
+  outline-offset: 1px;
+}
+
+.posts-kind-trigger > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--soft);
+}
+
+.posts-bar .archive-month-detail {
+  margin-left: 3px;
+  color: var(--soft);
+  font-size: 13px;
   font-weight: 600;
 }
 
-.posts-bar .archive-month > .pill-button {
+/*
+ * The account menu's button: the chosen account's portrait, or for All the
+ * first accounts' portraits overlapping, each ringed in the bar's paper.
+ */
+.posts-account-trigger {
+  display: inline-flex;
   flex: none;
-  min-height: 30px;
-  padding: 4px 12px;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 3px 6px 3px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--soft);
+  cursor: pointer;
+}
+
+.posts-account-trigger:hover,
+.posts-account-trigger[data-state="open"] {
+  background: var(--sunken);
+  color: var(--ink);
+}
+
+.posts-account-trigger:focus-visible {
+  outline: 2px solid var(--berry);
+  outline-offset: 1px;
+}
+
+.posts-account-trigger > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.posts-account-faces {
+  display: flex;
+}
+
+.posts-account-face {
+  display: grid;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px hsl(var(--background));
+}
+
+.posts-account-face + .posts-account-face {
+  margin-left: -10px;
+}
+
+.posts-account-trigger.is-chosen .posts-account-face {
+  box-shadow: 0 0 0 2px var(--berry);
+}
+
+.posts-account-face :is(.is-avatar, .post-note-initial, .posts-account-mark) {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.posts-account-face .is-avatar {
+  object-fit: cover;
+}
+
+.posts-account-face .posts-account-mark svg {
+  width: 16px;
+  height: 16px;
+}
+
+/*
+ * The bar's menus open in a portal outside .site, so they take the site's
+ * tokens again; the chosen row is washed in berry.
+ */
+.posts-menu {
+  --rule: hsl(var(--border));
+  --ink: hsl(var(--foreground));
+  --soft: hsl(var(--muted-foreground));
+  --paper: hsl(var(--card));
+  --sunken: color-mix(in oklab, hsl(var(--muted)) 75%, transparent);
+  --berry-wash: color-mix(in oklab, var(--berry) 10%, transparent);
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+
+.posts-menu-option {
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.posts-menu-option[data-state="checked"] {
+  background: var(--berry-wash);
+  color: var(--berry);
+  font-weight: 700;
+}
+
+.posts-kind-menu {
+  min-width: 168px;
+}
+
+/* The account menu: a row per account, its count at the right edge. */
+.posts-account-menu {
+  width: min(300px, calc(100vw - 32px));
+}
+
+.posts-account-option {
+  gap: 10px;
+}
+
+.posts-account-option[data-state="checked"] .posts-account-name {
+  color: var(--berry);
+}
+
+.posts-account-option :is(.is-avatar, .post-note-initial, .posts-account-mark) {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.posts-account-option .is-avatar {
+  object-fit: cover;
+}
+
+.posts-account-option .posts-account-text {
+  flex: 1;
+}
+
+.posts-account-option .posts-account-meta {
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.posts-account-option .posts-account-meta > :last-child {
+  margin-left: auto;
+}
+
+/* All sums the accounts on one line, its count at the right edge. */
+.posts-account-option.is-all .posts-account-text {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.posts-account-option.is-all .posts-account-meta {
+  flex: 1;
+}
+
+/*
+ * Away from the newest month, Latest floats over the timeline at the bottom
+ * of narrower windows.
+ */
+.posts-latest {
+  position: fixed;
+  z-index: 30;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  box-shadow: var(--shadow-md);
 }
 
 .posts-layout {
@@ -292,14 +517,18 @@
     display: grid;
   }
 
-  .posts-accounts.is-top {
+  .posts-latest {
     display: none;
   }
 }
 
 @media (max-width: 959.98px) {
   .posts-bar {
-    display: block;
+    display: grid;
+  }
+
+  .posts-column > .posts-kinds {
+    display: none;
   }
 
   .site.posts .site-header::after {
@@ -661,27 +890,13 @@ button.posts-map-cell:focus-visible {
   padding: 0 0 20px;
 }
 
-/* Phones: the accounts scroll sideways and a day's date heads its posts. */
+/*
+ * Phones: a day's date heads its posts as a small label on the day's rule,
+ * since the month bar names the day in view.
+ */
 @media (max-width: 640px) {
   .posts-page {
-    padding-top: 20px;
-  }
-
-  .posts-accounts {
-    flex-wrap: nowrap;
-    margin: 16px calc(var(--gutter) * -1) 16px;
-    padding-inline: var(--gutter);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-
-  .posts-accounts::-webkit-scrollbar {
-    display: none;
-  }
-
-  .posts-account {
-    flex: none;
+    padding-top: 8px;
   }
 
   .posts-day {
@@ -694,25 +909,48 @@ button.posts-map-cell:focus-visible {
     font-size: 44px;
   }
 
+  .posts-day + .posts-day {
+    padding-top: 0;
+    border-top: 0;
+  }
+
   .posts-day-date {
     position: static;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 6px;
-    margin-bottom: 8px;
+    margin-bottom: 12px;
     padding-top: 0;
+    color: var(--soft);
+    font-size: 12px;
+  }
+
+  .posts-day-date::after {
+    flex: 1;
+    height: 1px;
+    margin-left: 4px;
+    background: var(--rule);
+    content: "";
   }
 
   .posts-day-number {
-    font-size: 20px;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
   }
 
   .posts-day-weekday {
     margin-top: 0;
+    font-size: 12px;
   }
 
   .posts-month.is-skeleton .posts-day-date {
     width: 64px;
-    height: 28px;
+    height: 16px;
+  }
+
+  .posts-month.is-skeleton .posts-day-date::after {
+    content: none;
   }
 }

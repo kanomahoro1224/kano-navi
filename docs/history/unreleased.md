@@ -68,6 +68,11 @@
   compact rows, dated by the repost, the first two shown. Every tab keeps
   the same account cards, an account with nothing in the tab showing 0
   and unavailable, and bilibili's card follows Kano's two current accounts.
+- On phones and tablets Past posts has one slim bar in place of the tabs and
+  the account cards: a menu of the post types, the month and day in view in
+  the middle, and the account portraits, which open a menu of the account
+  cards. **Latest** floats at the bottom only away from the newest month,
+  and on phones each day's date is a small label on its line.
 - Gemini 4 Neon joins the About page's shown development models, and
   Gemini 4 Hydrogen moves behind the "+5" button.
 

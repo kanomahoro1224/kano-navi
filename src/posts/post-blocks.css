@@ -1,9 +1,9 @@
 /*
  * /posts: what the timeline lists and how its blocks read. The kind tabs top
- * the column; a reply hangs from the status it answers, an own thread runs
- * down one connector, and an account's reposts gather under one line as
- * compact rows. The connector runs at the middle of the post cards' 28px
- * portrait column, so everything it joins lines up with their handles.
+ * the wide windows' column; a reply hangs from the status it answers, an own
+ * thread runs down one connector, and an account's reposts gather under one
+ * line as compact rows. The connector runs at the middle of the post cards'
+ * 28px portrait column, so everything it joins lines up with their handles.
  */
 
 .posts-day-list {
@@ -502,10 +502,6 @@
 }
 
 @media (max-width: 640px) {
-  .posts-kinds {
-    margin-bottom: 14px;
-  }
-
   .posts-repost {
     padding: 9px 10px;
   }

@@ -5,6 +5,7 @@ import type {
   PostArchiveKind,
 } from "@/types"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { ArrowUp } from "lucide-react"
 
 import { useAppSettings } from "@/app-settings"
 import { cdnUrl } from "@/lib/cdn"
@@ -30,10 +31,10 @@ import {
   useNow,
   usePostArchiveIndex,
 } from "@/dashboard/use-dashboard"
-import { AccountBand } from "./account-band"
+import { AccountBand, AccountMenu } from "./account-band"
 import { ActivityMap } from "./activity-map"
 import { itemTime } from "./blocks"
-import { KindTabs } from "./kind-tabs"
+import { KindMenu, KindTabs } from "./kind-tabs"
 import { postsHref, usePostsLocation, type PostsView } from "./navigation"
 import { PostTimeline } from "./post-timeline"
 import { monthCount, nearestMonth } from "./timeline"
@@ -298,8 +299,8 @@ export function PostsApp() {
   )
 
   const kanoAvatar = cdnUrl("/assets/kano-avatar.jpg")
-  // Wide windows show the account cards in the rail, narrower ones above
-  // the timeline; CSS shows one of the two.
+  // Wide windows show the account cards in the rail, narrower ones a menu
+  // at the end of the month bar; CSS shows one of the two.
   const accountProps = railIndex
     ? {
         accounts: railIndex.accounts,
@@ -323,11 +324,8 @@ export function PostsApp() {
             {t("posts.title")}
           </h1>
 
-          {accountProps ? (
-            <AccountBand placement="top" {...accountProps} />
-          ) : null}
-
           <div className="posts-bar">
+            <KindMenu kind={kind} onChoose={chooseKind} t={t} />
             <ArchiveMonthBar
               monthStart={shownMonth ? monthFromKey(shownMonth) : thisMonth}
               onMonthChange={(month) => chooseMonth(monthKeyOf(month))}
@@ -338,8 +336,6 @@ export function PostsApp() {
                 countLabel: (count) => t("feed.monthCount", { count }),
               }}
               timeline={{
-                onLatest: showNewest,
-                atLatest: atNewest,
                 resetKey: `${anchor || "newest"}:${account || ""}:${kind}`,
               }}
               pickerOpen={pickerOpen}
@@ -348,7 +344,22 @@ export function PostsApp() {
               locale={locale}
               t={t}
             />
+            {accountProps ? <AccountMenu {...accountProps} /> : null}
           </div>
+          {/*
+           * Narrower windows: away from the newest month, a way back to it,
+           * floating over the timeline; it follows the bar for the keyboard.
+           */}
+          {atNewest ? null : (
+            <button
+              type="button"
+              className="pill-button posts-latest"
+              onClick={showNewest}
+            >
+              <ArrowUp aria-hidden="true" />
+              {t("common.latest")}
+            </button>
+          )}
 
           <div className="posts-layout">
             {railIndex?.months.length ? (
@@ -356,9 +367,7 @@ export function PostsApp() {
                 className={`posts-rail${index ? "" : " is-stale"}`}
                 aria-busy={!index || undefined}
               >
-                {accountProps ? (
-                  <AccountBand placement="rail" {...accountProps} />
-                ) : null}
+                {accountProps ? <AccountBand {...accountProps} /> : null}
                 <ActivityMap
                   months={railIndex.months}
                   filter={filter}

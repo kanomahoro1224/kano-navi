@@ -21,13 +21,14 @@ export interface ArchivePicker {
 
 /**
  * A dialog that scrolls through every month instead of showing one: its month
- * label follows the scroll, and the month arrows give way to a Latest button.
+ * label follows the scroll, and the month arrows give way to a Latest button
+ * when it has `onLatest`.
  */
 export interface ArchiveTimeline {
-  /** Returns to the newest records. */
-  onLatest: () => void
+  /** Returns to the newest records; without it the bar has no Latest button. */
+  onLatest?: () => void
   /** Whether the newest records are already at the top of the view. */
-  atLatest: boolean
+  atLatest?: boolean
   /** Scrolls the body back to the top whenever it changes. */
   resetKey: string
 }
@@ -172,9 +173,10 @@ export function ArchiveDialog({
 
 /**
  * A month archive's month controls: previous and next month, this month, and
- * with `picker` a jump grid; with `timeline` a Latest button instead of the
- * arrows. The caller owns whether the grid is open, so a dialog can close it
- * before closing itself; a press outside the controls closes it.
+ * with `picker` a jump grid; with `timeline` no arrows, and a Latest button
+ * when it has `onLatest`. The caller owns whether the grid is open, so a
+ * dialog can close it before closing itself; a press outside the controls
+ * closes it.
  */
 export function ArchiveMonthBar({
   monthStart,
@@ -276,14 +278,16 @@ export function ArchiveMonthBar({
         </strong>
       )}
       {timeline ? (
-        <button
-          type="button"
-          className="pill-button"
-          disabled={timeline.atLatest}
-          onClick={timeline.onLatest}
-        >
-          {t("common.latest")}
-        </button>
+        timeline.onLatest ? (
+          <button
+            type="button"
+            className="pill-button"
+            disabled={timeline.atLatest}
+            onClick={timeline.onLatest}
+          >
+            {t("common.latest")}
+          </button>
+        ) : null
       ) : (
         <>
           <button

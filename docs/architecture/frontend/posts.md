@@ -65,8 +65,12 @@ they sit in the rail above the activity map, All accounts across the rail
 with its total at the right edge over the map's totals and the accounts one
 or two a row as its width allows; the rail takes the width the 680px column leaves
 and scrolls on its own when it is taller than the window. Narrower windows
-show
-them above the timeline. The activity map
+list the same cards in a dropdown menu (`AccountMenu`) at the end of the
+month bar, one row each with the count at its right edge and the chosen one
+checked and washed in berry; its button shows the chosen account's portrait
+ringed in berry, or for All the first three accounts with items of the kind,
+overlapping. Closing the menu returns focus to the button without scrolling
+the page. The activity map
 (`activity-map.tsx`) has a row per year, newest first, from the archive's
 first year to the newest month's, a square cell per month shaded by the
 quartile of the chosen account's monthly counts it falls in, and the year's
@@ -76,18 +80,25 @@ outlined. The map keeps the rail cards' inset, so its years line up under
 the portraits, its first month under the account names and its totals with
 the cards' right edge. The map sticks beside the timeline; in windows
 narrower than 960px it gives way to the archive dialog's month controls
-(`ArchiveMonthBar` in its timeline form, with the jump grid and **Latest**). They stick under the site
-header as one band with it, carrying its scrolled stripe, and the month
-button also names the day in view, which the timeline reports as the page
-scrolls. Since the bar names the month, a timeline that starts from the
+(`ArchiveMonthBar` in its timeline form, with the jump grid and without its
+Latest button), centred between the kind menu at its start and the account
+menu at its end, the jump grid opening centred under it. They stick under
+the site header as one band with it, carrying its scrolled stripe, and the
+month button also names the day in view, which the timeline reports as the
+page scrolls; the day text gives way first, cut short where the menus leave
+too little room and left out in windows narrower than 360px. Away from the newest month (a later page loaded, or a month in view
+other than the first loaded one) a **Latest** pill floats at the bottom
+centre of the window and starts the timeline from the newest items; it
+follows the bar in the document for the keyboard. Since the bar names the month, a timeline that starts from the
 newest posts keeps its first month's heading for screen readers only, and a
 jump lands on the month's first day with the heading under the bar.
 
 `post-timeline.tsx` groups the loaded items into blocks and the blocks by
 Japan month and day (`groupBlocksByDay` in `src/posts/blocks.ts`): a heading
 per month with its count from the index, and per day a date that sticks
-beside its posts; on phones the date heads its
-posts and scrolls with them, since the month controls name the day. The posts
+beside its posts; on phones the date is a small label at the start of the
+day's rule, heading its posts and scrolling with them, since the month
+controls name the day. The posts
 are the board's post cards in full, with the time alone, while a quoted post
 keeps its date; the page takes away their boxes, so they lie between rules
 (one across each day, a fainter one between a day's posts) and a quote hangs
@@ -101,8 +112,11 @@ the site's media viewer.
 ### Kinds, Replies, Threads and Reposts
 
 The kind tabs (`kind-tabs.tsx`), **Posts**, **Replies**, **Reposts** and
-**All**, top the timeline column as links to their addresses, the shown one
-marked `aria-current`; a plain click switches in place. Each reads the
+**All**, top the timeline column in windows 960px and wider as links to
+their addresses, the shown one marked `aria-current`; a plain click switches
+in place. Narrower windows replace them with `KindMenu`, a dropdown at the
+start of the month bar naming the kind shown, its rows the four kinds with
+the shown one checked. Each reads the
 [post archive kind](../public-api/calendar-and-archives.md#post-archive-kinds)
 of the same name, and its empty timeline names it.
 

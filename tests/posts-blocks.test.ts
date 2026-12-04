@@ -180,3 +180,29 @@ test("a reply's wording and translations lose their leading mentions; a post kee
   const post = own("2", "2026-10-01T03:00:00Z", { text: "@other_example hi" })
   assert.equal(shownPost(post), post)
 })
+
+test("a thread post drops only its own account's leading mentions", () => {
+  assert.equal(
+    stripLeadingMentions(
+      "@Kano_Example @kano_example @friend_example hi",
+      "kano_example",
+    ),
+    "@friend_example hi",
+  )
+  const thread = own("3", "2026-10-01T03:00:00Z", {
+    replyToStatusId: "2",
+    text: "@kano_example @friend_example thanks for coming",
+    translations: {
+      en: { text: "@kano_example @friend_example Thanks", origin: "machine" },
+    },
+  })
+  const shown = shownPost(thread)
+  assert.equal(shown.text, "@friend_example thanks for coming")
+  assert.equal(shown.translations?.en?.text, "@friend_example Thanks")
+  // A mention its author opened with stays whole.
+  const opened = own("4", "2026-10-01T03:00:00Z", {
+    replyToStatusId: "3",
+    text: "@friend_example see you",
+  })
+  assert.equal(shownPost(opened), opened)
+})

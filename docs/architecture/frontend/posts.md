@@ -117,9 +117,10 @@ began. A repost joins the block below it when the same account reposted on
 the same Japan day; a repost's day and order are its `repostedAt`.
 
 `PostBlock` (`post-block.tsx`) shows a post or a thread with the board's post
-cards. A reply or a thread post (`kind: "reply"` or a `replyToStatusId`)
-shows its wording and translations without the @handles they open with
-(`shownPost`); later mentions stay. A reply (`kind: "reply"`) opens with its
+cards. A reply (`kind: "reply"`) shows its wording and translations without
+the @handles they open with, and a thread post (a `replyToStatusId`) without
+the opening @handles of its own account, which X adds to a reply to oneself,
+keeping any other handle it opens with (`shownPost`); later mentions stay. A reply (`kind: "reply"`) opens with its
 `replyTo` above it: a 24px portrait (the author's `authorAvatarUrl`, else the
 handle's initial) centered over the reply's 28px one, then the author's name,
 @handle and time, the wording clamped to two lines with its own translation

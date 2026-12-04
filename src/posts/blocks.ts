@@ -126,22 +126,36 @@ export function groupBlocksByDay(
   return months
 }
 
-/** The @handles a reply opens with, as X adds them, and the space after. */
-const leadingMentions = /^\s*(?:@[A-Za-z0-9_]{1,15}(?:\s+|$))+/u
+/** One @handle a reply opens with, as X adds it, and the space after. */
+const leadingMention = /^\s*@([A-Za-z0-9_]{1,15})(?:\s+|$)/u
 
-/** Wording without the @mentions it opens with; later mentions stay. */
-export function stripLeadingMentions(text: string) {
-  return text.replace(leadingMentions, "")
+/**
+ * Wording without the @mentions it opens with; later mentions stay. With
+ * `only`, it drops just the opening mentions of that handle (compared
+ * without case), stopping at the first other one.
+ */
+export function stripLeadingMentions(text: string, only?: string | null) {
+  let rest = text
+  for (;;) {
+    const match = leadingMention.exec(rest)
+    if (!match || (only != null && handleKey(match[1]) !== handleKey(only)))
+      return rest
+    rest = rest.slice(match[0].length)
+  }
 }
 
 /**
- * A post as the archive shows it: a reply or thread post without the
- * @mentions its wording and translations open with, since its parent or its
- * thread names whom it answers.
+ * A post as the archive shows it. A reply to another account drops the
+ * @mentions its wording and translations open with, since its parent names
+ * whom it answers. A post of an own thread drops only the mentions of its
+ * own account that X adds to a reply to oneself, keeping any other mention
+ * its author opened with.
  */
 export function shownPost(post: Post): Post {
   if (post.kind !== "reply" && !post.replyToStatusId) return post
-  const text = stripLeadingMentions(post.text || "")
+  const only = post.kind === "reply" ? null : handleKey(post.accountHandle)
+  if (only === "") return post
+  const text = stripLeadingMentions(post.text || "", only)
   if (text === post.text) return post
   let translations: Translations | undefined = post.translations
   if (translations) {
@@ -150,7 +164,7 @@ export function shownPost(post: Post): Post {
       if (translation)
         translations[locale as keyof Translations] = {
           ...translation,
-          text: stripLeadingMentions(translation.text),
+          text: stripLeadingMentions(translation.text, only),
         }
   }
   return { ...post, text, translations }

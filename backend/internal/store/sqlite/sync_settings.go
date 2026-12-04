@@ -135,11 +135,17 @@ func syncSettingKeys() []any {
 // SyncSettings reads the stored settings; an absent or out-of-range value
 // uses its default, as does a snapshot without the table.
 func (s *Store) SyncSettings(ctx context.Context) (SyncSettings, error) {
-	out := DefaultSyncSettings()
 	if s == nil || s.db == nil {
-		return out, ErrUnavailable
+		return DefaultSyncSettings(), ErrUnavailable
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT key,value FROM app_settings WHERE key IN (?`+strings.Repeat(",?", len(SyncSettingSpecs)-1)+`)`, syncSettingKeys()...)
+	return readSyncSettings(ctx, s.db)
+}
+
+// readSyncSettings reads the stored settings through q, a transaction that
+// is about to change them included.
+func readSyncSettings(ctx context.Context, q rowQueryer) (SyncSettings, error) {
+	out := DefaultSyncSettings()
+	rows, err := q.QueryContext(ctx, `SELECT key,value FROM app_settings WHERE key IN (?`+strings.Repeat(",?", len(SyncSettingSpecs)-1)+`)`, syncSettingKeys()...)
 	if err != nil {
 		return out, dbErr(err)
 	}
@@ -165,7 +171,9 @@ func (s *Store) SyncSettings(ctx context.Context) (SyncSettings, error) {
 
 // SaveSyncSettings stores every setting after checking its bounds. Raising
 // the media download size limit queues the images that failed as too large
-// again, so the next media step tries them under the new limit.
+// again, so the next media step tries them under the new limit. The limits
+// it compares against are read in the same transaction, so a save raises
+// from what the previous save stored.
 func (s *Store) SaveSyncSettings(ctx context.Context, settings SyncSettings) error {
 	if !s.Writable() {
 		return ErrReadOnly
@@ -175,16 +183,16 @@ func (s *Store) SaveSyncSettings(ctx context.Context, settings SyncSettings) err
 			return ErrWorkflowValidation
 		}
 	}
-	previous, err := s.SyncSettings(ctx)
-	if err != nil {
-		return err
-	}
 	now := workflowTime(time.Now())
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return ErrUnavailable
 	}
 	defer tx.Rollback()
+	previous, err := readSyncSettings(ctx, tx)
+	if err != nil {
+		return err
+	}
 	// Raising a limit queues the files that failed as too large under it
 	// again, since that failure is never retried on its own.
 	for _, raised := range []struct {

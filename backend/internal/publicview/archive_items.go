@@ -5,10 +5,12 @@ import "github.com/yexca/kano-navi/backend/internal/store/sqlite"
 // PublicPostItem is a post archive item. A post or an own reply is the
 // dashboard's post projection with its kind ("post" or "reply"), the reply
 // fields that link an own thread (replyToStatusId, conversationId; null on
-// any other post) and, on a reply, replyTo: the status it answers. A repost
-// is {kind: "repost", id, accountHandle, accountUrl, repostedAt, status}.
-// Only these archive reads carry the extra fields; the board, MCP and the
-// other readers keep publicPost.
+// any other post), on a reply, replyTo: the status it answers, and
+// ownReposts: the own accounts' reposts of an own post ({accountHandle,
+// repostedAt}, oldest first; empty for any other post). A repost is {kind:
+// "repost", id, accountHandle, accountUrl, repostedAt, status}. Only these
+// archive reads carry the extra fields; the board, MCP and the other readers
+// keep publicPost.
 func PublicPostItem(item sqlite.PostItem) map[string]any {
 	if item.Repost != nil {
 		return publicRepost(*item.Repost)
@@ -22,6 +24,13 @@ func PublicPostItem(item sqlite.PostItem) map[string]any {
 	out["replyToStatusId"] = value(item.ReplyToStatusID)
 	out["conversationId"] = value(item.ConversationID)
 	out["replyTo"] = publicStatus(item.ReplyTo)
+	ownReposts := make([]map[string]any, 0, len(item.OwnReposts))
+	for _, r := range item.OwnReposts {
+		if xHandle.MatchString(r.Account) {
+			ownReposts = append(ownReposts, map[string]any{"accountHandle": r.Account, "repostedAt": r.RepostedAt})
+		}
+	}
+	out["ownReposts"] = ownReposts
 	return out
 }
 

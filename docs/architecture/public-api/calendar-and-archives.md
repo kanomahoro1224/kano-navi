@@ -139,13 +139,15 @@ translation adds the replies the `reply` kind lists (see
   or [Post settings](../admin-api/posts.md#post-settings) show the posts X no
   longer has. A reply the operator shows is a `post` too.
 - `repost` lists each own account's repost of a pooled status (an
-  `x_reposts` row with its `x_statuses` row), once per reposting account,
-  dated by `reposted_at` (else its first sighting) and filtered and counted
-  by the reposting account. A stored post under the status's ID decides for
-  it: a promoted post the wall lists is listed as that post and not as a
-  repost, and a post the operator hides, a soft-deleted one or one left out
-  because X no longer has it keeps the repost out. A repost whose status the
-  pool does not hold is not listed.
+  `x_reposts` row with its `x_statuses` row) or of an own X post the public
+  pages show (a self repost, which needs no `x_statuses` row), once per
+  reposting account, dated by `reposted_at` (else its first sighting) and
+  filtered and counted by the reposting account. A stored post under the
+  status's ID decides for it: a promoted post the wall lists is listed as
+  that post and not as a repost, and a post the operator hides, a
+  soft-deleted one or one left out because X no longer has it keeps the
+  repost out. A repost whose status is neither in the pool nor a shown own
+  post is not listed.
 - `all` lists the `post` and `reply` items once each and the `repost` items,
   in one order: posts by publication, reposts by the repost.
 
@@ -166,6 +168,10 @@ pool does not hold, or whose ID a stored post the operator hides or
 soft-deleted shares, is unavailable and carries only what the reply names:
 its `id`, `authorHandle` and `url`, the status's x.com page, or the author's
 without a status ID. A reply that names neither has `replyTo: null`.
+Every post item also adds `ownReposts`, the own accounts' reposts of an own
+X post (`x_reposts` rows under its ID, a self repost included), oldest
+first, as `{accountHandle, repostedAt}` with the account as the archive's
+account list spells it; it is empty for any other post.
 
 A repost item is `{kind: "repost", id, accountHandle, accountUrl,
 repostedAt, status}`: `id` is `repost-<account>-<status ID>`,
@@ -175,7 +181,10 @@ it, `repostedAt` the stored repost time, and `status` the reposted status in
 `videoUrl` from its `status-video` file) and `quote`, the status it quotes
 from `x_statuses.quote_json` with its ready `status-quote-image` images, or
 `null` without one or when the operator hid the quote of a stored post under
-the status's ID. Translations of `replyTo`, `status` and its `quote` resolve
-as a quote card's: a stored post's under the same ID, else the pooled
-status's (`x_status`) that match the shown wording. Pooled `raw_json`, the
+the status's ID. A self repost's `status` is the own post itself, read from
+`posts` whether or not the pool holds it: its wording, ready images, quote
+and translations as its post card shows them, `authorName` empty.
+Translations of `replyTo`, `status` and its `quote` resolve as a quote
+card's: a stored post's under the same ID, else the pooled status's
+(`x_status`) that match the shown wording. Pooled `raw_json`, the
 repost's own status ID, counters and job IDs are never included.

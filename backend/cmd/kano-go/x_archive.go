@@ -24,7 +24,7 @@ import (
 	"github.com/yexca/kano-navi/backend/internal/store/sqlite"
 )
 
-const xArchiveUsage = `Usage: kano-go x-archive <check|apply> [flags]
+const xArchiveUsage = `Usage: kano-go x-archive <check|apply|reposts> [flags]
 
   import  Disabled; use manual X timeline or X API fetches instead.
   check   -out <decisions.jsonl> [-capture <directory>] [-limit <n>] [-interval <d>] [-min-interval <d>] [-max-interval <d>]
@@ -34,6 +34,10 @@ const xArchiveUsage = `Usage: kano-go x-archive <check|apply> [flags]
   apply   -in <decisions.jsonl> [-dry-run]
           Records each decision as the post's upstream kind, or as deleted
           upstream for a gone status, so own posts and thread replies show again.
+  reposts -from <posts.sqlite> [-dry-run]
+          Imports the self reposts of the kano_official archive's reposts
+          table: each own account's repost of its own stored post, dated by
+          the repost, whose own status ID stays off the posts.
 
 Common flag: -database <path>`
 
@@ -56,9 +60,48 @@ func runXArchive(args []string) int {
 		return runXArchiveCheck(ctx, args[1:])
 	case "apply":
 		return runXArchiveApply(ctx, args[1:])
+	case "reposts":
+		return runXArchiveReposts(ctx, args[1:])
 	}
 	fmt.Fprintln(os.Stderr, xArchiveUsage)
 	return 2
+}
+
+// runXArchiveReposts imports the reference archive's self reposts.
+func runXArchiveReposts(ctx context.Context, args []string) int {
+	flags := flag.NewFlagSet("kano-go x-archive reposts", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	database := flags.String("database", config.DefaultDatabasePath, "path to the SQLite snapshot")
+	from := flags.String("from", "", "the kano_official archive's posts.sqlite")
+	dryRun := flags.Bool("dry-run", false, "count what importing would do and write nothing")
+	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || *from == "" {
+		return fail("invalid arguments for x-archive reposts", 2)
+	}
+	if info, err := os.Stat(*from); err != nil || !info.Mode().IsRegular() {
+		return fail("archive database could not be read", 1)
+	}
+	reposts, err := sqlite.ReadArchiveReposts(ctx, *from)
+	if err != nil {
+		return fail("archive reposts could not be read", 1)
+	}
+	store, err := sqlite.OpenStandalone(*database)
+	if err != nil {
+		return fail("database unavailable", 1)
+	}
+	defer store.Close()
+	result, err := store.ImportArchiveReposts(ctx, reposts, *dryRun)
+	if err != nil {
+		return fail("reposts could not be imported", 1)
+	}
+	fmt.Printf("%d reposts read: %d added, %d updated, %d already known, %d stored posts retired\n",
+		len(reposts), result.Added, result.Updated, result.Known, result.PostsRetired)
+	if len(result.Skipped) > 0 {
+		fmt.Printf("skipped %v\n", result.Skipped)
+	}
+	if *dryRun {
+		fmt.Println("Dry run: nothing was written.")
+	}
+	return 0
 }
 
 // pace spaces detail requests: a random spread around the interval, which

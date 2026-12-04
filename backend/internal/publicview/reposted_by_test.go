@@ -23,3 +23,19 @@ func TestPublicPostNamesItsReposters(t *testing.T) {
 		}
 	}
 }
+
+// An archive post names its own accounts' reposts as {accountHandle,
+// repostedAt}, leaving out a handle the board cannot show; a post without
+// any has an empty list, never null.
+func TestPublicPostItemNamesItsOwnReposts(t *testing.T) {
+	item := PublicPostItem(sqlite.PostItem{Post: sqlite.Post{ID: "1900000000000000360", Source: "x"}, Kind: sqlite.PostKindPost,
+		OwnReposts: []sqlite.PostOwnRepost{{Account: "Synthetic_A", RepostedAt: "2026-10-10T09:00:00Z"}, {Account: "bad handle", RepostedAt: "2026-10-11T09:00:00Z"}}})
+	body, _ := json.Marshal(item["ownReposts"])
+	if string(body) != `[{"accountHandle":"Synthetic_A","repostedAt":"2026-10-10T09:00:00Z"}]` {
+		t.Fatalf("ownReposts=%s", body)
+	}
+	body, _ = json.Marshal(PublicPostItem(sqlite.PostItem{Post: sqlite.Post{ID: "1900000000000000361", Source: "x"}})["ownReposts"])
+	if string(body) != `[]` {
+		t.Fatalf("ownReposts=%s", body)
+	}
+}

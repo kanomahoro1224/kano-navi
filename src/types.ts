@@ -113,6 +113,17 @@ export interface Post {
   conversationId?: string | null
   /** Post archive reads only: the status an own reply answers. */
   replyTo?: PostStatus | null
+  /**
+   * Post archive reads only: the own accounts' reposts of an own post (a self
+   * repost), oldest first; empty for any other post.
+   */
+  ownReposts?: PostOwnRepost[]
+}
+
+/** An own account's repost of an own post, dated by the repost. */
+export interface PostOwnRepost {
+  accountHandle: string
+  repostedAt: string
 }
 
 /** What the post archive lists: posts (the default), replies, reposts or all. */

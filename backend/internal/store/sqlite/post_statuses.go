@@ -14,7 +14,8 @@ import (
 // images (status-image, with the status-video file a video plays) and, for a
 // repost, the status it quotes (quote_json, with status-quote-image). Their
 // translations follow a quote's: a stored post's under the same ID, else the
-// pool's (owner x_status) resolved against the pooled wording.
+// pool's (owner x_status) resolved against the pooled wording. A self
+// repost's status is the account's own shown post instead (loadOwnStatuses).
 
 // xStatusPageURL is the x.com page of a status by its validated ID and
 // author: the stored URL when it is exactly that page, else one built from
@@ -209,6 +210,71 @@ func (s *Store) attachStatusTranslations(ctx context.Context, quotes ...*PostQuo
 	return nil
 }
 
+// loadOwnStatuses reads the shown own X posts among ids as statuses, keyed by
+// ID: a self repost's status is the account's stored post, with the ready
+// images, quote and translations the board shows with it.
+func (s *Store) loadOwnStatuses(ctx context.Context, ids []string, avatars map[string]*string) (map[string]*PostStatus, error) {
+	out := map[string]*PostStatus{}
+	stored := []postRow{}
+	for _, chunk := range translationChunks(uniqueStrings(ids)) {
+		rows, err := s.db.QueryContext(ctx, `SELECT `+postColumns+` FROM posts WHERE id IN (`+placeholders(len(chunk))+`) AND `+ownStatusSQL(""), idArgs(chunk)...)
+		if err != nil {
+			return nil, dbErr(err)
+		}
+		for rows.Next() {
+			r, scanErr := scanPostRow(rows)
+			if scanErr != nil {
+				_ = rows.Close()
+				return nil, dbErr(scanErr)
+			}
+			stored = append(stored, r)
+		}
+		if err = errors.Join(rows.Err(), rows.Close()); err != nil {
+			return nil, dbErr(err)
+		}
+	}
+	if len(stored) == 0 {
+		return out, nil
+	}
+	if err := s.prefetchPostRows(ctx, stored); err != nil {
+		return nil, err
+	}
+	posts := make([]*Post, 0, len(stored))
+	for _, r := range stored {
+		post, err := s.mapPost(ctx, r)
+		if err != nil {
+			return nil, err
+		}
+		posts = append(posts, &post)
+	}
+	if err := s.attachPostTranslations(ctx, posts...); err != nil {
+		return nil, err
+	}
+	for _, post := range posts {
+		handle := ""
+		if post.AccountHandle != nil {
+			handle = *post.AccountHandle
+		}
+		url := xStatusPageURL(post.ID, handle, post.URL)
+		if url == "" || !accountPattern.MatchString(handle) {
+			continue
+		}
+		status := &PostStatus{
+			PostQuote: PostQuote{ID: post.ID, AuthorHandle: handle, Text: post.Text, PublishedAt: post.PublishedAt, URL: url,
+				Media: post.Media, Translations: post.Translations},
+			Quote: post.Quote,
+		}
+		if status.Media == nil {
+			status.Media = []PostMedia{}
+		}
+		if avatar := avatars["x:"+strings.ToLower(handle)]; avatar != nil {
+			status.AvatarURL = avatar
+		}
+		out[post.ID] = status
+	}
+	return out, nil
+}
+
 // loadReposts reads the page's reposts, keyed by lowercase account and
 // status ID: when the account reposted the status, the account as the board
 // spells it, and the reposted status with its quote.
@@ -223,9 +289,23 @@ func (s *Store) loadReposts(ctx context.Context, keys []postItemKey, avatars map
 	if len(ids) == 0 {
 		return out, nil
 	}
-	statuses, err := s.loadPooledStatuses(ctx, ids, true, avatars)
+	// A shown own post is its own status; the pool serves the rest.
+	statuses, err := s.loadOwnStatuses(ctx, ids, avatars)
 	if err != nil {
 		return nil, err
+	}
+	rest := []string{}
+	for _, id := range ids {
+		if statuses[id] == nil {
+			rest = append(rest, id)
+		}
+	}
+	pooled, err := s.loadPooledStatuses(ctx, rest, true, avatars)
+	if err != nil {
+		return nil, err
+	}
+	for id, status := range pooled {
+		statuses[id] = status
 	}
 	accounts, err := s.GetPostArchiveAccounts(ctx)
 	if err != nil {

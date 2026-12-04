@@ -131,3 +131,19 @@ thread reply shows again and every other outcome stays off the public pages
 for an operator to judge, and `gone` marks the post deleted upstream at the
 line's `checkedAt`. The operator's own hide or show stays. [Database operations](../../operations/database.md#x-account-exports)
 gives the steps.
+
+`kano-go x-archive reposts` imports the self reposts the maintainer's
+reference archive records (`ReadArchiveReposts`, `ImportArchiveReposts`): the
+`kano_official` collection's `posts.sqlite`, opened read-only, keeps each own
+account's repost by the repost itself in its `reposts` table, with the
+repost's own status ID and an `is_self` mark for a repost of the account's
+own post. Each self repost of a stored own post of the same account becomes
+an `x_reposts` row dated by the Snowflake time of its repost ID, which joins
+`x_repost_ids`; a post stored under that ID is soft-deleted as a repost
+sighting would (`removeRepostPost`). A known repost keeps its sighting's
+identity and only gains the repost ID and time it lacked. Another author's
+reposted status needs the status pool, so those reposts are counted and
+skipped. The post archive shows a self repost with the own post as its status
+([Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds)).
+[Database operations](../../operations/database.md#self-reposts-from-the-reference-archive)
+gives the steps.

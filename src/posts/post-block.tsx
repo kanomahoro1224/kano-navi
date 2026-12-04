@@ -1,4 +1,5 @@
 import type { Locale, MediaItem, Post, PostStatus, Translator } from "@/types"
+import { Repeat2 } from "lucide-react"
 
 import {
   TranslationToggle,
@@ -88,10 +89,50 @@ function ReplyParent({
 }
 
 /**
+ * The own accounts' reposts of an own post, under it, oldest first: a self
+ * repost puts the post on the timeline again, where the Reposts and All
+ * lists show it at the repost, so the post names each with the repeat mark,
+ * the account and the repost's time (with the year when it is not the
+ * post's).
+ */
+function OwnReposts({
+  post,
+  locale,
+  t,
+}: {
+  post: Post
+  locale: Locale
+  t: Translator
+}) {
+  const reposts = post.ownReposts || []
+  if (!reposts.length) return null
+  return (
+    <ul className="posts-own-reposts">
+      {reposts.map((repost) => (
+        <li key={`${repost.accountHandle}-${repost.repostedAt}`}>
+          <Repeat2 aria-hidden="true" />
+          <span className="posts-own-reposts-who">
+            {t("posts.reposted", { account: `@${repost.accountHandle}` })}
+          </span>
+          <span aria-hidden="true">·</span>
+          <StatusTime
+            value={repost.repostedAt}
+            reference={post.publishedAt}
+            locale={locale}
+            t={t}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
  * A post, or an own thread oldest post first, as the archive shows it. A
  * reply opens with the status it answers; a thread's later posts show only
  * their time (with the date when the thread has run past its first day),
- * joined to the first by a connector.
+ * joined to the first by a connector. A post an own account reposted names
+ * those reposts under it.
  */
 export function PostBlock({
   posts,
@@ -144,6 +185,7 @@ export function PostBlock({
               t={t}
               onOpenMedia={onOpenMedia}
             />
+            <OwnReposts post={post} locale={locale} t={t} />
           </div>
         )
       })}

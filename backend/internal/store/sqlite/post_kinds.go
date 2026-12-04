@@ -54,12 +54,24 @@ type PostItem struct {
 	// an unavailable one with only what the reply names.
 	ReplyTo *PostStatus
 	Repost  *PostRepost
+	// OwnReposts are the own accounts' reposts of an own X post, oldest
+	// first: a self repost puts the post on the timeline again, so the post
+	// names when. Empty for any other post.
+	OwnReposts []PostOwnRepost
 }
 
-// PostStatus is a pooled X status shown with an archive item: the status a
-// reply answers or a reposted one. Its fields follow a quote's (an
-// unavailable status has only its ID, author handle and URL); AvatarURL is
-// its author's ready account avatar, and Quote the status it quotes.
+// PostOwnRepost is an own account's repost of an own post: the account as
+// the archive's account list spells it, and the repost's time.
+type PostOwnRepost struct {
+	Account    string
+	RepostedAt string
+}
+
+// PostStatus is an X status shown with an archive item: the status a reply
+// answers or a reposted one, from the status pool, or a reposted own post.
+// Its fields follow a quote's (an unavailable status has only its ID, author
+// handle and URL); AvatarURL is its author's ready account avatar, and Quote
+// the status it quotes.
 type PostStatus struct {
 	PostQuote
 	AvatarURL *string
@@ -96,14 +108,23 @@ func postArmSQL(condition string) string {
 // time, else its first sighting.
 const repostInstant = `julianday(COALESCE(r.reposted_at,r.first_seen_at))`
 
+// ownStatusSQL holds for the posts row aliased alias when it is an own X post
+// the public pages show, which a repost of it may show as its status.
+func ownStatusSQL(alias string) string {
+	return postColumn(alias, "source") + `='x' AND ` + postColumn(alias, "promoted_at") + ` IS NULL AND ` + PostVisibleSQL(alias)
+}
+
 // repostArmSQL selects the item rows of the own accounts' reposts of pooled
-// statuses. A stored post under the status's ID decides for it: a promoted
+// statuses and of shown own posts (self reposts, which the pool need not
+// hold). A stored post under the status's ID decides for it: a promoted
 // post the wall lists is listed as that post, not again as a repost, and a
 // post the operator hides, a soft-deleted one and one the rules leave out
 // because X no longer has it keep the repost out too.
 var repostArmSQL = `SELECT '` + itemArmRepost + `' AS arm, r.status_id AS id, lower(r.account_handle) AS account, ` + repostInstant + ` AS instant
-	FROM x_reposts r JOIN x_statuses rs ON rs.id=r.status_id
-	WHERE ` + repostInstant + ` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM posts WHERE posts.id=r.status_id AND (
+	FROM x_reposts r
+	WHERE ` + repostInstant + ` IS NOT NULL
+	AND (EXISTS (SELECT 1 FROM x_statuses rs WHERE rs.id=r.status_id) OR EXISTS (SELECT 1 FROM posts op WHERE op.id=r.status_id AND ` + ownStatusSQL("op") + `))
+	AND NOT EXISTS (SELECT 1 FROM posts WHERE posts.id=r.status_id AND (
 		hidden_at IS NOT NULL OR deleted_at IS NOT NULL
 		OR (upstream_deleted_at IS NOT NULL AND shown_at IS NULL AND (promoted_at IS NOT NULL OR NOT ` + showDeletedSQL + `))
 		OR (promoted_at IS NOT NULL AND ` + wallPostSQL + `)))`
@@ -120,6 +141,54 @@ func postItemsSQL(kind string) (string, bool) {
 		return `(` + postArmSQL(`((`+wallPostSQL+`) OR (`+replyPostSQL+`))`) + ` UNION ALL ` + repostArmSQL + `)`, true
 	}
 	return `(` + postArmSQL(wallPostSQL) + `)`, false
+}
+
+// loadOwnReposts reads the own accounts' reposts of the given own posts,
+// keyed by post ID, oldest first, each account as the archive's account list
+// spells it.
+func (s *Store) loadOwnReposts(ctx context.Context, ids []string) (map[string][]PostOwnRepost, error) {
+	out := map[string][]PostOwnRepost{}
+	for _, chunk := range translationChunks(ids) {
+		rows, err := s.db.QueryContext(ctx, `SELECT status_id, lower(account_handle), COALESCE(reposted_at, first_seen_at) FROM x_reposts r
+			WHERE status_id IN (`+placeholders(len(chunk))+`) AND `+repostInstant+` IS NOT NULL
+			ORDER BY status_id, `+repostInstant+`, account_handle`, idArgs(chunk)...)
+		if err != nil {
+			return nil, dbErr(err)
+		}
+		for rows.Next() {
+			var id string
+			var repost PostOwnRepost
+			if err = rows.Scan(&id, &repost.Account, &repost.RepostedAt); err != nil {
+				_ = rows.Close()
+				return nil, dbErr(err)
+			}
+			if accountPattern.MatchString(repost.Account) {
+				out[id] = append(out[id], repost)
+			}
+		}
+		if err = errors.Join(rows.Err(), rows.Close()); err != nil {
+			return nil, dbErr(err)
+		}
+	}
+	if len(out) == 0 {
+		return out, nil
+	}
+	accounts, err := s.GetPostArchiveAccounts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	spelling := map[string]string{}
+	for _, account := range accounts.X {
+		spelling[strings.ToLower(account)] = account
+	}
+	for _, reposts := range out {
+		for i := range reposts {
+			if spelled := spelling[reposts[i].Account]; spelled != "" {
+				reposts[i].Account = spelled
+			}
+		}
+	}
+	return out, nil
 }
 
 // postItemKey names one page item: its arm, ID and lowercase account.
@@ -301,6 +370,16 @@ func (s *Store) loadPostItems(ctx context.Context, keys []postItemKey, avatars m
 	if err := s.prefetchPostRows(ctx, ordered); err != nil {
 		return nil, err
 	}
+	ownIDs := []string{}
+	for _, r := range ordered {
+		if r.source == "x" && !r.promoted {
+			ownIDs = append(ownIDs, r.id)
+		}
+	}
+	ownReposts, err := s.loadOwnReposts(ctx, ownIDs)
+	if err != nil {
+		return nil, err
+	}
 	posts := map[string]*PostItem{}
 	refs := make([]*Post, 0, len(ordered))
 	parents := []string{}
@@ -310,7 +389,7 @@ func (s *Store) loadPostItems(ctx context.Context, keys []postItemKey, avatars m
 			return nil, err
 		}
 		m := meta[r.id]
-		item := &PostItem{Post: post, Kind: PostKindPost, ReplyToStatusID: m.replyTo, ConversationID: m.convo}
+		item := &PostItem{Post: post, Kind: PostKindPost, ReplyToStatusID: m.replyTo, ConversationID: m.convo, OwnReposts: ownReposts[r.id]}
 		if m.reply {
 			item.Kind = PostKindReply
 			item.ReplyTo = unavailableReplyTo(m.replyTo, m.handle)

@@ -94,6 +94,9 @@ from another page of the site returns to where you were reading.
   when; each reposted post is a compact row with its author, its own date,
   two lines of its words and its first picture, and links to it on X. The
   first two show, and **Show more** opens the rest.
+- When Kano reposted one of her own posts, the repost shows in **Reposts**
+  and **All** at the time she reposted it, and the post itself names each
+  repost under it, with the account and when.
 
 ## Related Docs
 

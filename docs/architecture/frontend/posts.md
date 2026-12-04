@@ -131,7 +131,12 @@ dot down to the reply's portrait. In a thread every card's content sits
 beside the portrait column, and the later posts show a dot and their time
 only (with the date when it is not the first post's day), the connector
 running from the first portrait through every dot. A status's time names its
-year when it is not the year of the post or repost that shows it.
+year when it is not the year of the post or repost that shows it. An own post
+with `ownReposts` (a self repost) lists them under its card, oldest first, one
+muted line each: the repeat mark, "@account reposted" and the repost's time,
+with the year when it is not the post's; in a thread the lines sit beside the
+portrait column like the card's content. The repost itself shows at its time
+in the **Reposts** and **All** tabs like any other.
 
 `RepostGroup` (`repost-group.tsx`) shows an account's reposts under a line
 with the repeat mark naming the account ("@account reposted", or with the

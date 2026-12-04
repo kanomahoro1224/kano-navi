@@ -116,6 +116,22 @@ earlier import, back up `data/` first, then:
 
 The decisions file stays out of Git like the rest of `data/`.
 
+### Self Reposts From the Reference Archive
+
+The maintainer's `kano_official` collection keeps the reference X archive,
+whose `posts/posts.sqlite` records each own account's repost in its `reposts`
+table. Timelines stop listing old reposts, so most of Kano's reposts of her
+own posts are known only there. Back up `data/` first, then import them with
+`kano-go x-archive reposts -from <kano_official>/posts/posts.sqlite`, first
+with `-dry-run`. The archive is opened read-only. Each self repost of a
+stored own post becomes that account's repost, dated by the repost's own
+status ID, which synchronization then never stores as a post; a post already
+stored under that ID is soft-deleted, as a repost sighting would. A repost
+the board cannot show yet is counted and skipped: another author's status
+(`external`), an own post the database does not have (`status_missing`) or
+has under another account (`other_account`), and one without an ID or time
+to date it. Rerunning the import only fills in what a known repost lacks.
+
 ## Related Docs
 
 - [Schema and precedence](../architecture/data-model.md)

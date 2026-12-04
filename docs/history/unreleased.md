@@ -61,7 +61,9 @@
   the timeline. A reply shows the post it answers above it, or a line naming
   whom it answers, without repeating the @mention; a thread reads as one
   block; and the reposts an account made in a row on one day gather into
-  compact rows, dated by the repost, the first two shown.
+  compact rows, dated by the repost, the first two shown. Every tab keeps
+  the same account cards, an account with nothing in the tab showing 0
+  and unavailable, and bilibili's card follows Kano's two current accounts.
 - Gemini 4 Neon joins the About page's shown development models, and
   Gemini 4 Hydrogen moves behind the "+5" button.
 

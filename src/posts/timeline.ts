@@ -66,6 +66,25 @@ export function activityYears(
   return rows
 }
 
+/** The X accounts the posts page lists before the Bilibili accounts. */
+const X_BEFORE_BILIBILI = 2
+
+/**
+ * The posts page's accounts in order: the first two X accounts, the board's
+ * own, then the Bilibili accounts, then the other X accounts.
+ */
+export function archiveAccounts(
+  xAccounts: readonly string[],
+  bilibiliAccounts: readonly string[],
+) {
+  const x = xAccounts.map((handle) => ({ handle, bilibili: false }))
+  return [
+    ...x.slice(0, X_BEFORE_BILIBILI),
+    ...bilibiliAccounts.map((handle) => ({ handle, bilibili: true })),
+    ...x.slice(X_BEFORE_BILIBILI),
+  ]
+}
+
 /** An account's posts in the archive and the years they span. */
 export interface AccountSpan {
   total: number

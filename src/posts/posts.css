@@ -63,7 +63,7 @@
   background: none;
 }
 
-.posts-accounts.is-rail .posts-account:hover {
+.posts-accounts.is-rail .posts-account:enabled:hover {
   border-color: transparent;
   background: var(--sunken);
 }
@@ -133,8 +133,14 @@
     background-color 0.15s ease;
 }
 
-.posts-account:hover {
+.posts-account:enabled:hover {
   border-color: color-mix(in oklab, var(--berry) 45%, var(--rule));
+}
+
+/* An account without items of the kind shown keeps its place, faded. */
+.posts-account:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 .posts-account[aria-pressed="true"] {

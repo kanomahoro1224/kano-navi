@@ -65,10 +65,10 @@ browser showed last while it checks for newer ones, and going back to it
 from another page of the site returns to where you were reading.
 
 - Each account has a card with its portrait, the years its posts span and
-  how many there are; choose one to read only its posts. Besides Kano's two
-  current accounts and bilibili, the page offers the accounts whose posts
-  come from archives: MKLNtic, the unit account she shares, and her earlier
-  accounts kano_hanayori and Kanolive_, whose posts are all deleted from X.
+  how many there are; choose one to read only its posts. Kano's two current
+  accounts and bilibili come first, then the accounts whose posts come from
+  archives: MKLNtic, the unit account she shares, and her earlier accounts
+  kano_hanayori and Kanolive_, whose posts are all deleted from X.
 - Beside the posts, a map shows every year as a row of twelve months, darker
   where the chosen account posted more, with the year's total at the end;
   select a month to jump there. The month you are reading is outlined. On narrower screens the bar under the
@@ -82,7 +82,8 @@ from another page of the site returns to where you were reading.
   posts and threads, the default), **Replies** (her replies to other
   people), **Reposts** (the posts her accounts reposted) or **All** of them
   in one timeline. The address names the tab, and the account cards and the
-  month map count what the tab lists.
+  month map count what the tab lists; every tab shows the same cards, and an
+  account with nothing in the tab shows 0 and cannot be chosen.
 - A thread Kano posted in a row reads as one block, oldest first, its later
   posts joined by a line and showing only their time.
 - A reply hangs from the post it answers: its author, time, first two lines

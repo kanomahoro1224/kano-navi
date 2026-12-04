@@ -20,8 +20,9 @@ it, and the newest month leaves the address without one.
 
 `usePostArchiveIndex` in `src/dashboard/post-archive.ts` reads the kind's
 [`/api/posts/months`](../public-api/calendar-and-archives.md#bounded-public-archives) once per visit and kind: the month
-index, the accounts the page offers (the board's X accounts, then the
-archive-only ones, then Bilibili mids) and their avatars. Until it arrives
+index, the accounts the page offers (the X handles, the board's then the
+archive-only ones, and the Bilibili mids, the same for every kind) and their
+avatars. Until it arrives
 the page shows the last index it knew for the kind; a failed read keeps that
 one, and without one offers a retry. While another kind's index loads, the
 rail keeps the one it showed, faded. The items read through `useArchive`
@@ -52,9 +53,11 @@ posts opens the nearest earlier month that has some (`nearestMonth` in
 that way unless the timeline is at its newest posts.
 
 The account cards (`account-band.tsx`) show each account's portrait, the
-years its items of the kind span and their total from the month index; a
-kind other than posts leaves out an account without any, unless it is the
-chosen one (in the rail they
+years its items of the kind span and their total from the month index, in
+the order of `archiveAccounts` (`src/posts/timeline.ts`): the first two X
+handles, then the Bilibili mids, then the other X handles. Every kind lists
+the same cards; one without items of the kind, unless it is the chosen one,
+reads 0, faded and disabled (in the rail they
 have no outline, and the chosen one is washed in berry); All accounts counts
 every post, including promoted posts filed under their authors, and has no
 portrait, its name, years and total on one line. In windows 960px and wider

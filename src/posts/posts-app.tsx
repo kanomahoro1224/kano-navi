@@ -308,7 +308,6 @@ export function PostsApp() {
         avatars: posts?.accountAvatars ?? railIndex.accountAvatars,
         account,
         setAccount,
-        hideEmpty: kind !== "post",
         locale,
         t,
       }

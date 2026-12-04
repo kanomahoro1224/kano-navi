@@ -6,9 +6,8 @@ import {
   AccountAvatar,
   accountAvatar,
   PostAccountLabel,
-  postAccounts,
 } from "@/dashboard/components/post-wall"
-import { accountSpan } from "./timeline"
+import { accountSpan, archiveAccounts } from "./timeline"
 
 function spanText(first: string | null, last: string | null) {
   if (!first || !last) return null
@@ -19,8 +18,8 @@ function spanText(first: string | null, last: string | null) {
  * The archive's accounts as cards, All first: the years each one's posts
  * span and how many there are, an account's with its portrait. Choosing one
  * filters the timeline. The page places them above the timeline or in its
- * rail. With `hideEmpty`, an account without items of the kind shown is
- * left out unless it is the chosen one.
+ * rail. Every kind lists the same accounts; one without items of the kind
+ * shown counts 0 and cannot be chosen.
  */
 export function AccountBand({
   placement,
@@ -30,7 +29,6 @@ export function AccountBand({
   avatars,
   account,
   setAccount,
-  hideEmpty = false,
   locale,
   t,
 }: {
@@ -41,7 +39,6 @@ export function AccountBand({
   avatars: Record<string, string | null>
   account: string | null
   setAccount: (account: string | null) => void
-  hideEmpty?: boolean
   locale: Locale
   t: Translator
 }) {
@@ -55,39 +52,32 @@ export function AccountBand({
       portrait: null as ReactNode,
       span: all,
     },
-    ...postAccounts(accounts, bilibiliAccounts)
-      .filter(
-        (item) =>
-          !hideEmpty ||
-          account?.toLowerCase() === item.handle.toLowerCase() ||
-          accountSpan(months, item.handle.toLowerCase()).total > 0,
+    ...archiveAccounts(accounts, bilibiliAccounts).map((item) => {
+      const url = accountAvatar(
+        item.bilibili ? "bilibili" : "x",
+        item.handle,
+        avatars,
       )
-      .map((item) => {
-        const url = accountAvatar(
-          item.bilibili ? "bilibili" : "x",
-          item.handle,
-          avatars,
-        )
-        return {
-          key: item.handle,
-          handle: item.handle,
-          name: <PostAccountLabel account={item} />,
-          portrait:
-            item.bilibili && !url ? (
-              <span className="posts-account-mark" aria-hidden="true">
-                <BilibiliLogo />
-              </span>
-            ) : (
-              <AccountAvatar
-                key={url || ""}
-                url={url || null}
-                handle={item.handle}
-                className="is-avatar"
-              />
-            ),
-          span: accountSpan(months, item.handle.toLowerCase()),
-        }
-      }),
+      return {
+        key: item.handle,
+        handle: item.handle,
+        name: <PostAccountLabel account={item} />,
+        portrait:
+          item.bilibili && !url ? (
+            <span className="posts-account-mark" aria-hidden="true">
+              <BilibiliLogo />
+            </span>
+          ) : (
+            <AccountAvatar
+              key={url || ""}
+              url={url || null}
+              handle={item.handle}
+              className="is-avatar"
+            />
+          ),
+        span: accountSpan(months, item.handle.toLowerCase()),
+      }
+    }),
   ]
   return (
     <div
@@ -97,16 +87,16 @@ export function AccountBand({
     >
       {cards.map((card) => {
         const years = spanText(card.span.first, card.span.last)
+        const pressed = card.handle
+          ? account?.toLowerCase() === card.handle.toLowerCase()
+          : !account
         return (
           <button
             type="button"
             key={card.key}
             className={card.handle ? "posts-account" : "posts-account is-all"}
-            aria-pressed={
-              card.handle
-                ? account?.toLowerCase() === card.handle.toLowerCase()
-                : !account
-            }
+            aria-pressed={pressed}
+            disabled={Boolean(card.handle) && !pressed && !card.span.total}
             onClick={() => setAccount(card.handle)}
           >
             {card.portrait}

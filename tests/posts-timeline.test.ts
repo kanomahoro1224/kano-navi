@@ -7,6 +7,7 @@ import {
   activityLevel,
   activityScale,
   activityYears,
+  archiveAccounts,
   nearestMonth,
 } from "../src/posts/timeline.ts"
 
@@ -99,4 +100,20 @@ test("a chosen month falls back to the account's nearest earlier month", () => {
   assert.equal(nearestMonth(months, null, "unit_example"), "2025-02")
   assert.equal(nearestMonth(months, null, null), "2025-04")
   assert.equal(nearestMonth(months, "2025-04", "missing"), null)
+})
+
+test("bilibili takes the third account card, before the archive-only ones", () => {
+  assert.deepEqual(
+    archiveAccounts(["kano_example", "unit_example", "old_example"], ["123"]),
+    [
+      { handle: "kano_example", bilibili: false },
+      { handle: "unit_example", bilibili: false },
+      { handle: "123", bilibili: true },
+      { handle: "old_example", bilibili: false },
+    ],
+  )
+  assert.deepEqual(archiveAccounts(["kano_example"], ["123"]), [
+    { handle: "kano_example", bilibili: false },
+    { handle: "123", bilibili: true },
+  ])
 })

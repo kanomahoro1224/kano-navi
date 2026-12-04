@@ -209,3 +209,65 @@ func TestUnreadableDetailRepostIsNeverAPost(t *testing.T) {
 		})
 	}
 }
+
+// TestTimelineDatesRepostsByTheirPlace checks that a timeline repost, which
+// names no time of its own, takes the time of the own status listed above
+// it, else the later of the one below and the reposted status's own time;
+// the newest page's top, and a pinned status out of order, leave it undated.
+func TestTimelineDatesRepostsByTheirPlace(t *testing.T) {
+	at := time.Date(2026, 10, 20, 3, 0, 0, 0, time.UTC)
+	own := func(id string, hours int) map[string]any {
+		return statusFixture{id: id, text: "own " + id, at: at.Add(time.Duration(-hours) * time.Hour)}.timeline()
+	}
+	repost := func(id string, hours int) map[string]any {
+		status := statusFixture{id: id, text: "reposted " + id, at: at.Add(time.Duration(-hours) * time.Hour), author: "agency_synthetic"}.timeline()
+		status["reposted_by"] = map[string]any{"screen_name": "Kano"}
+		return status
+	}
+	dates := func(newest bool, statuses ...map[string]any) map[string]string {
+		t.Helper()
+		page, err := parseTimelinePage([]byte(fxPage(t, "next", statuses...)), "kano", newest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]string{}
+		for _, r := range page.Reposts {
+			out[r.ID] = ""
+			if r.RepostedAt != "" {
+				parsed, err := time.Parse(time.RFC3339Nano, r.RepostedAt)
+				if err != nil {
+					t.Fatalf("repost %s: %q", r.ID, r.RepostedAt)
+				}
+				out[r.ID] = parsed.Sub(at).String()
+			}
+		}
+		return out
+	}
+	// Between own statuses, a repost takes the time of the one above.
+	got := dates(true,
+		own("1900000000000000600", 0),
+		repost("1900000000000000601", 5),
+		own("1900000000000000602", 2),
+		repost("1900000000000000603", 3),
+		own("1900000000000000604", 4))
+	if got["1900000000000000601"] != "0s" || got["1900000000000000603"] != "-2h0m0s" {
+		t.Fatalf("between own statuses: %v", got)
+	}
+	// The newest page's top stays undated, for its first sighting; a later
+	// page's top takes the later of the status below and its own time.
+	top := []map[string]any{repost("1900000000000000611", 1), own("1900000000000000612", 2)}
+	if got = dates(true, top...); got["1900000000000000611"] != "" {
+		t.Fatalf("newest page top: %v", got)
+	}
+	if got = dates(false, top...); got["1900000000000000611"] != "-1h0m0s" {
+		t.Fatalf("later page top: %v", got)
+	}
+	// A pinned own status older than what follows dates nothing above it.
+	pinned := []map[string]any{own("1900000000000000620", 100), repost("1900000000000000621", 1), own("1900000000000000622", 2)}
+	if got = dates(true, pinned...); got["1900000000000000621"] != "" {
+		t.Fatalf("under a pinned status: %v", got)
+	}
+	if got = dates(false, pinned...); got["1900000000000000621"] != "-1h0m0s" {
+		t.Fatalf("under a pinned status on a later page: %v", got)
+	}
+}

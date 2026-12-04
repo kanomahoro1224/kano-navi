@@ -71,9 +71,16 @@ entry: a verified detail answer with `retweet` drops a pending ID with
 `x_status_repost` and finishes a refresh. Recent synchronization, detail
 requests and manual fetches record each repost in `x_reposts`: the reposted
 status ID, the reposting account and, when known, the status's author,
-the repost's first known own ID, `reposted_at` (the repost's own creation or
-Snowflake timestamp when known, otherwise `first_seen_at`) and the time it was
-first seen, which a later listing keeps. Every distinct own ID is retained
+the repost's first known own ID, `reposted_at` and the time it was first
+seen, which a later listing keeps. `reposted_at` is the repost's own creation
+or Snowflake timestamp when an answer names one, which also replaces an
+estimate stored without the repost's own ID. A timeline page names neither,
+but lists the account's statuses and reposts newest first by their own IDs,
+so a repost there takes the time of the own status listed above it; without
+one, or when that status is older than what follows (a pinned status heads
+the newest page), it takes the later of the own status listed below and the
+reposted status's own time. A repost at the top of the newest page, and one
+no rule dates, takes `first_seen_at`. Every distinct own ID is retained
 separately as the [data model](../data-model/posts.md#reposts-stored-as-posts)
 describes, including multiple reposts of one original in an X API page. The
 board shows a reposted status only once an operator promotes it (below); the

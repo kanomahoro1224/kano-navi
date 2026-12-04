@@ -75,12 +75,21 @@ the repost's first known own ID, `reposted_at` and the time it was first
 seen, which a later listing keeps. `reposted_at` is the repost's own creation
 or Snowflake timestamp when an answer names one, which also replaces an
 estimate stored without the repost's own ID. A timeline page names neither,
-but lists the account's statuses and reposts newest first by their own IDs,
-so a repost there takes the time of the own status listed above it; without
-one, or when that status is older than what follows (a pinned status heads
-the newest page), it takes the later of the own status listed below and the
-reposted status's own time. A repost at the top of the newest page, and one
-no rule dates, takes `first_seen_at`. Every distinct own ID is retained
+so recent synchronization reads the account's vxtwitter feed
+(`api.vxtwitter.com/<handle>?with_tweets=true`) once when its listing has a
+repost without its own ID that is neither stored with one nor first seen
+more than three days ago. The feed lists the account's newest statuses
+(about 20, replies and reposts included) without a continuation; each of the
+account's statuses there that names a `retweetURL` is its repost of that
+status, and the repost takes its `tweetID` and `date_epoch` (else that ID's
+Snowflake time) as from any other answer. A failed feed read changes nothing
+else in the run. A repost the feed leaves undated takes its time from the
+timeline's order, which lists the account's statuses and reposts newest first
+by their own IDs: the time of the own status listed above it; without one, or
+when that status is older than what follows (a pinned status heads the
+newest page), the later of the own status listed below and the reposted
+status's own time. A repost at the top of the newest page, and one no rule
+dates, takes `first_seen_at`. Every distinct own ID is retained
 separately as the [data model](../data-model/posts.md#reposts-stored-as-posts)
 describes, including multiple reposts of one original in an X API page. The
 board shows a reposted status only once an operator promotes it (below); the

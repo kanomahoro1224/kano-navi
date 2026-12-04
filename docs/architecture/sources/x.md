@@ -134,7 +134,8 @@ the same post fields the detail path fills, and keeps only the author's name
 and handle of the repeated profile, and of a quoted status's, in `raw_json`. Such fetches leave stored posts, the
 cursor and the pending queue unchanged.
 
-Both discovery hosts and the detail host share one client: a fixed timeout and
+Both discovery hosts and the vxtwitter host, which answers the detail
+requests and the [repost feed](quoted-posts.md#reposts), share one client: a fixed timeout and
 User-Agent, a 4 MiB response limit, rejected redirects, typed error codes, and
 no credentials or personal data in URLs. A failed source keeps stored posts and
 cursors.
@@ -211,7 +212,10 @@ does a listing of a post already stored, and a pending stored post's
 post's deleted-upstream mark. An answer without an author or without any
 reply field, even a null one, cannot tell and keeps the stored kind; nothing
 writes `NULL` back. A promoted post's kind is read for its own author. The step
-result reports `replies` (count of `reply` posts) and `reposts` when non-zero.
+result reports `replies` (count of `reply` posts) and `reposts` when non-zero,
+`repostsDated` for the reposts the vxtwitter feed dated, and
+`repostFeedErrors` (`<account>: <code>`) for failed feed reads, which never
+leave the run partial.
 
 ## X API in the chain
 

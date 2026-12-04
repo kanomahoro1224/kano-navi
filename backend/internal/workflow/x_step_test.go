@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"context"
+	"database/sql"
 	xsource "github.com/yexca/kano-navi/backend/internal/source/x"
 	"github.com/yexca/kano-navi/backend/internal/store/sqlite"
 	"github.com/yexca/kano-navi/backend/internal/testutil"
@@ -336,5 +337,97 @@ func TestXRecentSkipsAStatusAnotherAccountOwns(t *testing.T) {
 	state, err := s.XRecentState(context.Background(), "fixture")
 	if err != nil || len(state.PendingIDs) != 0 || !state.KnownIDs["200000000000"] {
 		t.Fatalf("state=%#v err=%v", state, err)
+	}
+}
+
+// TestXRecentDatesTimelineRepostsFromTheFeed checks that the X step reads the
+// vxtwitter feed for a timeline repost without its own ID and stores that ID
+// and time; that the next run, whose repost the store settled, reads no feed;
+// and that a failed feed read leaves the run succeeded, reported apart.
+func TestXRecentDatesTimelineRepostsFromTheFeed(t *testing.T) {
+	p := testutil.NewSnapshot(t)
+	s, err := sqlite.OpenWorkflowCore(p, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	now := time.Date(2026, 1, 3, 0, 0, 0, 0, time.UTC)
+	const original, retweet, later = "1900000000000000001", "1900000000000000301", "1900000000000000002"
+	reposted, own := "", ""
+	feedStatus, feeds := 200, 0
+	rt := xTestRT(func(r *http.Request) (*http.Response, error) {
+		status, body := 200, ""
+		switch {
+		case r.URL.Host == "api.fxtwitter.com":
+			// The repost heads the page, above the account's own status.
+			body = `{"code":200,"results":[{"id":"` + reposted + `","text":"notice","created_timestamp":` + strconv.FormatInt(now.Add(-5*time.Hour).Unix(), 10) +
+				`,"author":{"screen_name":"agency_synthetic"},"reposted_by":{"id":"1","screen_name":"fixture"}},` +
+				`{"id":"` + own + `","text":"fixture","created_timestamp":` + strconv.FormatInt(now.Add(-2*time.Hour).Unix(), 10) + `,"author":{"screen_name":"fixture"}}],"cursor":{"bottom":""}}`
+		case r.URL.Host == "api.vxtwitter.com" && r.URL.Path == "/fixture":
+			feeds++
+			status, body = feedStatus, `{"screen_name":"fixture","latest_tweets":[{"tweetID":"`+retweet+`","date_epoch":`+strconv.FormatInt(now.Add(-time.Hour).Unix(), 10)+
+				`,"user_screen_name":"fixture","text":"RT @agency_synthetic: notice","retweetURL":"https://twitter.com/i/status/`+original+`"}]}`
+		default:
+			t.Fatalf("unexpected request %s", r.URL)
+		}
+		return &http.Response{StatusCode: status, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	opts := xsource.Options{Handles: []string{"fixture"}, DiscoveryLimit: 50, MaxDetailRequests: 5, BootstrapDays: 7}
+	a := xsource.NewAdapter(xsource.NewClient(&http.Client{Transport: rt}), opts)
+	a.Now = func() time.Time { return now }
+	ex := &XRecentExecutor{Store: s, Adapter: a, Options: opts}
+	// Each run lists a new own status beside the repost, so it stores a post.
+	run := func(id, ownID string) AttemptResult {
+		t.Helper()
+		reposted, own = id, ownID
+		got, runErr := ex.Execute(context.Background(), StepInput{StepID: "x"})
+		if runErr != nil || got.Status != "succeeded" || got.Result["reposts"] != 1 {
+			t.Fatalf("result=%#v err=%v", got, runErr)
+		}
+		return got
+	}
+	stored := func(id string) string {
+		t.Helper()
+		db, openErr := sql.Open("sqlite", p)
+		if openErr != nil {
+			t.Fatal(openErr)
+		}
+		defer db.Close()
+		var got string
+		if err := db.QueryRow(`SELECT COALESCE(retweet_id,'')||' '||reposted_at FROM x_reposts WHERE status_id=? AND account_handle='fixture'`, id).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+
+	first := run(original, "200000000000")
+	if feeds != 1 || first.Result["repostsDated"] != 1 || first.Result["repostFeedErrors"] != nil {
+		t.Fatalf("feeds=%d result=%#v", feeds, first.Result)
+	}
+	if got := stored(original); got != retweet+" "+now.Add(-time.Hour).Format(time.RFC3339Nano) {
+		t.Fatalf("stored repost=%q", got)
+	}
+	state, err := s.XRecentState(context.Background(), "fixture")
+	if err != nil || !state.SettledReposts[original] {
+		t.Fatalf("settled=%v err=%v", state.SettledReposts, err)
+	}
+	// The stored repost needs no feed read.
+	if second := run(original, "200000000001"); feeds != 1 || second.Result["repostsDated"] != nil {
+		t.Fatalf("feeds=%d result=%#v", feeds, second.Result)
+	}
+	// A failed feed read is reported apart and fails nothing.
+	feedStatus = 503
+	third := run(later, "200000000002")
+	failed, _ := third.Result["repostFeedErrors"].([]string)
+	if errs, _ := third.Result["errors"].([]string); feeds != 2 || strings.Join(failed, ",") != "fixture: x_upstream_5xx" || len(errs) != 0 {
+		t.Fatalf("feeds=%d result=%#v", feeds, third.Result)
+	}
+	if got := stored(later); !strings.HasPrefix(got, " ") {
+		t.Fatalf("stored repost=%q", got)
+	}
+	// An undated repost first seen long ago is settled too.
+	testutil.Exec(t, p, `UPDATE x_reposts SET first_seen_at='2020-01-01T00:00:00Z' WHERE status_id=?`, later)
+	if state, err = s.XRecentState(context.Background(), "fixture"); err != nil || !state.SettledReposts[later] {
+		t.Fatalf("settled=%v err=%v", state.SettledReposts, err)
 	}
 }

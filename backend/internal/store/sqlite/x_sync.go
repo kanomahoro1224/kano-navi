@@ -460,6 +460,10 @@ type XRecentState struct {
 	// RefreshIDs are the account's posts an operator asked to read again,
 	// oldest request first.
 	RefreshIDs []string
+	// SettledReposts holds the statuses the account reposted whose repost
+	// needs no vxtwitter feed read: its own ID is stored, or it was first
+	// seen more than xsource.RepostFeedDays ago.
+	SettledReposts map[string]bool
 }
 
 // maxRefreshIDs bounds the refreshes one run reads for an account; the
@@ -557,6 +561,24 @@ func (s *Store) XRecentState(ctx context.Context, account string) (XRecentState,
 		out.RefreshIDs = append(out.RefreshIDs, id)
 	}
 	if refresh.Err() != nil {
+		return out, ErrSourceWrite
+	}
+	refresh.Close()
+	out.SettledReposts = map[string]bool{}
+	since := time.Now().UTC().AddDate(0, 0, -xsource.RepostFeedDays).Format(time.RFC3339Nano)
+	settled, err := s.db.QueryContext(ctx, `SELECT status_id FROM x_reposts WHERE account_handle=lower(?) AND (retweet_id IS NOT NULL OR julianday(first_seen_at)<julianday(?))`, account, since)
+	if err != nil {
+		return out, ErrSourceWrite
+	}
+	defer settled.Close()
+	for settled.Next() {
+		var id string
+		if settled.Scan(&id) != nil {
+			return out, ErrSourceWrite
+		}
+		out.SettledReposts[id] = true
+	}
+	if settled.Err() != nil {
 		return out, ErrSourceWrite
 	}
 	return out, nil

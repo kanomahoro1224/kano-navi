@@ -45,6 +45,10 @@
   `all` kinds list repost items with `kind: "repost"`, `id`,
   `accountHandle`, `accountUrl`, `repostedAt` and `status`. No other public
   read changes.
+- When the FxTwitter timeline lists a recent repost not stored with its own
+  ID, the X step makes one more request per account, to
+  `api.vxtwitter.com/<handle>?with_tweets=true`, and its result adds
+  `repostsDated` and `repostFeedErrors`.
 
 </details>
 
@@ -93,6 +97,10 @@
   within the translation lookback.
 - Translation takes Kano's replies to other accounts within the translation
   lookback, unless the operator hides them.
+- X synchronization dates a new repost by the repost itself: it reads the
+  account's newest statuses from vxtwitter for the repost's own ID and time,
+  which the FxTwitter timeline leaves out, so Past posts shows when Kano
+  reposted it rather than an estimate.
 
 </details>
 

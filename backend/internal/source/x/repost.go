@@ -1,6 +1,12 @@
 package x
 
-import "strings"
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+)
 
 // Repost is an own account's repost of another status. X lists a repost with
 // the original's ID and publication time, so it has neither of its own. ID is
@@ -82,6 +88,76 @@ func timelineRepost(status map[string]any, account string) (Repost, bool) {
 		repost.Status, repost.Author = quoted, quoted.AuthorHandle
 	}
 	return repost, true
+}
+
+// feedReposts reads a vxtwitter profile answer with its newest statuses
+// (with_tweets) for the account's reposts, by reposted status ID. A status of
+// the account that names a retweetURL is its repost of that status: its own
+// tweetID is the repost's ID and its date_epoch the repost's time, else the
+// ID's Snowflake time. When one status is listed reposted twice, the newer
+// repost counts. An answer that is not the account's profile or has no
+// latest_tweets list is invalid; an empty list (a protected account's) is
+// not.
+func feedReposts(body []byte, account string) (map[string]Repost, error) {
+	var payload map[string]any
+	if json.Unmarshal(body, &payload) != nil {
+		return nil, &Error{Code: ErrInvalidJSON}
+	}
+	items, isList := payload["latest_tweets"].([]any)
+	if !strings.EqualFold(stringValue(payload["screen_name"]), account) || !isList {
+		return nil, &Error{Code: ErrInvalidResponse, Err: errors.New("feed without the account's statuses")}
+	}
+	out := map[string]Repost{}
+	for _, item := range items {
+		status := object(item)
+		if !strings.EqualFold(stringValue(status["user_screen_name"]), account) {
+			continue
+		}
+		own := firstString(status, "tweetID", "tweetId", "id")
+		// Like a qrtURL, the retweetURL names the reposted status.
+		original := statusIDIn(stringValue(status["retweetURL"]))
+		if !statusIDPattern.MatchString(own) || original == "" || original == own {
+			continue
+		}
+		if seen, ok := out[original]; ok && !idAfter(own, seen.RetweetID) {
+			continue
+		}
+		at := parseDate(first(status, "date_epoch", "dateEpoch"))
+		if at == "" {
+			at = SnowflakeTime(own)
+		}
+		out[original] = Repost{ID: original, RetweetID: own, RepostedAt: at}
+	}
+	return out, nil
+}
+
+// dateFeedReposts gives the listing's reposts their own ID and time from the
+// account's vxtwitter feed. FxTwitter's timeline lists a repost under the
+// reposted status with neither, so the run reads the feed once when a repost
+// without its own ID is not in SettledReposts. A failed read records its
+// code and leaves every repost as the listing dated it; a repost the feed
+// does not list stays as it is.
+func (a *Adapter) dateFeedReposts(ctx context.Context, account string, opts Options, result *Result) {
+	if !slices.ContainsFunc(result.Reposts, func(r Repost) bool { return r.RetweetID == "" && !opts.SettledReposts[r.ID] }) {
+		return
+	}
+	body, err := a.Client.Feed(ctx, account)
+	var feed map[string]Repost
+	if err == nil {
+		feed, err = feedReposts(body, account)
+	}
+	if err != nil {
+		if ctx.Err() == nil {
+			result.RepostFeedError = safeCode(err)
+		}
+		return
+	}
+	for i, r := range result.Reposts {
+		if listed, ok := feed[r.ID]; ok && r.RetweetID == "" {
+			result.Reposts[i].RetweetID, result.Reposts[i].RepostedAt = listed.RetweetID, listed.RepostedAt
+			result.RepostsDated++
+		}
+	}
 }
 
 // APIReposts lists the account's reposts in an X API v2 posts answer: its

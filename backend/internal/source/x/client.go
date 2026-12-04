@@ -63,7 +63,7 @@ func (e *Error) Unwrap() error {
 }
 
 // Client only permits the public profile, FxTwitter timeline and vxtwitter
-// detail hosts.
+// detail and feed hosts.
 type Client struct{ HTTP *http.Client }
 
 func NewClient(httpClient *http.Client) *Client {
@@ -146,6 +146,13 @@ func (c *Client) Detail(ctx context.Context, account, id string) ([]byte, error)
 	return c.request(ctx, detailHost, "/"+url.PathEscape(account)+"/status/"+url.PathEscape(id), nil)
 }
 
+// Feed reads the account's vxtwitter profile with its newest statuses
+// (with_tweets): one page of about 20, replies and reposts included, without
+// a continuation.
+func (c *Client) Feed(ctx context.Context, account string) ([]byte, error) {
+	return c.request(ctx, detailHost, "/"+url.PathEscape(account), url.Values{"with_tweets": {"true"}})
+}
+
 type Options struct {
 	BootstrapDays     int
 	DiscoveryLimit    int
@@ -187,7 +194,19 @@ type Options struct {
 	// ExcludeReplies omits with_replies on FxTwitter timeline reads (used by
 	// related accounts whose timelines only scan top-level announcements).
 	ExcludeReplies bool
+	// RepostFeed reads the account's vxtwitter feed when the listing carries
+	// a repost without its own ID that SettledReposts does not hold, to give
+	// it that ID and time (see dateFeedReposts).
+	RepostFeed bool
+	// SettledReposts holds the reposted status IDs whose stored repost of the
+	// account needs no feed read: its own ID is known, or it was first seen
+	// more than RepostFeedDays ago.
+	SettledReposts map[string]bool
 }
+
+// RepostFeedDays is how long after a repost is first seen a run still reads
+// the vxtwitter feed for its own ID.
+const RepostFeedDays = 3
 
 func DefaultOptions() Options {
 	return Options{BootstrapDays: 7, DiscoveryLimit: 50, MaxDetailRequests: 12, RefreshKnown: 1, ScheduleKeywords: []string{"schedule", "スケジュール", "配信予定", "週間予定", "今週の予定"}}
@@ -317,6 +336,11 @@ type Result struct {
 	RefreshOnly bool
 	// Reposts are the account's reposts the listing pages carried.
 	Reposts []Repost
+	// RepostsDated counts the reposts the vxtwitter feed gave their own ID
+	// and time; RepostFeedError is the controlled code of a failed feed read,
+	// which leaves the reposts as the listing dated them.
+	RepostsDated    int
+	RepostFeedError string
 	// AccountAvatars maps lowercase handle (own, reposted, or quoted) to its
 	// normalized avatar URL discovered during the run.
 	AccountAvatars map[string]string
@@ -378,6 +402,8 @@ func (a *Adapter) FetchRecent(ctx context.Context, account string, opts Options)
 		result.RefreshOnly = true
 	} else if found, err = a.discover(ctx, account, opts, cutoff, &result); err != nil {
 		return result, err
+	} else if opts.RepostFeed {
+		a.dateFeedReposts(ctx, account, opts, &result)
 	}
 	ids := found.ids
 	if !cutoff.IsZero() {

@@ -85,8 +85,10 @@ func (x *XRecentExecutor) Execute(ctx context.Context, in StepInput) (AttemptRes
 	// Posts read straight from timeline pages, pending IDs waiting for their
 	// backoff, and pending IDs the run stopped requesting.
 	fromTimeline, held := 0, 0
-	// Replies to other accounts and own-account reposts seen during the run.
-	replies, reposts := 0, 0
+	// Replies to other accounts and own-account reposts seen during the run,
+	// the reposts the vxtwitter feed dated and its failed reads.
+	replies, reposts, repostsDated := 0, 0, 0
+	repostFeedErrors := []string{}
 	// Operator refreshes whose detail request was made.
 	refreshed := 0
 	dropped := []string{}
@@ -117,6 +119,7 @@ func (x *XRecentExecutor) Execute(ctx context.Context, in StepInput) (AttemptRes
 		accountOpts.Gap = state.Gap
 		accountOpts.RefreshIDs = state.RefreshIDs
 		accountOpts.GapCeilings = state.GapCeilings
+		accountOpts.RepostFeed, accountOpts.SettledReposts = true, state.SettledReposts
 		failures, failuresErr := x.Store.XTimelineFailures(ctx, account)
 		if failuresErr != nil {
 			return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
@@ -163,6 +166,10 @@ func (x *XRecentExecutor) Execute(ctx context.Context, in StepInput) (AttemptRes
 			}
 		}
 		reposts += len(result.Reposts)
+		repostsDated += result.RepostsDated
+		if result.RepostFeedError != "" {
+			repostFeedErrors = append(repostFeedErrors, account+": "+result.RepostFeedError)
+		}
 		if result.Discovery == xsource.DiscoveryAPI {
 			apiPosts += len(result.FromListing)
 		} else {
@@ -236,6 +243,14 @@ func (x *XRecentExecutor) Execute(ctx context.Context, in StepInput) (AttemptRes
 	}
 	if reposts > 0 {
 		out["reposts"] = reposts
+	}
+	// A failed feed read leaves the reposts dated by the listing; it never
+	// leaves the run partial.
+	if repostsDated > 0 {
+		out["repostsDated"] = repostsDated
+	}
+	if len(repostFeedErrors) > 0 {
+		out["repostFeedErrors"] = repostFeedErrors
 	}
 	return AttemptResult{Status: status, Result: out}, nil
 }

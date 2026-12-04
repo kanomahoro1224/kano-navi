@@ -114,12 +114,22 @@ func ownStatusSQL(alias string) string {
 	return postColumn(alias, "source") + `='x' AND ` + postColumn(alias, "promoted_at") + ` IS NULL AND ` + PostVisibleSQL(alias)
 }
 
+// ownPostOffArchiveSQL holds for the posts row aliased alias when it is an
+// own post no public read lists: not promoted, and neither shown
+// (PostVisibleSQL) nor an own reply the post archive lists
+// (archiveReplySQL). A pooled copy of it, which a self repost or a reply
+// between own accounts writes, stays off the archive with it.
+func ownPostOffArchiveSQL(alias string) string {
+	return postColumn(alias, "promoted_at") + ` IS NULL AND NOT (` + PostVisibleSQL(alias) + ` OR ` + archiveReplySQL(alias) + `)`
+}
+
 // repostArmSQL selects the item rows of the own accounts' reposts of pooled
 // statuses and of shown own posts (self reposts, which the pool need not
 // hold). A stored post under the status's ID decides for it: a promoted
 // post the wall lists is listed as that post, not again as a repost, and a
-// post the operator hides, a soft-deleted one and one the rules leave out
-// because X no longer has it keep the repost out too.
+// post the operator hides, a soft-deleted one, one the rules leave out
+// because X no longer has it and an own post no public read lists
+// (ownPostOffArchiveSQL) keep the repost out too.
 var repostArmSQL = `SELECT '` + itemArmRepost + `' AS arm, r.status_id AS id, lower(r.account_handle) AS account, ` + repostInstant + ` AS instant
 	FROM x_reposts r
 	WHERE ` + repostInstant + ` IS NOT NULL
@@ -127,7 +137,8 @@ var repostArmSQL = `SELECT '` + itemArmRepost + `' AS arm, r.status_id AS id, lo
 	AND NOT EXISTS (SELECT 1 FROM posts WHERE posts.id=r.status_id AND (
 		hidden_at IS NOT NULL OR deleted_at IS NOT NULL
 		OR (upstream_deleted_at IS NOT NULL AND shown_at IS NULL AND (promoted_at IS NOT NULL OR NOT ` + showDeletedSQL + `))
-		OR (promoted_at IS NOT NULL AND ` + wallPostSQL + `)))`
+		OR (promoted_at IS NOT NULL AND ` + wallPostSQL + `)))
+	AND NOT EXISTS (SELECT 1 FROM posts hp WHERE hp.id=r.status_id AND ` + ownPostOffArchiveSQL("hp") + `)`
 
 // postItemsSQL is the derived item table (arm, id, account, instant) of a
 // kind, and whether it holds reposts, whose IDs may repeat a post's.

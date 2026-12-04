@@ -237,3 +237,56 @@ func TestPostMonthsFollowTheKind(t *testing.T) {
 		}
 	}
 }
+
+// TestPostArchiveKeepsHiddenOwnPostsOffThroughThePool checks that a pooled
+// copy of an own post no public read lists, which a self repost or a reply
+// between own accounts writes, shows neither as a repost's status nor as a
+// reply's parent, while a pooled copy of a listed own reply still shows.
+func TestPostArchiveKeepsHiddenOwnPostsOffThroughThePool(t *testing.T) {
+	s := openPostKindsStore(t)
+	ctx := context.Background()
+	const (
+		unlisted   = "1910000000000000011"
+		replyToOwn = "1910000000000000012"
+	)
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := s.db.Exec(query, args...); err != nil {
+			t.Fatalf("%v: %s", err, query)
+		}
+	}
+	// Another own account's post the export review left unlisted, pooled
+	// by its self repost and by a reply to it, and reposted.
+	exec(`INSERT INTO posts(id,source,account_handle,text,published_at,url,upstream_kind) VALUES(?,'x','sub_synthetic','unlisted wording','2026-10-10T03:00:00.000Z',?,'unlisted')`,
+		unlisted, "https://x.com/sub_synthetic/status/"+unlisted)
+	exec(`INSERT INTO posts(id,source,account_handle,text,published_at,url,upstream_kind,reply_to_status_id,reply_to_handle) VALUES(?,'x','kano','@sub_synthetic answer','2026-10-11T03:00:00.000Z',?,'reply',?,'sub_synthetic')`,
+		replyToOwn, "https://x.com/kano/status/"+replyToOwn, unlisted)
+	// The listed own reply kindReply, pooled and reposted by another account.
+	for _, id := range []string{unlisted, kindReply} {
+		author := map[string]string{unlisted: "sub_synthetic", kindReply: "kano"}[id]
+		exec(`INSERT INTO x_statuses(id,author_handle,author_name,text,published_at,url,replied_at,reposted_at,first_seen_at,updated_at) VALUES(?,?,'Own','pooled wording','2026-10-10T03:00:00.000Z',?,'2026-10-11T03:00:00.000Z','2026-10-12T03:00:00.000Z','2026-10-12T03:00:00Z','2026-10-12T03:00:00Z')`,
+			id, author, "https://x.com/"+author+"/status/"+id)
+		exec(`INSERT INTO x_reposts(status_id,account_handle,author_handle,first_seen_at,reposted_at) VALUES(?,'sub_synthetic',?,'2026-10-12T03:00:00Z','2026-10-12T03:00:00.000Z')`, id, author)
+	}
+	page, err := s.GetPostTimeline(ctx, "", "", "repost", 1, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := itemIDs(page.Items); got != "repost:sub_synthetic:003 repost:sub_synthetic:910 repost:Kano:910" || page.Total != 3 {
+		t.Fatalf("reposts=%s total=%d", got, page.Total)
+	}
+	replies, err := s.GetPostTimeline(ctx, "", "", "reply", 1, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range replies.Items {
+		if item.ID != replyToOwn {
+			continue
+		}
+		if parent := item.ReplyTo; parent == nil || !parent.Unavailable || parent.ID != unlisted || parent.Text != "" {
+			t.Fatalf("parent of the reply to a hidden own post=%+v", parent)
+		}
+		return
+	}
+	t.Fatalf("reply %s missing: %s", replyToOwn, itemIDs(replies.Items))
+}

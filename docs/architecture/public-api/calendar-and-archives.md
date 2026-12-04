@@ -145,8 +145,9 @@ translation adds the replies the `reply` kind lists (see
   filtered and counted by the reposting account. A stored post under the
   status's ID decides for it: a promoted post the wall lists is listed as
   that post and not as a repost, and a post the operator hides, a
-  soft-deleted one or one left out because X no longer has it keeps the
-  repost out. A repost whose status is neither in the pool nor a shown own
+  soft-deleted one, one left out because X no longer has it and an own post
+  no public read lists (neither shown nor a listed reply) keeps the repost
+  out, though the pool holds a copy of it. A repost whose status is neither in the pool nor a shown own
   post is not listed.
 - `all` lists the `post` and `reply` items once each and the `repost` items,
   in one order: posts by publication, reposts by the repost.
@@ -165,7 +166,8 @@ unavailable, media, translations, sourceLanguage, quote}` in a
 ready `status-image` images, `authorAvatarUrl` is its author's avatar as
 `accountAvatars` gives it or `null`, and `quote` is `null`. A status the
 pool does not hold, or whose ID a stored post the operator hides or
-soft-deleted shares, is unavailable and carries only what the reply names:
+soft-deleted shares, or an own post no public read lists (neither shown nor
+a listed reply), is unavailable and carries only what the reply names:
 its `id`, `authorHandle` and `url`, the status's x.com page, or the author's
 without a status ID. A reply that names neither has `replyTo: null`.
 Every post item also adds `ownReposts`, the own accounts' reposts of an own

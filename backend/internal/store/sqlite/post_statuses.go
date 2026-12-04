@@ -56,9 +56,10 @@ func unavailableReplyTo(statusID, handle *string) *PostStatus {
 }
 
 // statusHiddenSQL holds for the pooled status aliased xs when a stored post
-// under its ID is one the operator hides or that is soft-deleted, so the
-// status's wording stays off the archive.
-const statusHiddenSQL = `EXISTS (SELECT 1 FROM posts sp WHERE sp.id=xs.id AND (sp.hidden_at IS NOT NULL OR sp.deleted_at IS NOT NULL))`
+// under its ID is one the operator hides, one that is soft-deleted or an own
+// post no public read lists (ownPostOffArchiveSQL), so the status's wording
+// stays off the archive.
+var statusHiddenSQL = `EXISTS (SELECT 1 FROM posts sp WHERE sp.id=xs.id AND (sp.hidden_at IS NOT NULL OR sp.deleted_at IS NOT NULL OR (` + ownPostOffArchiveSQL("sp") + `)))`
 
 // statusQuoteHiddenSQL holds for the pooled status aliased xs when the
 // operator hid the quote of a stored post under its ID.

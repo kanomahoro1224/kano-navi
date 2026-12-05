@@ -92,11 +92,24 @@ manual confirmation, edit, delete, profile-media selection/upload, SQL, file, or
 arbitrary URL-proxy operation. A page refresh or revision request never performs
 an external fetch.
 
-## X Account Exports
+## X Reference Archive
 
-`kano-go x-archive import` is disabled; use manual X timeline or X API fetches
-to backfill X posts, replies and reposts. To review `unlisted` posts left by an
-earlier import, back up `data/` first, then:
+The maintainer's `kano_official` collection keeps the reference X archive in
+its `posts/` directory. Back up `data/` first, then import it with
+`kano-go x-archive import -from <kano_official>/posts`, first with
+`-dry-run`, which counts what the import would write: posts added and
+updated, posts kept as stored, deletions the archive adds, reposts, earlier
+versions of edited posts retired, archive-only accounts added, records left
+out and the media assets waiting for a file the archive holds. The real run
+then copies those files into `data/x/sha256/`. An interrupted copy resumes
+on a rerun, and a rerun of a finished import changes nothing more.
+[Reference archive](../architecture/sources/x-accounts.md#reference-archive)
+describes what the import writes.
+
+### Unlisted Posts Review
+
+To review the `unlisted` posts an earlier import left, back up `data/` first,
+then:
 
 1. Copy the database to a workstation and read the unlisted posts there:
    `kano-go x-archive check -database <copy> -out decisions.jsonl`, with
@@ -115,22 +128,6 @@ earlier import, back up `data/` first, then:
    decision.
 
 The decisions file stays out of Git like the rest of `data/`.
-
-### Self Reposts From the Reference Archive
-
-The maintainer's `kano_official` collection keeps the reference X archive,
-whose `posts/posts.sqlite` records each own account's repost in its `reposts`
-table. Timelines stop listing old reposts, so most of Kano's reposts of her
-own posts are known only there. Back up `data/` first, then import them with
-`kano-go x-archive reposts -from <kano_official>/posts/posts.sqlite`, first
-with `-dry-run`. The archive is opened read-only. Each self repost of a
-stored own post becomes that account's repost, dated by the repost's own
-status ID, which synchronization then never stores as a post; a post already
-stored under that ID is soft-deleted, as a repost sighting would. A repost
-the board cannot show yet is counted and skipped: another author's status
-(`external`), an own post the database does not have (`status_missing`) or
-has under another account (`other_account`), and one without an ID or time
-to date it. Rerunning the import only fills in what a known repost lacks.
 
 ## Related Docs
 

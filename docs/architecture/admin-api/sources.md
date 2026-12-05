@@ -42,7 +42,7 @@ Source settings and outbound proxy routes.
 
 `x.accounts` are the synchronized accounts (`X_HANDLES`) and
 `x.archiveAccounts` the archive-only ones, in stored order (see
-[Posts from account exports](../data-model/posts.md#posts-from-account-exports)),
+[Posts from the reference archive](../data-model/posts.md#posts-from-the-reference-archive)),
 which no fetch reads.
 
 `shop.status` counts the shop's visible sale entries and reports its read

@@ -68,8 +68,8 @@ func ownPostKindShownSQL(alias string) string {
 }
 
 // leadingReplySQL holds for the posts row aliased alias when its wording
-// opens with another account's handle, as the account export import reads
-// a reply (unlistedReason): spaces and dots, an @, then a handle that is not
+// opens with another account's handle, as a reply's did until X moved reply
+// mentions out of the text: spaces and dots, an @, then a handle that is not
 // the post's own account.
 func leadingReplySQL(alias string) string {
 	c := func(column string) string { return postColumn(alias, column) }

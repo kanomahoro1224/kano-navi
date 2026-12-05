@@ -68,15 +68,22 @@ func Normalize(payload map[string]any, fallbackID, account string) *Post {
 	u = normalizePostURL(u, account, id)
 	avatarURL := extractAuthorAvatarURL(author, payload)
 	replyToID, replyToHandle, conversationID := ReplyTarget(payload)
-	p := &Post{ID: id, AccountHandle: account, Type: "daily", Label: LabelDaily, Text: text, PublishedAt: published, URL: u, Likes: number(first(payload, "likes", "likeCount")), Reposts: number(first(payload, "retweets", "reposts", "retweetCount")), Replies: number(first(payload, "replies", "replyCount")), MediaURLs: media, MediaKinds: itemKinds(items), MediaVideoURLs: itemVideos(items), AuthorScreenName: screen, AuthorAvatarURL: avatarURL, Quote: quote, Kind: StatusKind(payload, account), ReplyToStatusID: replyToID, ReplyToHandle: replyToHandle, ConversationID: conversationID, Raw: payload}
-	if strings.Contains(strings.ToLower(text), "schedule") || strings.Contains(text, "スケジュール") || strings.Contains(text, "配信予定") || strings.Contains(text, "週間予定") || strings.Contains(text, "今週の予定") {
-		p.Type = "notice"
-		p.Label = LabelSchedule
-	} else if strings.Contains(text, "お知らせ") || strings.Contains(strings.ToLower(text), "official") || strings.Contains(text, "発売") || strings.Contains(text, "告知") {
-		p.Type = "notice"
-		p.Label = LabelAnnouncement
-	}
+	p := &Post{ID: id, AccountHandle: account, Text: text, PublishedAt: published, URL: u, Likes: number(first(payload, "likes", "likeCount")), Reposts: number(first(payload, "retweets", "reposts", "retweetCount")), Replies: number(first(payload, "replies", "replyCount")), MediaURLs: media, MediaKinds: itemKinds(items), MediaVideoURLs: itemVideos(items), AuthorScreenName: screen, AuthorAvatarURL: avatarURL, Quote: quote, Kind: StatusKind(payload, account), ReplyToStatusID: replyToID, ReplyToHandle: replyToHandle, ConversationID: conversationID, Raw: payload}
+	p.Type, p.Label = Classify(text)
 	return p
+}
+
+// Classify is the type and label a post's wording gives it: a schedule or an
+// announcement is a notice, anything else a daily post.
+func Classify(text string) (typ, label string) {
+	lower := strings.ToLower(text)
+	if strings.Contains(lower, "schedule") || strings.Contains(text, "スケジュール") || strings.Contains(text, "配信予定") || strings.Contains(text, "週間予定") || strings.Contains(text, "今週の予定") {
+		return "notice", LabelSchedule
+	}
+	if strings.Contains(text, "お知らせ") || strings.Contains(lower, "official") || strings.Contains(text, "発売") || strings.Contains(text, "告知") {
+		return "notice", LabelAnnouncement
+	}
+	return "daily", LabelDaily
 }
 
 // NormalizeAvatarURL normalizes an X profile avatar URL to HTTPS without

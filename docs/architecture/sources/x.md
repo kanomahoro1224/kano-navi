@@ -111,10 +111,9 @@ source types is a photo. The kind is stored on the image's media link (see
 Beside a video's or GIF's thumbnail, every path also records the MP4 file it
 plays: the detail answer's `media_extended[].url`, the timeline's and the
 X API's `video/mp4` variant of the highest bit rate (FxTwitter's own `url`
-when it lists no variants), and an account export's `video_info` variant
-the same way. Only an HTTPS `.mp4` path on `video.twimg.com` counts, stored
+when it lists no variants). Only an HTTPS `.mp4` path on `video.twimg.com` counts, stored
 without its `?tag=` query; a stream offered only as an `.m3u8` playlist
-has no file. The X API mapping, an account export and a pooled status keep
+has no file. The X API mapping and a pooled status keep
 the files beside their images as `raw_json.mediaVideos` (`""` for an image
 without one). The store links each file as an `x-video` asset (see
 [Media cache](../media-cache/layout-and-model.md#database-model)), which the media step
@@ -193,7 +192,7 @@ stage later in the same command downloads pending image files from X's
 Every answer that can tell records what a stored post is in
 `posts.upstream_kind` (see [Post visibility](../data-model/posts.md#post-visibility)),
 through one mapping (`StatusKind` in `backend/internal/source/x/classify.go`)
-that the account-export review shares: another author's status is `foreign`,
+that the review of an earlier import's unlisted posts shares: another author's status is `foreign`,
 the account's repost `repost`, and otherwise the reply fields give
 `top_level`, `self_reply` (a reply to the account itself) or `reply`. A
 timeline page tells it by `replying_to`, a detail answer by `replyingTo`,

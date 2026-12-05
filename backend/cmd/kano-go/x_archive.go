@@ -24,9 +24,13 @@ import (
 	"github.com/yexca/kano-navi/backend/internal/store/sqlite"
 )
 
-const xArchiveUsage = `Usage: kano-go x-archive <check|apply|reposts> [flags]
+const xArchiveUsage = `Usage: kano-go x-archive <import|check|apply> [flags]
 
-  import  Disabled; use manual X timeline or X API fetches instead.
+  import  -from <directory> [-dry-run]
+          Imports the reference archive in the directory (posts.sqlite and
+          media/): the own accounts' posts, their media files, quotes and
+          reply targets, the reposts, and the earlier versions of edited
+          posts, which it retires.
   check   -out <decisions.jsonl> [-capture <directory>] [-limit <n>] [-interval <d>] [-min-interval <d>] [-max-interval <d>]
           Reads each unlisted post once from the X detail source and appends
           what it is; run it against a copy of the database. The earlier
@@ -34,10 +38,6 @@ const xArchiveUsage = `Usage: kano-go x-archive <check|apply|reposts> [flags]
   apply   -in <decisions.jsonl> [-dry-run]
           Records each decision as the post's upstream kind, or as deleted
           upstream for a gone status, so own posts and thread replies show again.
-  reposts -from <posts.sqlite> [-dry-run]
-          Imports the self reposts of the kano_official archive's reposts
-          table: each own account's repost of its own stored post, dated by
-          the repost, whose own status ID stays off the posts.
 
 Common flag: -database <path>`
 
@@ -47,59 +47,65 @@ func runXArchive(args []string) int {
 		fmt.Fprintln(os.Stderr, xArchiveUsage)
 		return 2
 	}
-	if args[0] == "import" {
-		return fail("x-archive import is disabled; use manual X timeline or X API fetches instead", 2)
-	}
 	if err := dotenv.Load(".env"); err != nil {
 		return fail("environment file could not be read", 2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	switch args[0] {
+	case "import":
+		return runXArchiveImport(ctx, args[1:])
 	case "check":
 		return runXArchiveCheck(ctx, args[1:])
 	case "apply":
 		return runXArchiveApply(ctx, args[1:])
-	case "reposts":
-		return runXArchiveReposts(ctx, args[1:])
 	}
 	fmt.Fprintln(os.Stderr, xArchiveUsage)
 	return 2
 }
 
-// runXArchiveReposts imports the reference archive's self reposts.
-func runXArchiveReposts(ctx context.Context, args []string) int {
-	flags := flag.NewFlagSet("kano-go x-archive reposts", flag.ContinueOnError)
+// runXArchiveImport imports the reference archive.
+func runXArchiveImport(ctx context.Context, args []string) int {
+	flags := flag.NewFlagSet("kano-go x-archive import", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	database := flags.String("database", config.DefaultDatabasePath, "path to the SQLite snapshot")
-	from := flags.String("from", "", "the kano_official archive's posts.sqlite")
+	from := flags.String("from", "", "the reference archive's directory, holding posts.sqlite and media/")
 	dryRun := flags.Bool("dry-run", false, "count what importing would do and write nothing")
 	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || *from == "" {
-		return fail("invalid arguments for x-archive reposts", 2)
+		return fail("invalid arguments for x-archive import", 2)
 	}
-	if info, err := os.Stat(*from); err != nil || !info.Mode().IsRegular() {
-		return fail("archive database could not be read", 1)
-	}
-	reposts, err := sqlite.ReadArchiveReposts(ctx, *from)
+	archive, err := sqlite.ReadXArchive(ctx, *from)
 	if err != nil {
-		return fail("archive reposts could not be read", 1)
+		return fail("archive could not be read", 1)
 	}
 	store, err := sqlite.OpenStandalone(*database)
 	if err != nil {
 		return fail("database unavailable", 1)
 	}
 	defer store.Close()
-	result, err := store.ImportArchiveReposts(ctx, reposts, *dryRun)
+	result, err := store.ImportXArchive(ctx, archive, *dryRun)
 	if err != nil {
-		return fail("reposts could not be imported", 1)
+		return fail("archive could not be imported", 1)
 	}
-	fmt.Printf("%d reposts read: %d added, %d updated, %d already known, %d stored posts retired\n",
-		len(reposts), result.Added, result.Updated, result.Known, result.PostsRetired)
+	fmt.Printf("%d posts read: %d added, %d updated (%d moved to their account), %d kept as stored, %d newly marked deleted upstream\n",
+		len(archive.Posts), result.Added, result.Updated, result.Reassigned, result.Kept, result.MarkedDeleted)
+	fmt.Printf("%d reposts read: %d added, %d already known; %d earlier versions of edited posts retired\n",
+		len(archive.Reposts), result.RepostsAdded, result.RepostsKnown, result.Retired)
+	if len(result.ArchiveAccounts) > 0 {
+		fmt.Printf("archive-only accounts added: %s\n", strings.Join(result.ArchiveAccounts, ", "))
+	}
 	if len(result.Skipped) > 0 {
 		fmt.Printf("skipped %v\n", result.Skipped)
 	}
 	if *dryRun {
+		fmt.Printf("%d media assets wait for a file the archive holds\n", result.Files)
 		fmt.Println("Dry run: nothing was written.")
+		return 0
+	}
+	copied, unusable, err := store.CopyXArchiveFiles(ctx, archive)
+	fmt.Printf("%d media files copied of %d waiting, %d unusable\n", copied, result.Files, unusable)
+	if err != nil {
+		return fail("media files could not all be copied; run the import again to resume", 1)
 	}
 	return 0
 }

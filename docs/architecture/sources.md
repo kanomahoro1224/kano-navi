@@ -3,7 +3,7 @@
 How each external source is read, which limits bound it, and how fetched posts become schedule entries, translations and quoted or reposted content. Only server workflows run these reads; page loads never do.
 
 - [X](sources/x.md): open when you change X timeline reads, FxTwitter or X API use.
-- [X Related Accounts and Account Exports](sources/x-accounts.md): open when you change related accounts or X account-export imports.
+- [X Related Accounts and the Reference Archive](sources/x-accounts.md): open when you change related accounts, the reference archive import or the review of unlisted posts.
 - [YouTube](sources/youtube.md): open when you change YouTube reads or Data API use.
 - [YouTube Video Details](sources/youtube-videos.md): open when you change localized titles, Shorts, availability, or follow-up checks.
 - [YouTube Live Status and WebSub](sources/youtube-live.md): open when you change the live-status probe or WebSub push handling.

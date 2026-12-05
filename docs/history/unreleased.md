@@ -49,6 +49,9 @@
   ID, the X step makes one more request per account, to
   `api.vxtwitter.com/<handle>?with_tweets=true`, and its result adds
   `repostsDated` and `repostFeedErrors`.
+- `kano-go x-archive import -from <kano_official>/posts` imports the
+  reference X archive and takes the place of `kano-go x-archive reposts`;
+  run it with `-dry-run` first.
 
 </details>
 
@@ -73,6 +76,9 @@
   the middle, and the account portraits, which open a menu of the account
   cards. **Latest** floats at the bottom only away from the newest month,
   and on phones each day's date is a small label on its line.
+- Past posts lists Kano's reposts of statuses an earlier import had stored
+  as other authors' posts, and a reply to such a status shows the post it
+  answers.
 - Gemini 4 Neon joins the About page's shown development models, and
   Gemini 4 Hydrogen moves behind the "+5" button.
 
@@ -116,6 +122,11 @@
   `posts_published_at_idx` from a stored snapshot; schedule extraction orders
   posts by their published instant, which `posts_instant_idx` carries. No
   stored row changes.
+- The X reference archive import writes the own accounts' posts as the
+  archive keeps them, with their quotes, reply targets and media files, every
+  account's reposts dated by the repost, and retires the earlier versions of
+  edited posts; posts the operator deleted and deletions the board recorded
+  stay.
 - Dependencies update: `modernc.org/sqlite` 1.63.0, `lucide-react` 1.78.0,
   `tailwind-merge` 3.7.1 and `actions/setup-go` 7.1.0.
 

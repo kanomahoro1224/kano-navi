@@ -36,15 +36,16 @@ images apart from its quote.
 
 Whether the public pages show a stored post is computed at read time from
 what X says about it and what the operator decided; nothing stores the
-result. Synchronization, account-export imports and their reviews write only
-the platform columns, and only the operator writes theirs:
+result. Synchronization, the reference archive import and the review of
+unlisted posts write only the platform columns, and only the operator writes
+theirs:
 
 - `posts.upstream_kind` is what X says an X post is for the account it is
   stored under: `top_level`, `self_reply` (a reply in the account's own
   thread), `reply` (an answer to another account), `foreign` (another
   author's status), `repost` (the account's repost under its own ID) or
   `unlisted` (an earlier import's post an account export left out, see
-  [Posts from account exports](#posts-from-account-exports)). `NULL` is
+  [Posts from the reference archive](#posts-from-the-reference-archive)). `NULL` is
   unknown, which Bilibili posts keep. Every answer that can tell writes it
   (see [Post kinds](../sources/x.md#post-kinds)); one that cannot keeps the
   stored value, and nothing writes `NULL` back.
@@ -67,7 +68,7 @@ operator does not hide it and:
   [Post settings](../admin-api/posts.md#post-settings)). A deleted
   `unlisted` post whose wording opens with another account's handle (spaces
   or dots, then `@` or `＠` and a handle other than its own account's) reads
-  as a reply, as the account export import reads one, and stays hidden;
+  as a reply and stays hidden;
 - a promoted post X still has is not demoted by the X status pool: an
   operator's demote, or without an operator's decision the rules'
   `x_statuses.demoted_at` (see
@@ -102,9 +103,9 @@ the record's `checkedAt`; a record without a kind outcome makes the post
 `unlisted`; a record that still says `hidden` on a post without `hidden_at`
 was shown by the operator, which `shown_at` records; and `hidden_at` is
 cleared where it is the import's own hide (it equals the record's `at`) or
-the pool's (a promoted post the pool demotes). An account export's post is
-`top_level`, and any other X post takes the kind its stored `raw_json`
-tells. Startup rebuilds `posts_account_instant_idx` whenever its stored
+the pool's (a promoted post the pool demotes). A post an account export
+listed (`raw_json.archive.origin` `x-export`) is `top_level`, and any other X
+post takes the kind its stored `raw_json` tells. Startup rebuilds `posts_account_instant_idx` whenever its stored
 definition differs from the schema's, and stores `posts_show_deleted` as `1`
 in a snapshot without it, moving the dashboard revision once so kept
 snapshots read the deleted posts in; a stored value stays.
@@ -152,29 +153,30 @@ so no synchronization, fetch or promotion writes a post under it again; a
 write that names it skips it, with its schedule candidate, and the deleted
 row keeps its stored content.
 
-## Posts from Account Exports
+## Posts from the Reference Archive
 
-A post written from an [account export](../sources/x-accounts.md#account-exports) carries
-`raw_json.archive = {origin: "x-export", capturedAt}` beside the detail-shaped
-fields Normalize reads (`tweetID`, `text`, `date_epoch`, `mediaURLs`,
-`mediaKinds`, `mediaVideos`, `qrt`), and is otherwise an own X post: synchronization
-rewrites it like any stored post. A post an earlier third-party import wrote
-carries `raw_json.import` instead. The export lists only the account's
-top-level posts, so its posts are `top_level`. When an export does not list
-an earlier import's post, the export import marks it `unlisted`
-(`upstream_kind`, unless an answer already told its kind), which keeps it off
-the public pages, and records why in `raw_json.import.reconcile`:
-`{decision: "hidden", reason, at}`, where `reason` is `at_reply` for wording
-that opens with another account's handle and `unlisted` otherwise. A review
-adds `outcome` (`top_level`, `self_reply`, `reply`, `foreign`, `repost` or
-`gone`) and `checkedAt`, and `decision: "shown"` for an own top-level post or
-thread reply. The outcome becomes the post's kind, except that `gone` sets
-`upstream_deleted_at` at `checkedAt` and keeps `unlisted`. Neither the import
-nor a review writes the operator's `hidden_at` or `shown_at`.
+A post written from the [reference archive](../sources/x-accounts.md#reference-archive)
+is an own X post that synchronization rewrites like any stored post. Its
+`raw_json` is the payload the archive keeps: the answer of the source that
+read it, `raw_json.archive = {origin: "x-export", capturedAt}` beside the
+detail-shaped fields Normalize reads (`tweetID`, `text`, `date_epoch`,
+`mediaURLs`, `mediaKinds`, `mediaVideos`, `qrt`) for a post an account export
+listed, or `raw_json.import` for a post an earlier third-party import wrote.
+Its kind is the archive's.
 
-The app setting `x_archive_accounts` (a JSON array, absent until an export of
-such an account is imported) lists the X accounts whose posts come only from
-an export: the post archive's account filter offers them after `x_accounts`,
+An earlier import's post that an account export did not list is `unlisted`,
+which keeps it off the public pages, and `raw_json.import.reconcile` records
+why: `{decision: "hidden", reason, at}`, where `reason` is `at_reply` for
+wording that opens with another account's handle and `unlisted` otherwise. A
+review adds `outcome` (`top_level`, `self_reply`, `reply`, `foreign`,
+`repost` or `gone`) and `checkedAt`, and `decision: "shown"` for an own
+top-level post or thread reply. The outcome becomes the post's kind, except
+that `gone` sets `upstream_deleted_at` at `checkedAt` and keeps `unlisted`. A
+review never writes the operator's `hidden_at` or `shown_at`.
+
+The app setting `x_archive_accounts` (a JSON array, absent until the
+reference archive import adds an account) lists the X accounts whose posts
+come only from the archive: the post archive's account filter offers them after `x_accounts`,
 and the console's account avatars list them as own accounts. They are not
 `X_HANDLES`, so no synchronization reads them. Their own posts stay off the
 board (its wall, window count and latest post, and MCP `dashboard_read` and
@@ -236,8 +238,11 @@ operator requests a reprocess.
 An own X post whose status X no longer has is soft-deleted upstream: when an
 account's run drops a stored post's ID with `x_status_gone` (see the
 [pending retries](../sources/x.md)), the write stamps
-`posts.upstream_deleted_at`, and an account-export review's `gone` outcome
-stamps it at the review's `checkedAt`. Nothing is removed or rewritten: the row, its
+`posts.upstream_deleted_at`, a review's `gone` outcome stamps it at the
+review's `checkedAt` (see
+[Unlisted posts of an earlier import](../sources/x-accounts.md#unlisted-posts-of-an-earlier-import)),
+and the [reference archive](../sources/x-accounts.md#reference-archive)
+import stamps the archive's time on a post without one. Nothing is removed or rewritten: the row, its
 `raw_json`, its media links and files, its schedule-image candidate and
 review, its LLM states, extractions and translations, and its events and
 their evidence stay as they are. Public reads show the post as if X still had

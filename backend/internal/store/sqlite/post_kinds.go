@@ -115,12 +115,14 @@ func ownStatusSQL(alias string) string {
 }
 
 // ownPostOffArchiveSQL holds for the posts row aliased alias when it is an
-// own post no public read lists: not promoted, and neither shown
-// (PostVisibleSQL) nor an own reply the post archive lists
+// own post no public read lists: not promoted, not another author's status
+// an earlier import filed under an own account (upstream kind foreign), and
+// neither shown (PostVisibleSQL) nor an own reply the post archive lists
 // (archiveReplySQL). A pooled copy of it, which a self repost or a reply
 // between own accounts writes, stays off the archive with it.
 func ownPostOffArchiveSQL(alias string) string {
-	return postColumn(alias, "promoted_at") + ` IS NULL AND NOT (` + PostVisibleSQL(alias) + ` OR ` + archiveReplySQL(alias) + `)`
+	return postColumn(alias, "promoted_at") + ` IS NULL AND COALESCE(` + postColumn(alias, "upstream_kind") + `,'')<>'` + xsource.StatusForeign + `'
+		AND NOT (` + PostVisibleSQL(alias) + ` OR ` + archiveReplySQL(alias) + `)`
 }
 
 // handleSQL holds for expr when it is a handle accountPattern accepts: 1 to

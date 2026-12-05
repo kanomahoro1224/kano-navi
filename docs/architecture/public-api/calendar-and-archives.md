@@ -116,7 +116,7 @@ their ETags and negotiate gzip like the archive pages. The post index also
 names the accounts the archive filters by, `accounts: {x, bilibili}`: the
 board's X accounts (`meta.xAccounts`) followed by the archive-only accounts
 (`x_archive_accounts`, see
-[Account exports](../sources/x-accounts.md#account-exports)), and the mids of
+[Reference archive](../sources/x-accounts.md#reference-archive)), and the mids of
 `meta.bilibiliAccounts`; and their `accountAvatars`, as the dashboard
 gives them.
 
@@ -147,7 +147,9 @@ translation adds the replies the `reply` kind lists (see
   that post and not as a repost, and a post the operator hides, a
   soft-deleted one, one left out because X no longer has it and an own post
   no public read lists (neither shown nor a listed reply) keeps the repost
-  out, though the pool holds a copy of it. A repost whose status is neither in the pool nor a shown own
+  out, though the pool holds a copy of it. Another author's status an
+  earlier import stored under an own account (`upstream_kind` `foreign`) is
+  no own post and leaves the repost listed. A repost whose status is neither in the pool nor a shown own
   post is not listed, nor is one whose reposting account, status ID or
   status author is not a usable handle or ID, so every listed and counted
   repost loads.
@@ -169,7 +171,8 @@ ready `status-image` images, `authorAvatarUrl` is its author's avatar as
 `accountAvatars` gives it or `null`, and `quote` is `null`. A status the
 pool does not hold, or whose ID a stored post the operator hides or
 soft-deleted shares, or an own post no public read lists (neither shown nor
-a listed reply), is unavailable and carries only what the reply names:
+a listed reply, nor a `foreign` row, which is another author's status), is
+unavailable and carries only what the reply names:
 its `id`, `authorHandle` and `url`, the status's x.com page, or the author's
 without a status ID. A reply that names neither has `replyTo: null`.
 Every post item also adds `ownReposts`, the own accounts' reposts of an own

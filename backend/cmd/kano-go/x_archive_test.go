@@ -93,8 +93,17 @@ func TestCaptureRepostsListsTheMarkedItems(t *testing.T) {
 	}
 }
 
-func TestXArchiveImportIsDisabled(t *testing.T) {
-	if code := runXArchive([]string{"import", "-dir", t.TempDir()}); code != 2 {
-		t.Fatalf("import exit code=%d, want 2", code)
+// An import needs an archive directory, and fails without writing for one
+// that holds no archive.
+func TestXArchiveImportNeedsAnArchive(t *testing.T) {
+	if code := runXArchive([]string{"import"}); code != 2 {
+		t.Fatalf("import without -from: exit code=%d, want 2", code)
+	}
+	database := filepath.Join(t.TempDir(), "database", "kano.sqlite")
+	if code := runXArchive([]string{"import", "-from", t.TempDir(), "-database", database}); code != 1 {
+		t.Fatalf("import of an empty directory: exit code=%d, want 1", code)
+	}
+	if _, err := os.Stat(database); !os.IsNotExist(err) {
+		t.Fatalf("the database was created: %v", err)
 	}
 }

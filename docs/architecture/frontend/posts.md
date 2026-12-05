@@ -65,7 +65,7 @@ they sit in the rail above the activity map, All accounts across the rail
 with its total at the right edge over the map's totals and the accounts one
 or two a row as its width allows; the rail takes the width the 680px column leaves
 and scrolls on its own when it is taller than the window. Narrower windows
-list the same cards in a dropdown menu (`AccountMenu`) at the end of the
+list the same cards in a dropdown menu (`AccountMenu`) at the start of the
 month bar, one row each with the count at its right edge and the chosen one
 checked and washed in berry; its button shows the chosen account's portrait
 ringed in berry, or for All the first three accounts with items of the kind,
@@ -78,20 +78,27 @@ total at the end of the row once the rail is 260px wide; a month with posts
 is a button that opens the timeline there, and the month in view is
 outlined. The map keeps the rail cards' inset, so its years line up under
 the portraits, its first month under the account names and its totals with
-the cards' right edge. The map sticks beside the timeline; in windows
-narrower than 960px it gives way to the archive dialog's month controls
+the cards' right edge. The map sticks beside the timeline, level with the
+column bar: in windows 960px and wider the timeline column opens with a bar
+that sticks under the site header, the month in view and its count from the
+index at its start (hidden from screen readers, which have the month
+headings) and the kind tabs at its end. In windows narrower than 960px the
+rail and the column bar give way to the archive dialog's month controls
 (`ArchiveMonthBar` in its timeline form, with the jump grid and without its
-Latest button), centred between the kind menu at its start and the account
-menu at its end, the jump grid opening centred under it. They stick under
+Latest button), centred between the account menu at its start and the kind
+menu at its end, so each control keeps the side it has in wide windows; the
+jump grid opens centred under the month. That bar sticks under
 the site header as one band with it, carrying its scrolled stripe, and the
 month button also names the day in view, which the timeline reports as the
 page scrolls; the day text gives way first, cut short where the menus leave
 too little room and left out in windows narrower than 360px. Away from the newest month (a later page loaded, or a month in view
 other than the first loaded one) a **Latest** pill floats at the bottom
 centre of the window and starts the timeline from the newest items; it
-follows the bar in the document for the keyboard. Since the bar names the month, a timeline that starts from the
-newest posts keeps its first month's heading for screen readers only, and a
-jump lands on the month's first day with the heading under the bar.
+follows the bar in the document for the keyboard. Since a bar names the month at
+every width, a timeline that starts from the newest posts keeps its first
+month's heading for screen readers only, a jump lands on the month's first
+day with the heading under the bar, and restarting the timeline from its
+newest items scrolls the column's top back under the site header.
 
 `post-timeline.tsx` groups the loaded items into blocks and the blocks by
 Japan month and day (`groupBlocksByDay` in `src/posts/blocks.ts`): a heading
@@ -112,10 +119,10 @@ the site's media viewer.
 ### Kinds, Replies, Threads and Reposts
 
 The kind tabs (`kind-tabs.tsx`), **Posts**, **Replies**, **Reposts** and
-**All**, top the timeline column in windows 960px and wider as links to
+**All**, end the column bar in windows 960px and wider as links to
 their addresses, the shown one marked `aria-current`; a plain click switches
 in place. Narrower windows replace them with `KindMenu`, a dropdown at the
-start of the month bar naming the kind shown, its rows the four kinds with
+end of the month bar naming the kind shown, its rows the four kinds with
 the shown one checked. Each reads the
 [post archive kind](../public-api/calendar-and-archives.md#post-archive-kinds)
 of the same name, and its empty timeline names it.

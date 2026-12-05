@@ -66,7 +66,7 @@ from another page of the site returns to where you were reading.
 
 - Each account has a card with its portrait, the years its posts span and
   how many there are; choose one to read only its posts. On narrower screens
-  the cards are a menu behind the portraits at the end of the month bar,
+  the cards are a menu behind the portraits at the start of the month bar,
   which show the chosen account, or the first accounts for all of them.
   Kano's two current accounts and bilibili come first, then the accounts
   whose posts come from archives: MKLNtic, the unit account she shares, and
@@ -74,17 +74,19 @@ from another page of the site returns to where you were reading.
   deleted from X.
 - Beside the posts, a map shows every year as a row of twelve months, darker
   where the chosen account posted more, with the year's total at the end;
-  select a month to jump there. The month you are reading is outlined. On
-  narrower screens the bar under the site header names the month and day you
-  are reading; select it for a year stepper over twelve months. Away from the
+  select a month to jump there. The month you are reading is outlined, and
+  the bar over the posts, which stays under the site header as you scroll,
+  names it with its post count. On narrower screens the bar under the site
+  header names the month and day you are reading; select it for a year
+  stepper over twelve months. Away from the
   newest month, **Latest** floats at the bottom of the screen and returns to
   the newest posts.
 - Posts are grouped by month and by day, with the day's date beside them
   (a small label on the day's line on phones) and each post's time. Each new
   year starts with its number in large figures. When the page starts from an
   earlier month, **Newer posts** above it brings in the posts after it.
-- Tabs above the posts (a menu at the start of the month bar on narrower
-  screens) choose what the page lists: **Posts** (Kano's own posts and
+- Tabs at the end of the bar over the posts (a menu at the end of the month
+  bar on narrower screens) choose what the page lists: **Posts** (Kano's own posts and
   threads, the default), **Replies** (her replies to other people),
   **Reposts** (the posts her accounts reposted) or **All** of them in one
   timeline. The address names the tab, and the account cards and the

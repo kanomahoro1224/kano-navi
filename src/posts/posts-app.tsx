@@ -21,6 +21,7 @@ import { PostMediaView } from "@/dashboard/components/post-wall"
 import {
   dateKey,
   formatDayWeekday,
+  formatMonth,
   japanToday,
   monthStartOf,
 } from "@/dashboard/format"
@@ -202,12 +203,15 @@ export function PostsApp() {
       window.history.replaceState(window.history.state, "", href)
   }, [visible, firstPage, account, kind])
 
-  // The timeline's top, to return to when it restarts from the newest post.
+  // The timeline's top, to return to when it restarts from the newest post:
+  // its scroll margin keeps the first posts clear of the sticky bars.
   const timelineRef = useRef<HTMLDivElement>(null)
   const toTimelineTop = useCallback(() => {
-    const top = timelineRef.current?.getBoundingClientRect().top
-    if (top != null && top < 0)
-      window.scrollBy({ top: top - 16, behavior: "instant" })
+    const column = timelineRef.current
+    if (!column) return
+    const margin = parseFloat(getComputedStyle(column).scrollMarginTop) || 0
+    const top = column.getBoundingClientRect().top - margin
+    if (top < 0) window.scrollBy({ top, behavior: "instant" })
   }, [])
 
   // A view from the address (a choice, or back and forward) scrolls to its
@@ -269,6 +273,7 @@ export function PostsApp() {
     visibleDay && shownMonth && visibleDay.startsWith(shownMonth)
       ? formatDayWeekday(dayFromKey(visibleDay), locale)
       : null
+  const shownCount = shownMonth ? monthCounts?.get(shownMonth) : undefined
   const thisMonth = monthStartOf(japanToday())
   const newestKey = index?.months.at(-1)?.month ?? null
   const latestMonth =
@@ -300,7 +305,7 @@ export function PostsApp() {
 
   const kanoAvatar = cdnUrl("/assets/kano-avatar.jpg")
   // Wide windows show the account cards in the rail, narrower ones a menu
-  // at the end of the month bar; CSS shows one of the two.
+  // at the start of the month bar; CSS shows one of the two.
   const accountProps = railIndex
     ? {
         accounts: railIndex.accounts,
@@ -325,7 +330,7 @@ export function PostsApp() {
           </h1>
 
           <div className="posts-bar">
-            <KindMenu kind={kind} onChoose={chooseKind} t={t} />
+            {accountProps ? <AccountMenu {...accountProps} /> : null}
             <ArchiveMonthBar
               monthStart={shownMonth ? monthFromKey(shownMonth) : thisMonth}
               onMonthChange={(month) => chooseMonth(monthKeyOf(month))}
@@ -344,7 +349,7 @@ export function PostsApp() {
               locale={locale}
               t={t}
             />
-            {accountProps ? <AccountMenu {...accountProps} /> : null}
+            <KindMenu kind={kind} onChoose={chooseKind} t={t} />
           </div>
           {/*
            * Narrower windows: away from the newest month, a way back to it,
@@ -379,12 +384,30 @@ export function PostsApp() {
               </aside>
             ) : null}
             <div className="posts-column" ref={timelineRef}>
-              <KindTabs
-                kind={kind}
-                href={(next) => postsHref({ account, kind: next })}
-                onChoose={chooseKind}
-                t={t}
-              />
+              {/*
+               * Wide windows: the month in view and the kind tabs stick over
+               * the column; the timeline's headings name the months for
+               * screen readers.
+               */}
+              <div className="posts-column-bar">
+                <p className="posts-column-month" aria-hidden="true">
+                  <span>
+                    {formatMonth(
+                      shownMonth ? monthFromKey(shownMonth) : thisMonth,
+                      locale,
+                    )}
+                  </span>
+                  {shownCount != null ? (
+                    <small>{t("feed.monthCount", { count: shownCount })}</small>
+                  ) : null}
+                </p>
+                <KindTabs
+                  kind={kind}
+                  href={(next) => postsHref({ account, kind: next })}
+                  onChoose={chooseKind}
+                  t={t}
+                />
+              </div>
               {indexError && !index && !posts ? (
                 <ArchiveState
                   error={indexError}

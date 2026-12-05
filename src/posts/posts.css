@@ -205,10 +205,12 @@
 }
 
 /*
- * Narrow screens: one bar takes the tabs' and the rail's place, stuck to the
- * site header as one band that carries the header's scrolled stripe: the
- * kind menu at its start, the month in its middle and the account menu at
- * its end.
+ * Narrow screens: one bar takes the column bar's and the rail's place, stuck
+ * to the site header as one band that carries the header's scrolled stripe:
+ * the account menu at its start, where the wide windows' rail stands, the
+ * month in its middle and the kind menu at its end, where the column bar
+ * keeps the tabs. Each keeps its place while the account menu waits for the
+ * month index.
  */
 .posts-bar {
   position: sticky;
@@ -241,6 +243,7 @@
 }
 
 .posts-bar .archive-month {
+  grid-column: 2;
   min-width: 0;
   flex-wrap: nowrap;
   justify-content: center;
@@ -279,18 +282,22 @@
 }
 
 .posts-bar .posts-account-trigger {
-  justify-self: end;
+  grid-column: 1;
+  justify-self: start;
+  /* The first portrait lines up with the timeline below. */
+  margin-left: -4px;
 }
 
 /* The kind menu's button: the kind shown, in the tabs' type. */
 .posts-kind-trigger {
   display: inline-flex;
-  justify-self: start;
+  grid-column: 3;
+  justify-self: end;
   min-width: 0;
   min-height: 36px;
   align-items: center;
   gap: 4px;
-  margin-left: -10px;
+  margin-right: -10px;
   padding: 4px 10px;
   border: 0;
   border-radius: 999px;
@@ -493,14 +500,47 @@
 }
 
 .posts-layout {
-  /* Where the map and the day dates stick below the site header. */
-  --posts-top: 76px;
+  /*
+   * Where the day dates stick and jumps land, below the site header and the
+   * bar that names the month; the rail sticks level with the column bar.
+   */
+  --posts-top: 120px;
+  --posts-rail-top: 68px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
 
 .posts-rail {
   display: none;
+}
+
+/*
+ * Wide windows: the month in view at the column bar's start and the kind
+ * tabs at its end, stuck under the site header over the timeline.
+ */
+.posts-column-bar {
+  display: none;
+}
+
+.posts-column-month {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.posts-column-month small {
+  color: var(--soft);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 /*
@@ -517,9 +557,57 @@
     display: grid;
   }
 
+  /* Back at its top, the column bar stands just under the site header. */
+  .posts-layout > .posts-column {
+    scroll-margin-top: 60px;
+  }
+
+  .posts-column-bar {
+    position: sticky;
+    z-index: 20;
+    top: 60px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 22px;
+    padding-top: 8px;
+    border-bottom: 1px solid var(--rule);
+    background: color-mix(in oklab, hsl(var(--background)) 84%, transparent);
+    backdrop-filter: saturate(1.4) blur(14px);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  }
+
   .posts-latest {
     display: none;
   }
+}
+
+/* A jump lands on the month's first day, its heading under the bar. */
+.posts-timeline {
+  --posts-jump: day;
+}
+
+.posts-day {
+  scroll-margin-top: var(--posts-top);
+}
+
+/*
+ * The bar names the newest month at the top of the page, so its heading
+ * stays for screen readers only; later months keep theirs.
+ */
+.posts-timeline.is-newest
+  > section.posts-month:first-of-type
+  > .posts-month-head,
+.posts-month.is-skeleton > .posts-month-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (max-width: 959.98px) {
@@ -527,50 +615,15 @@
     display: grid;
   }
 
-  .posts-column > .posts-kinds {
-    display: none;
-  }
-
   .site.posts .site-header::after {
     display: none;
-  }
-
-  /* A jump lands on the month's first day, its heading under the bar. */
-  .posts-timeline {
-    --posts-jump: day;
-  }
-
-  .posts-day {
-    scroll-margin-top: var(--posts-top);
-  }
-
-  /*
-   * The bar names the newest month at the top of the page, so its heading
-   * stays for screen readers only; later months keep theirs.
-   */
-  .posts-timeline.is-newest
-    > section.posts-month:first-of-type
-    > .posts-month-head,
-  .posts-month.is-skeleton > .posts-month-head {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .posts-layout {
-    --posts-top: 120px;
   }
 }
 
 .posts-rail {
   position: sticky;
-  top: var(--posts-top);
-  max-height: calc(100dvh - var(--posts-top) - 16px);
+  top: var(--posts-rail-top);
+  max-height: calc(100dvh - var(--posts-rail-top) - 16px);
   align-content: start;
   align-self: start;
   gap: 28px;

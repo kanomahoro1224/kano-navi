@@ -148,7 +148,7 @@ export function AccountBand(props: AccountChoiceProps) {
 }
 
 /**
- * Narrower windows' account filter, at the end of the month bar: the chosen
+ * Narrower windows' account filter, at the start of the month bar: the chosen
  * account's portrait, or for All the first accounts' portraits overlapping,
  * opening a menu of the same cards.
  */
@@ -183,7 +183,7 @@ export function AccountMenu(props: AccountChoiceProps) {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="end"
+        align="start"
         className="posts-menu posts-account-menu"
         // The bar sticks under the header: focus returns to the button
         // without the browser scrolling it into view, which would move the

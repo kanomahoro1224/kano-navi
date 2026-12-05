@@ -64,17 +64,18 @@
   place of its link to X, and its videos and GIFs open in the image viewer.
 - X videos and GIFs play in the image viewer once the site has saved them,
   a GIF looping without sound; until then they open the post on X.
-- Past posts has **Posts**, **Replies**, **Reposts** and **All** tabs above
-  the timeline. A reply shows the post it answers above it, or a line naming
+- Past posts has **Posts**, **Replies**, **Reposts** and **All** tabs on a
+  bar that stays over the timeline as it scrolls, beside the month being
+  read and its post count. A reply shows the post it answers above it, or a line naming
   whom it answers, without repeating the @mention; a thread reads as one
   block; and the reposts an account made in a row on one day gather into
   compact rows, dated by the repost, the first two shown. Every tab keeps
   the same account cards, an account with nothing in the tab showing 0
   and unavailable, and bilibili's card follows Kano's two current accounts.
 - On phones and tablets Past posts has one slim bar in place of the tabs and
-  the account cards: a menu of the post types, the month and day in view in
-  the middle, and the account portraits, which open a menu of the account
-  cards. **Latest** floats at the bottom only away from the newest month,
+  the account cards: the account portraits, which open a menu of the account
+  cards, the month and day in view in the middle, and a menu of the post
+  types. **Latest** floats at the bottom only away from the newest month,
   and on phones each day's date is a small label on its line.
 - Past posts lists Kano's reposts of statuses an earlier import had stored
   as other authors' posts, and a reply to such a status shows the post it

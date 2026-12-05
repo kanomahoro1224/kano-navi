@@ -13,7 +13,7 @@ import {
 import { POST_KINDS } from "./navigation"
 
 /**
- * What the timeline lists, at the top of the wide windows' timeline column:
+ * What the timeline lists, at the end of the wide windows' column bar:
  * posts, replies, reposts or all. Each is a link to its address, so it opens
  * in a new tab as well; a plain click switches the page in place.
  */
@@ -61,7 +61,7 @@ export function KindTabs({
 }
 
 /**
- * Narrower windows' kind choice, at the start of the month bar: the kind
+ * Narrower windows' kind choice, at the end of the month bar: the kind
  * shown, opening a menu of the four.
  */
 export function KindMenu({
@@ -84,7 +84,7 @@ export function KindMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="start"
+        align="end"
         className="posts-menu posts-kind-menu"
         // The bar sticks under the header: focus returns to the button
         // without the browser scrolling it into view.

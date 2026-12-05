@@ -144,6 +144,10 @@ func TestEventsOfPostsDeletedOnXLeavePublicReads(t *testing.T) {
 	f.add("reserved", "youtube", "朝活", "2026-10-26", "08:00", "stream")
 	f.evidence("reserved", "x", "p-gone")
 	f.evidence("reserved", "youtube", "synthetic-video")
+	if shown := f.publicIDs(); shown["gone"] || !shown["locked"] || !shown["reserved"] {
+		t.Fatalf("unset: public = %v", shown)
+	}
+	f.exec(`INSERT INTO app_settings(key,value,updated_at) VALUES('` + PostsShowDeletedSetting + `','1','2026-10-22T00:00:00.000Z')`)
 	if shown := f.publicIDs(); !shown["gone"] || !shown["locked"] || !shown["reserved"] {
 		t.Fatalf("showing deleted posts: public = %v", shown)
 	}

@@ -19,14 +19,14 @@ Phones list the newest three. A long post shows its first lines and
   plays in the viewer, a GIF looping without sound; one the site has not
   saved yet opens the post on X, where it plays.
 - See like, repost, and reply counts of X posts as they were last collected.
-- Posts Kano later deleted from X stay on the wall and in Past posts,
-  marked **Deleted** where the link to X would be; their videos and GIFs
-  open in the image viewer, playing when the site saved them. Deleted replies to other people stay
-  left out like any reply. The site
-  can leave deleted posts out instead: they then leave the wall, Past posts
-  and the week's schedule image, and so do the schedule entries only those
-  posts announced, unless the site keeps a post on purpose. A post returns
-  if it turns out to be on X after all.
+- Posts Kano later deleted from X leave the wall, Past posts and the
+  week's schedule image, and so do the schedule entries only those posts
+  announced, unless the site keeps a post on purpose. A post returns if it
+  turns out to be on X after all. The site can show deleted posts instead:
+  they then stay on the wall and in Past posts, marked **Deleted** where the
+  link to X would be, and their videos and GIFs open in the image viewer,
+  playing when the site saved them. Deleted replies to other people stay
+  left out like any reply.
 - A post that quotes another one shows the quoted post as a nested card that
   links to it on X, with its author's portrait when the board has one. On
   the board the quoted post's first image sits beside its words and counts
@@ -71,7 +71,7 @@ from another page of the site returns to where you were reading.
   Kano's two current accounts and bilibili come first, then the accounts
   whose posts come from archives: MKLNtic, the unit account she shares, and
   her earlier accounts kano_hanayori and Kanolive_, whose posts are all
-  deleted from X.
+  deleted from X and show only while the site shows deleted posts.
 - Beside the posts, a map shows every year as a row of twelve months, darker
   where the chosen account posted more, with the year's total at the end;
   select a month to jump there. The month you are reading is outlined, and

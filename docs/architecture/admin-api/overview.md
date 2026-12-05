@@ -160,6 +160,6 @@ The covers are filled by `POST /runs {"kind": "workflow", "steps":
 `showDeleted` is whether the Works page lists the uploads whose every video
 is deleted (the app setting `works_show_deleted`; see
 [Deleted uploads](../../development/works-archive.md#deleted-uploads)). It is
-`true` until an operator turns it off. `PUT` stores the required JSON boolean
+`false` until an operator turns it on. `PUT` stores the required JSON boolean
 `showDeleted` and answers the stored setting; a change increments the
 dashboard revision, and saving the same value changes nothing.

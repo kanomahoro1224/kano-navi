@@ -200,9 +200,9 @@ deleted and kept by the deleted filter; otherwise an upload whose stored
 YouTube videos are all private or removed is marked as no longer watchable.
 
 The console's Works page has a **Show deleted uploads** switch
-(`works_show_deleted`, on by default; see
+(`works_show_deleted`, off by default; see
 [Works settings](../architecture/admin-api/overview.md#works-settings)).
-Turned off, the page leaves out the uploads whose every video is deleted,
+While it is off, the page leaves out the uploads whose every video is deleted,
 from the list and its counts, and the deleted filter with them; one with a
 video left stays. The packaged data, `GET /api/works/upload-list` and the
 section tab's count keep every upload.

@@ -120,7 +120,7 @@ test("an upload is deleted when every video is gone in the collection or removed
   )
 })
 
-test("the list leaves out only wholly deleted uploads, and only when turned off", () => {
+test("the list leaves out only wholly deleted uploads, unless turned on", () => {
   const gone = upload({ id: "gone", gone: ["niconico"], youtubeMembers: [] })
   const partly = upload({ id: "partly", gone: ["niconico"] })
   const removed = upload({ id: "removed", niconico: null })
@@ -142,9 +142,10 @@ test("the list leaves out only wholly deleted uploads, and only when turned off"
   const every = ["gone", "partly", "removed", "private"]
   assert.deepEqual(ids(overlay(false)), ["partly", "private"])
   assert.deepEqual(ids(overlay(true)), every)
-  // Unread, or from an older server without the field, the list is whole.
-  assert.deepEqual(ids(undefined), every)
-  assert.deepEqual(ids(overlay()), every)
+  // Unread, or from an older server without the field, the list leaves out
+  // the uploads the collection lists as wholly gone.
+  assert.deepEqual(ids(undefined), ["partly", "removed", "private"])
+  assert.deepEqual(ids(overlay()), ["partly", "private"])
 })
 
 test("a TmBox track is gone with a Wayback copy of its own page, or links to the web archive", () => {

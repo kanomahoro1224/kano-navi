@@ -18,7 +18,7 @@ import (
 //     is reply, foreign, repost; an unknown (NULL) kind shows;
 //   - an own post X still has is hidden when its kind is unlisted;
 //   - an own post X no longer has (posts.upstream_deleted_at) is hidden
-//     while the operator's posts_show_deleted setting is "0", and otherwise
+//     unless the operator's posts_show_deleted setting shows it, and otherwise
 //     when its kind is unlisted and its wording opens with another account's
 //     handle, which the export's silence and the deletion leave a reply;
 //   - a promoted post is hidden when X no longer has it, and while the X
@@ -36,13 +36,13 @@ import (
 const XKindUnlisted = "unlisted"
 
 // PostsShowDeletedSetting is the app setting that shows the posts X no
-// longer has on the public pages: "0" leaves them out, and any other value,
-// or none, shows them.
+// longer has on the public pages: any value but "0" shows them, and "0" or
+// none leaves them out.
 const PostsShowDeletedSetting = "posts_show_deleted"
 
 // showDeletedSQL holds while the operator shows the posts X no longer has.
 // The subquery names no posts column, so a statement reads it once.
-var showDeletedSQL = `COALESCE((SELECT value FROM app_settings WHERE key='` + PostsShowDeletedSetting + `'),'1')<>'0'`
+var showDeletedSQL = `COALESCE((SELECT value FROM app_settings WHERE key='` + PostsShowDeletedSetting + `'),'0')<>'0'`
 
 // hiddenKindsSQL lists the upstream kinds that keep an own post off the
 // public pages whatever X says of its status, in the order

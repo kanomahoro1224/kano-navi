@@ -44,7 +44,7 @@ func TestWorksUploadsJoinStoredVideosByID(t *testing.T) {
 		}
 	}
 	payload := decodeObject(t, recorder)
-	if payload["updatedAt"] != works.Packaged().UpdatedAt || payload["revision"] != float64(7) || payload["showDeleted"] != true {
+	if payload["updatedAt"] != works.Packaged().UpdatedAt || payload["revision"] != float64(7) || payload["showDeleted"] != false {
 		t.Fatalf("payload=%#v", payload)
 	}
 	uploads := payload["uploads"].(map[string]any)
@@ -71,9 +71,9 @@ func TestWorksUploadsReportTheDeletedUploadsSetting(t *testing.T) {
 	handler := archiveHandler(t, `
 		INSERT INTO videos (id,source,title,published_at,url,availability) VALUES
 		 ('`+id+`','youtube','Synthetic','2026-01-01T00:00:00Z','https://www.youtube.com/watch?v=`+id+`','removed');
-		INSERT INTO app_settings (key,value,updated_at) VALUES ('works_show_deleted','0','');`)
+		INSERT INTO app_settings (key,value,updated_at) VALUES ('works_show_deleted','1','');`)
 	payload := decodeObject(t, request(t, handler, http.MethodGet, "/api/works/uploads"))
-	if payload["showDeleted"] != false || len(payload["uploads"].(map[string]any)) != 1 {
+	if payload["showDeleted"] != true || len(payload["uploads"].(map[string]any)) != 1 {
 		t.Fatalf("payload=%#v", payload)
 	}
 }

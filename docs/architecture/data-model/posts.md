@@ -64,7 +64,8 @@ operator does not hide it and:
   shows), and either X still has it and its kind is not `unlisted`, or X no
   longer has it (see [Posts deleted upstream](#posts-deleted-upstream)) and
   the app setting `posts_show_deleted` shows such posts. That setting shows
-  them unless it is `0` (see
+  them when it holds a value other than `0`, and leaves them out when it is
+  `0` or unset (see
   [Post settings](../admin-api/posts.md#post-settings)). A deleted
   `unlisted` post whose wording opens with another account's handle (spaces
   or dots, then `@` or `＠` and a handle other than its own account's) reads
@@ -106,9 +107,7 @@ cleared where it is the import's own hide (it equals the record's `at`) or
 the pool's (a promoted post the pool demotes). A post an account export
 listed (`raw_json.archive.origin` `x-export`) is `top_level`, and any other X
 post takes the kind its stored `raw_json` tells. Startup rebuilds `posts_account_instant_idx` whenever its stored
-definition differs from the schema's, and stores `posts_show_deleted` as `1`
-in a snapshot without it, moving the dashboard revision once so kept
-snapshots read the deleted posts in; a stored value stays.
+definition differs from the schema's.
 
 ## Events of Hidden Posts
 
@@ -246,9 +245,9 @@ import stamps the archive's time on a post without one. Nothing is removed or re
 `raw_json`, its media links and files, its schedule-image candidate and
 review, its LLM states, extractions and translations, and its events and
 their evidence stay as they are. Public reads show the post as if X still had
-it while `posts_show_deleted` shows such posts, the default (see
+it while `posts_show_deleted` shows such posts (see
 [Post visibility](#post-visibility)), except that its `unlisted` kind hides
-it only when its wording reads as a reply. When the setting is `0`, public
+it only when its wording reads as a reply. Otherwise, the default, public
 reads leave the post out, and with it each automatic, unlocked event it is
 the only source of (see [Events of hidden posts](#events-of-hidden-posts)):
 the board's wall and latest post, the post archive and its month index, and

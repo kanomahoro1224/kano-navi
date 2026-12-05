@@ -132,8 +132,8 @@ MCP control has none of them.
 public pages show, beside the decisions on single posts: `showDeleted` is
 whether they show the posts X no longer has (the app setting
 `posts_show_deleted`; see
-[Post visibility](../data-model/posts.md#post-visibility)). It is `true`
-until an operator turns it off. `PUT /posts/settings` stores the required
+[Post visibility](../data-model/posts.md#post-visibility)). It is `false`
+until an operator turns it on. `PUT /posts/settings` stores the required
 JSON boolean `showDeleted` and answers the stored settings; a change
 increments the dashboard revision, and saving the same value changes
 nothing. An operator's `"shown"` keeps its post on the public pages either

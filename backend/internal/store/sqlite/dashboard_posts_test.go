@@ -143,13 +143,13 @@ func TestDashboardPostsLeaveOutArchiveOnlyAccounts(t *testing.T) {
 }
 
 // The board and the archive mark the X posts X no longer has that they
-// list, and no other post: one X still has, an operator-shown one keeps the
-// mark, and only an X post can carry it.
+// list while the operator shows them, and no other post: one X still has, an
+// operator-shown one keeps the mark, and only an X post can carry it.
 func TestPublicPostReadsMarkPostsDeletedOnX(t *testing.T) {
 	now := time.Date(2026, 10, 28, 0, 0, 0, 0, time.UTC)
 	at := now.Add(-time.Hour).Format(time.RFC3339Nano)
 	path := testutil.NewSnapshot(t)
-	testutil.Exec(t, path, `INSERT INTO app_settings(key,value,updated_at) VALUES('x_accounts','["kano"]','')`)
+	testutil.Exec(t, path, `INSERT INTO app_settings(key,value,updated_at) VALUES('x_accounts','["kano"]',''),('`+PostsShowDeletedSetting+`','1','')`)
 	testutil.Exec(t, path, `INSERT INTO posts (id,source,account_handle,text,published_at,url,upstream_deleted_at,shown_at) VALUES
 		('x-live','x','kano','wording',?,'https://example.invalid/x-live',NULL,NULL),
 		('x-gone','x','kano','wording',?,'https://example.invalid/x-gone',?,NULL),

@@ -41,11 +41,11 @@ export function uploadDeleted(
 }
 
 /**
- * Whether the list shows the deleted uploads: unless the operator turned
- * them off, so also before the overlay is read and when its read fails.
+ * Whether the list shows the deleted uploads: only when the operator turned
+ * them on, so not before the overlay is read or when its read fails.
  */
 export function showsDeleted(overlay: WorksUploadsOverlay | undefined) {
-  return overlay?.showDeleted !== false
+  return overlay?.showDeleted === true
 }
 
 /** The uploads the list shows. */

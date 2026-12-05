@@ -59,7 +59,8 @@ page load (`use-works-uploads.ts`) for the uploads' covers, lengths,
 availability, whether the list shows deleted uploads, and for the uploads
 after the collection date, which `recent-uploads.tsx` shows as a block
 above the toolbar; until it answers the art stays blank, and a failed read keeps the packaged list
-with printed sleeves, its deleted uploads and no newer block. The five
+with printed sleeves, without the uploads it marks wholly deleted, and no
+newer block. The five
 public pages share `src/site/`: `site-shell.tsx` (header with page navigation and
 Japan clock, footer, skip link, section title, empty and loading states;
 narrow screens show the site name and fold the page links into a menu behind

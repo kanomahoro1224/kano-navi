@@ -8,8 +8,8 @@ import (
 	"github.com/yexca/kano-navi/backend/internal/store/sqlite"
 )
 
-// The operator's setting for the posts X no longer has shows them until it
-// is turned off; off, a post the operator showed by hand stays shown. A
+// The operator's setting for the posts X no longer has leaves them out until
+// it is turned on; off, a post the operator showed by hand stays shown. A
 // change moves the public revision, and saving the same value does not.
 func TestPostSettingsShowDeletedPosts(t *testing.T) {
 	f := newFixture(t, true)
@@ -26,30 +26,31 @@ func TestPostSettingsShowDeletedPosts(t *testing.T) {
 		got.expect(t, http.StatusOK, "")
 		return got.json["showDeleted"]
 	}
-	if read() != true || visible() != gone+","+shown {
-		t.Fatalf("unset: showDeleted=%v visible=%s", read(), visible())
+	if read() != false || visible() != shown {
+		t.Fatalf("unset: showDeleted=%v visible=%s, want only the post shown by hand", read(), visible())
 	}
 
 	before := f.revision()
-	off := f.put("/posts/settings", map[string]any{"showDeleted": false})
-	off.expect(t, http.StatusOK, "")
-	if off.json["showDeleted"] != false || read() != false || f.revision() == before {
-		t.Fatalf("off: %s revision %s", off.raw, f.revision())
+	f.put("/posts/settings", map[string]any{"showDeleted": false}).expect(t, http.StatusOK, "")
+	if f.revision() != before {
+		t.Fatal("saving the default moved the revision")
 	}
-	if got := f.text(`SELECT value||'|'||updated_at FROM app_settings WHERE key=?`, sqlite.PostsShowDeletedSetting); got != "0|2026-10-13T01:02:03.000Z" {
+	on := f.put("/posts/settings", map[string]any{"showDeleted": true})
+	on.expect(t, http.StatusOK, "")
+	if on.json["showDeleted"] != true || read() != true || visible() != gone+","+shown || f.revision() == before {
+		t.Fatalf("on: %s visible %s revision %s", on.raw, visible(), f.revision())
+	}
+	if got := f.text(`SELECT value||'|'||updated_at FROM app_settings WHERE key=?`, sqlite.PostsShowDeletedSetting); got != "1|2026-10-13T01:02:03.000Z" {
 		t.Fatalf("stored %s", got)
 	}
-	if got := visible(); got != shown {
-		t.Fatalf("off: visible %s, want only the post shown by hand", got)
-	}
 	again := f.revision()
-	f.put("/posts/settings", map[string]any{"showDeleted": false}).expect(t, http.StatusOK, "")
+	f.put("/posts/settings", map[string]any{"showDeleted": true}).expect(t, http.StatusOK, "")
 	if f.revision() != again {
 		t.Fatal("saving the same setting moved the revision")
 	}
-	f.put("/posts/settings", map[string]any{"showDeleted": true}).expect(t, http.StatusOK, "")
-	if read() != true || visible() != gone+","+shown || f.revision() == again {
-		t.Fatalf("on again: visible %s", visible())
+	f.put("/posts/settings", map[string]any{"showDeleted": false}).expect(t, http.StatusOK, "")
+	if read() != false || visible() != shown || f.revision() == again {
+		t.Fatalf("off again: visible %s, want only the post shown by hand", visible())
 	}
 
 	for _, body := range []map[string]any{{}, {"showDeleted": "yes"}, {"showDeleted": 1}, {"hidden": true}} {
@@ -57,8 +58,8 @@ func TestPostSettingsShowDeletedPosts(t *testing.T) {
 	}
 }
 
-// The Works page's setting is stored on its own: it lists deleted uploads
-// until it is turned off, and leaves the posts' setting as it is.
+// The Works page's setting is stored on its own: it leaves deleted uploads
+// out until it is turned on, and leaves the posts' setting as it is.
 func TestWorksSettingsShowDeletedUploads(t *testing.T) {
 	f := newFixture(t, true)
 	read := func(path string) any {
@@ -66,15 +67,15 @@ func TestWorksSettingsShowDeletedUploads(t *testing.T) {
 		got.expect(t, http.StatusOK, "")
 		return got.json["showDeleted"]
 	}
-	if read("/works/settings") != true {
-		t.Fatal("unset: deleted uploads are not listed")
+	if read("/works/settings") != false {
+		t.Fatal("unset: deleted uploads are listed")
 	}
 	before := f.revision()
-	f.put("/works/settings", map[string]any{"showDeleted": false}).expect(t, http.StatusOK, "")
-	if read("/works/settings") != false || read("/posts/settings") != true || f.revision() == before {
-		t.Fatalf("off: works=%v posts=%v revision %s", read("/works/settings"), read("/posts/settings"), f.revision())
+	f.put("/works/settings", map[string]any{"showDeleted": true}).expect(t, http.StatusOK, "")
+	if read("/works/settings") != true || read("/posts/settings") != false || f.revision() == before {
+		t.Fatalf("on: works=%v posts=%v revision %s", read("/works/settings"), read("/posts/settings"), f.revision())
 	}
-	if got := f.text(`SELECT value FROM app_settings WHERE key=?`, sqlite.WorksShowDeletedSetting); got != "0" {
+	if got := f.text(`SELECT value FROM app_settings WHERE key=?`, sqlite.WorksShowDeletedSetting); got != "1" {
 		t.Fatalf("stored %s", got)
 	}
 	f.put("/works/settings", map[string]any{}).expectInvalid(t, "showDeleted must be true or false")

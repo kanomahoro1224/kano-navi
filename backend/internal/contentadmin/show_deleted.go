@@ -20,13 +20,13 @@ type showDeletedSettings struct {
 	ShowDeleted bool `json:"showDeleted"`
 }
 
-// readShowDeleted reads the setting stored under key; an unset one shows
-// deleted items, as the public rules read it.
+// readShowDeleted reads the setting stored under key; an unset one leaves
+// deleted items out, as the public rules read it.
 func readShowDeleted(ctx context.Context, q queryer, key string) (showDeletedSettings, error) {
 	var value string
 	err := q.QueryRowContext(ctx, `SELECT value FROM app_settings WHERE key = ?`, key).Scan(&value)
 	if errors.Is(err, sql.ErrNoRows) {
-		return showDeletedSettings{ShowDeleted: true}, nil
+		return showDeletedSettings{}, nil
 	}
 	if err != nil {
 		return showDeletedSettings{}, err

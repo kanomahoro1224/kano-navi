@@ -110,7 +110,7 @@ func TestPostVisibilityFollowsUpstreamStateAndOperatorDecisions(t *testing.T) {
 		}
 		want := []string{"bilibili-1"}
 		for _, row := range rows {
-			if (setting == "0" && row.shown) || (setting != "0" && row.withDeleted) {
+			if (setting != "1" && row.shown) || (setting == "1" && row.withDeleted) {
 				want = append(want, row.id)
 			}
 		}
@@ -512,64 +512,5 @@ func TestStandaloneConvertsASnapshotWithoutThePool(t *testing.T) {
 	}
 	if after := queryIDs(t, db, `SELECT id FROM posts p WHERE `+PostVisibleSQL("p")); !slices.Equal(after, before) {
 		t.Fatalf("visibility changed: before %v, after %v", before, after)
-	}
-}
-
-// Startup stores the deleted posts setting's default in a snapshot without
-// it and, when a post X no longer has would join the public reads, moves the
-// revision once; an operator's stored value stays.
-func TestStartupRecordsTheDeletedPostsSetting(t *testing.T) {
-	root, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	p := filepath.Join(root, "database", "kano.sqlite")
-	s, err := OpenInitialized(p, true, true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.Close()
-	db, err := sql.Open("sqlite", p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	read := func() (setting, revision string) {
-		t.Helper()
-		if err := db.QueryRow(`SELECT COALESCE((SELECT value FROM app_settings WHERE key=?),'-'),(SELECT value FROM app_settings WHERE key='dashboard_revision')`, PostsShowDeletedSetting).Scan(&setting, &revision); err != nil {
-			t.Fatal(err)
-		}
-		return setting, revision
-	}
-	start := func() {
-		t.Helper()
-		upgraded, err := OpenStandalone(p)
-		if err != nil {
-			t.Fatal(err)
-		}
-		upgraded.Close()
-	}
-	if setting, _ := read(); setting != "-" {
-		t.Fatalf("a fresh snapshot stores %s", setting)
-	}
-	if _, err = db.Exec(`INSERT INTO posts(id,source,account_handle,text,published_at,url,upstream_kind,upstream_deleted_at) VALUES('gone','x','kano_2525','wording','2026-10-01T00:00:00.000Z','https://x.com/kano_2525/status/1','top_level','2026-10-02T00:00:00.000Z')`); err != nil {
-		t.Fatal(err)
-	}
-	_, before := read()
-	start()
-	setting, after := read()
-	if setting != "1" || after == before {
-		t.Fatalf("first start: setting=%s revision %s to %s", setting, before, after)
-	}
-	start()
-	if again, revision := read(); again != "1" || revision != after {
-		t.Fatalf("second start: setting=%s revision %s to %s", again, after, revision)
-	}
-	if _, err = db.Exec(`UPDATE app_settings SET value='0' WHERE key=?`, PostsShowDeletedSetting); err != nil {
-		t.Fatal(err)
-	}
-	start()
-	if kept, _ := read(); kept != "0" {
-		t.Fatalf("startup replaced the operator's setting with %s", kept)
 	}
 }

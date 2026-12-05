@@ -132,8 +132,9 @@ func TestGoneStatusMarksThePostDeletedUpstreamUntilItIsReadAgain(t *testing.T) {
 	if err = s.WriteXRecent(ctx, "kano", gone, true); err != nil {
 		t.Fatal(err)
 	}
-	// The public pages show the posts X no longer has until the operator's
-	// setting leaves them out.
+	// The public pages show the posts X no longer has while the operator's
+	// setting shows them.
+	testutil.Exec(t, p, `INSERT INTO app_settings(key,value,updated_at) VALUES(?,'1',?)`, PostsShowDeletedSetting, now.Format(time.RFC3339))
 	if board, archive, schedule, mark := shown(); strings.Join(board, ",") != post.ID+","+kept.ID || len(archive) != 2 || !schedule || mark == nil {
 		t.Fatalf("after gone, shown: board=%v archive=%v schedule=%v mark=%v", board, archive, schedule, mark)
 	}

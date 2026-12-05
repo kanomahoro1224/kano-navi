@@ -122,6 +122,7 @@ func TestApplyXReconcileRecordsWhatEachUnlistedPostIs(t *testing.T) {
 		t.Fatalf("applied %+v", applied)
 	}
 	// A gone post shows while the operator shows the posts X no longer has.
+	archiveExec(t, db, `INSERT INTO app_settings(key,value,updated_at) VALUES(?,'1','2026-12-01T00:00:00.000Z')`, PostsShowDeletedSetting)
 	for id, shown := range map[string]bool{archiveListed: true, archiveThread: true, archiveReply: false, archiveForeign: false, archiveOperator: false, archiveMisfiled: true} {
 		if _, _, hidden, raw := postState(t, db, id); hidden == shown || !json.Valid([]byte(raw)) {
 			t.Fatalf("%s: hidden=%v reconcile=%s", id, hidden, raw)

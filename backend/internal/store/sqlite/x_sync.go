@@ -189,14 +189,16 @@ func execChanged(ctx context.Context, tx *sql.Tx, query string, args ...any) (bo
 }
 
 // writeXState replaces the account's incremental sync state: the pending
-// queue, its retries, the timeline gap and a cursor that only moves forward.
+// queue, its retries, the timeline gap, the last successful repost feed read
+// and a cursor that only moves forward.
 func writeXState(ctx context.Context, tx *sql.Tx, account string, result xsource.Result, success bool, now string) error {
 	var oldMetadata string
 	_ = tx.QueryRowContext(ctx, "SELECT COALESCE(metadata_json,'') FROM sync_state WHERE source='x' AND account_id=?", account).Scan(&oldMetadata)
 	pending := append([]string(nil), result.PendingIDs...)
 	var old struct {
-		Pending []any                           `json:"pendingStatusIds"`
-		Retries map[string]xsource.PendingRetry `json:"pendingRetries"`
+		Pending    []any                           `json:"pendingStatusIds"`
+		Retries    map[string]xsource.PendingRetry `json:"pendingRetries"`
+		FeedReadAt string                          `json:"repostFeedReadAt"`
 	}
 	if oldMetadata != "" {
 		// A field of another shape is skipped and the rest still read.
@@ -246,6 +248,13 @@ func writeXState(ctx context.Context, tx *sql.Tx, account string, result xsource
 	}
 	if result.Gap != nil {
 		metadata["timelineGap"] = result.Gap
+	}
+	// The last successful repost feed read is written with the reposts it
+	// saw, at the time they are first seen, and kept until the next one.
+	if result.RepostFeedRead {
+		metadata["repostFeedReadAt"] = now
+	} else if old.FeedReadAt != "" {
+		metadata["repostFeedReadAt"] = old.FeedReadAt
 	}
 	metaBytes, _ := json.Marshal(metadata)
 	var oldID, oldTime string
@@ -461,8 +470,10 @@ type XRecentState struct {
 	// oldest request first.
 	RefreshIDs []string
 	// SettledReposts holds the statuses the account reposted whose repost
-	// needs no vxtwitter feed read: its own ID is stored, or it was first
-	// seen more than xsource.RepostFeedDays ago.
+	// needs no vxtwitter feed read: its own ID is stored, it was first seen
+	// more than xsource.RepostFeedDays ago, or a successful feed read
+	// (metadata_json.repostFeedReadAt) came at or after its first sighting
+	// and left it undated.
 	SettledReposts map[string]bool
 }
 
@@ -507,9 +518,10 @@ func (s *Store) XRecentState(ctx context.Context, account string) (XRecentState,
 		return out, ErrSourceWrite
 	}
 	var data struct {
-		Pending []string                        `json:"pendingStatusIds"`
-		Retries map[string]xsource.PendingRetry `json:"pendingRetries"`
-		Gap     *xsource.Gap                    `json:"timelineGap"`
+		Pending    []string                        `json:"pendingStatusIds"`
+		Retries    map[string]xsource.PendingRetry `json:"pendingRetries"`
+		Gap        *xsource.Gap                    `json:"timelineGap"`
+		FeedReadAt string                          `json:"repostFeedReadAt"`
 	}
 	_ = json.Unmarshal([]byte(meta), &data)
 	out.PendingIDs, out.PendingRetries = data.Pending, data.Retries
@@ -566,7 +578,10 @@ func (s *Store) XRecentState(ctx context.Context, account string) (XRecentState,
 	refresh.Close()
 	out.SettledReposts = map[string]bool{}
 	since := time.Now().UTC().AddDate(0, 0, -xsource.RepostFeedDays).Format(time.RFC3339Nano)
-	settled, err := s.db.QueryContext(ctx, `SELECT status_id FROM x_reposts WHERE account_handle=lower(?) AND (retweet_id IS NOT NULL OR julianday(first_seen_at)<julianday(?))`, account, since)
+	// A later feed lists only newer statuses, so one a successful read left
+	// undated stays so.
+	settled, err := s.db.QueryContext(ctx, `SELECT status_id FROM x_reposts WHERE account_handle=lower(?) AND (retweet_id IS NOT NULL OR julianday(first_seen_at)<julianday(?)
+		OR (?<>'' AND julianday(first_seen_at)<=julianday(?)))`, account, since, data.FeedReadAt, data.FeedReadAt)
 	if err != nil {
 		return out, ErrSourceWrite
 	}

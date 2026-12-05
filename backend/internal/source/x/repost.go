@@ -28,12 +28,15 @@ type Repost struct {
 // and names the account as its author: the account's repost, whether or not
 // its reposted status can be read.
 func accountRetweet(payload map[string]any, account string) bool {
-	if len(object(payload["retweet"])) == 0 {
-		return false
-	}
-	by := firstString(object(payload["user"]), "screen_name", "screenName")
+	return len(object(payload["retweet"])) > 0 && byAccount(payload, account)
+}
+
+// byAccount reports whether a vxtwitter status names the account as its
+// author, in its user object or its user_screen_name.
+func byAccount(status map[string]any, account string) bool {
+	by := firstString(object(status["user"]), "screen_name", "screenName")
 	if by == "" {
-		by = stringValue(payload["user_screen_name"])
+		by = stringValue(status["user_screen_name"])
 	}
 	return strings.EqualFold(strings.TrimPrefix(by, "@"), account)
 }
@@ -92,7 +95,8 @@ func timelineRepost(status map[string]any, account string) (Repost, bool) {
 
 // feedReposts reads a vxtwitter profile answer with its newest statuses
 // (with_tweets) for the account's reposts, by reposted status ID. A status of
-// the account that names a retweetURL is its repost of that status: its own
+// the account that names a reposted status, by a retweetURL or under retweet
+// as a detail answer carries it, is its repost of that status: its own
 // tweetID is the repost's ID and its date_epoch the repost's time, else the
 // ID's Snowflake time. When one status is listed reposted twice, the newer
 // repost counts. An answer that is not the account's profile or has no
@@ -110,12 +114,17 @@ func feedReposts(body []byte, account string) (map[string]Repost, error) {
 	out := map[string]Repost{}
 	for _, item := range items {
 		status := object(item)
-		if !strings.EqualFold(stringValue(status["user_screen_name"]), account) {
+		if !byAccount(status, account) {
 			continue
 		}
 		own := firstString(status, "tweetID", "tweetId", "id")
 		// Like a qrtURL, the retweetURL names the reposted status.
 		original := statusIDIn(stringValue(status["retweetURL"]))
+		if original == "" {
+			if reposted := quoteFrom(object(status["retweet"])); reposted != nil {
+				original = reposted.ID
+			}
+		}
 		if !statusIDPattern.MatchString(own) || original == "" || original == own {
 			continue
 		}
@@ -135,8 +144,10 @@ func feedReposts(body []byte, account string) (map[string]Repost, error) {
 // account's vxtwitter feed. FxTwitter's timeline lists a repost under the
 // reposted status with neither, so the run reads the feed once when a repost
 // without its own ID is not in SettledReposts. A failed read records its
-// code and leaves every repost as the listing dated it; a repost the feed
-// does not list stays as it is.
+// code and leaves every repost as the listing dated it; a repost a
+// successful read does not list stays as it is, and RepostFeedRead lets the
+// store settle it, since a later feed, which only lists newer statuses, will
+// not list it either.
 func (a *Adapter) dateFeedReposts(ctx context.Context, account string, opts Options, result *Result) {
 	if !slices.ContainsFunc(result.Reposts, func(r Repost) bool { return r.RetweetID == "" && !opts.SettledReposts[r.ID] }) {
 		return
@@ -152,6 +163,7 @@ func (a *Adapter) dateFeedReposts(ctx context.Context, account string, opts Opti
 		}
 		return
 	}
+	result.RepostFeedRead = true
 	for i, r := range result.Reposts {
 		if listed, ok := feed[r.ID]; ok && r.RetweetID == "" {
 			result.Reposts[i].RetweetID, result.Reposts[i].RepostedAt = listed.RetweetID, listed.RepostedAt

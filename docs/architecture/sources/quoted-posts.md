@@ -77,14 +77,20 @@ or Snowflake timestamp when an answer names one, which also replaces an
 estimate stored without the repost's own ID. A timeline page names neither,
 so recent synchronization reads the account's vxtwitter feed
 (`api.vxtwitter.com/<handle>?with_tweets=true`) once when its listing has a
-repost without its own ID that is neither stored with one nor first seen
-more than three days ago. The feed lists the account's newest statuses
-(about 20, replies and reposts included) without a continuation; each of the
-account's statuses there that names a `retweetURL` is its repost of that
-status, and the repost takes its `tweetID` and `date_epoch` (else that ID's
-Snowflake time) as from any other answer. A failed feed read changes nothing
-else in the run. A repost the feed leaves undated takes its time from the
-timeline's order, which lists the account's statuses and reposts newest first
+repost without its own ID that is not stored with one, not first seen more
+than three days ago, and not first seen by the account's last successful
+feed read. The feed lists the account's newest statuses (about 20, replies
+and reposts included) without a continuation; each of the account's
+statuses there that names a reposted status, by a `retweetURL` or under
+`retweet` as a detail answer carries it, is its repost of that status, and
+the repost takes its `tweetID` and `date_epoch` (else that ID's Snowflake
+time) as from any other answer. A failed feed read changes nothing else in
+the run. A successful one is recorded as
+`sync_state.metadata_json.repostFeedReadAt`, the time the run writes its
+reposts: a later feed lists only newer statuses, so a repost first seen by
+then that it left undated takes no other feed read. A repost the feed
+leaves undated takes its time from the timeline's order, which lists the
+account's statuses and reposts newest first
 by their own IDs: the time of the own status listed above it; without one, or
 when that status is older than what follows (a pinned status heads the
 newest page), the later of the own status listed below and the reposted

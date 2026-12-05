@@ -343,7 +343,9 @@ func TestXRecentSkipsAStatusAnotherAccountOwns(t *testing.T) {
 // TestXRecentDatesTimelineRepostsFromTheFeed checks that the X step reads the
 // vxtwitter feed for a timeline repost without its own ID and stores that ID
 // and time; that the next run, whose repost the store settled, reads no feed;
-// and that a failed feed read leaves the run succeeded, reported apart.
+// that a failed feed read leaves the run succeeded, reported apart, and the
+// repost unsettled; and that a repost a successful read leaves undated is
+// never read for again.
 func TestXRecentDatesTimelineRepostsFromTheFeed(t *testing.T) {
 	p := testutil.NewSnapshot(t)
 	s, err := sqlite.OpenWorkflowCore(p, true)
@@ -352,7 +354,7 @@ func TestXRecentDatesTimelineRepostsFromTheFeed(t *testing.T) {
 	}
 	defer s.Close()
 	now := time.Date(2026, 1, 3, 0, 0, 0, 0, time.UTC)
-	const original, retweet, later = "1900000000000000001", "1900000000000000301", "1900000000000000002"
+	const original, retweet, later, missed = "1900000000000000001", "1900000000000000301", "1900000000000000002", "1900000000000000003"
 	reposted, own := "", ""
 	feedStatus, feeds := 200, 0
 	rt := xTestRT(func(r *http.Request) (*http.Response, error) {
@@ -425,9 +427,29 @@ func TestXRecentDatesTimelineRepostsFromTheFeed(t *testing.T) {
 	if got := stored(later); !strings.HasPrefix(got, " ") {
 		t.Fatalf("stored repost=%q", got)
 	}
+	// The failed read settles nothing: the next run reads the feed again.
+	if state, err = s.XRecentState(context.Background(), "fixture"); err != nil || state.SettledReposts[later] {
+		t.Fatalf("settled=%v err=%v", state.SettledReposts, err)
+	}
 	// An undated repost first seen long ago is settled too.
 	testutil.Exec(t, p, `UPDATE x_reposts SET first_seen_at='2020-01-01T00:00:00Z' WHERE status_id=?`, later)
 	if state, err = s.XRecentState(context.Background(), "fixture"); err != nil || !state.SettledReposts[later] {
 		t.Fatalf("settled=%v err=%v", state.SettledReposts, err)
+	}
+	// A successful read that does not list the repost leaves it undated and
+	// settled: a later feed lists only newer statuses, so no run reads it
+	// again.
+	feedStatus = 200
+	if fourth := run(missed, "200000000003"); feeds != 3 || fourth.Result["repostsDated"] != nil || fourth.Result["repostFeedErrors"] != nil {
+		t.Fatalf("feeds=%d result=%#v", feeds, fourth.Result)
+	}
+	if got := stored(missed); !strings.HasPrefix(got, " ") {
+		t.Fatalf("stored repost=%q", got)
+	}
+	if state, err = s.XRecentState(context.Background(), "fixture"); err != nil || !state.SettledReposts[missed] {
+		t.Fatalf("settled=%v err=%v", state.SettledReposts, err)
+	}
+	if fifth := run(missed, "200000000004"); feeds != 3 || fifth.Result["repostFeedErrors"] != nil {
+		t.Fatalf("feeds=%d result=%#v", feeds, fifth.Result)
 	}
 }

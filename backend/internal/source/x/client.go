@@ -199,8 +199,9 @@ type Options struct {
 	// it that ID and time (see dateFeedReposts).
 	RepostFeed bool
 	// SettledReposts holds the reposted status IDs whose stored repost of the
-	// account needs no feed read: its own ID is known, or it was first seen
-	// more than RepostFeedDays ago.
+	// account needs no feed read: its own ID is known, it was first seen more
+	// than RepostFeedDays ago, or a successful feed read already left it
+	// undated.
 	SettledReposts map[string]bool
 }
 
@@ -338,9 +339,12 @@ type Result struct {
 	Reposts []Repost
 	// RepostsDated counts the reposts the vxtwitter feed gave their own ID
 	// and time; RepostFeedError is the controlled code of a failed feed read,
-	// which leaves the reposts as the listing dated them.
+	// which leaves the reposts as the listing dated them. RepostFeedRead
+	// reports a successful feed read: the reposts it left undated need no
+	// other (see SettledReposts).
 	RepostsDated    int
 	RepostFeedError string
+	RepostFeedRead  bool
 	// AccountAvatars maps lowercase handle (own, reposted, or quoted) to its
 	// normalized avatar URL discovered during the run.
 	AccountAvatars map[string]string

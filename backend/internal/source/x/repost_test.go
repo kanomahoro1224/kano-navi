@@ -296,23 +296,34 @@ func feedRetweet(by, own, original string, at time.Time) map[string]any {
 // time, and leaves out everything else it lists.
 func TestFeedRepostsReadTheAccountsRetweets(t *testing.T) {
 	at := time.Date(2026, 11, 28, 11, 4, 3, 0, time.UTC)
-	const original, again, other = "1900000000000000001", "1900000000000000002", "1900000000000000003"
+	const original, again, other, carried = "1900000000000000001", "1900000000000000002", "1900000000000000003", "1900000000000000004"
 	undated := feedRetweet("kano", "1900000000000000703", again, at)
 	delete(undated, "date_epoch")
+	// A repost that names its author in user and carries the reposted status
+	// under retweet, as a detail answer does, without a retweetURL.
+	underRetweet := feedRetweet("kano", "1900000000000000705", carried, at)
+	delete(underRetweet, "user_screen_name")
+	underRetweet["user"] = map[string]any{"screen_name": "Kano"}
+	underRetweet["retweetURL"] = nil
+	underRetweet["retweet"] = statusFixture{id: carried, text: "carried", at: at.Add(-time.Hour), author: "agency_synthetic"}.detail()
 	body := feedAnswer(t, "Kano",
 		statusFixture{id: "1900000000000000700", text: "own", at: at}.detail(),
 		feedRetweet("Kano", "1900000000000000701", original, at),
 		// The same status reposted again: the newer repost counts.
 		feedRetweet("kano", "1900000000000000690", original, at.Add(-time.Hour)),
 		undated,
+		underRetweet,
 		feedRetweet("someone", "1900000000000000704", other, at),
 		map[string]any{"tweetID": "1900000000000000706", "user_screen_name": "kano", "retweetURL": "https://twitter.com/i/status/1900000000000000706"})
 	got, err := feedReposts([]byte(body), "kano")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 {
+	if len(got) != 3 {
 		t.Fatalf("reposts=%+v", got)
+	}
+	if r := got[carried]; r.ID != carried || r.RetweetID != "1900000000000000705" || r.RepostedAt != "2026-11-28T11:04:03Z" {
+		t.Fatalf("repost under retweet=%+v", r)
 	}
 	if r := got[original]; r.ID != original || r.RetweetID != "1900000000000000701" || r.RepostedAt != "2026-11-28T11:04:03Z" {
 		t.Fatalf("repost=%+v", r)
@@ -341,9 +352,10 @@ func TestFeedRepostsReadTheAccountsRetweets(t *testing.T) {
 
 // TestTimelineRepostsTakeTheirOwnIDFromTheFeed checks that a run reading the
 // FxTwitter timeline, whose reposts name neither their own ID nor their time,
-// reads the vxtwitter feed once for them; that a repost the store settled, or
-// a run without the feed, makes no feed request; and that a failed feed read
-// fails nothing.
+// reads the vxtwitter feed once for them and reports the read; that a repost
+// the store settled, or a run without the feed, makes no feed request; that
+// a read without the repost still counts as read; and that a failed feed
+// read fails nothing.
 func TestTimelineRepostsTakeTheirOwnIDFromTheFeed(t *testing.T) {
 	at := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
 	const original, retweet = "1900000000000000001", "1900000000000000801"
@@ -352,7 +364,7 @@ func TestTimelineRepostsTakeTheirOwnIDFromTheFeed(t *testing.T) {
 	// The repost heads the newest page, where the timeline leaves it undated.
 	page := fxPage(t, "", repost, statusFixture{id: "1900000000000000800", text: "own", at: at.Add(-time.Hour)}.timeline(),
 		statusFixture{id: "1900000000000000799", text: "older", at: at.Add(-3 * time.Hour)}.timeline())
-	feedStatus, feedRequests := 200, 0
+	feedStatus, feedRequests, feedLists := 200, 0, true
 	rt := fakeRoundTripper(func(r *http.Request) (*http.Response, error) {
 		switch {
 		case r.URL.Host == timelineHost:
@@ -364,6 +376,9 @@ func TestTimelineRepostsTakeTheirOwnIDFromTheFeed(t *testing.T) {
 			}
 			if feedStatus != 200 {
 				return response(feedStatus, "{}"), nil
+			}
+			if !feedLists {
+				return response(200, feedAnswer(t, "kano", statusFixture{id: "1900000000000000802", text: "newer", at: at}.detail())), nil
 			}
 			return response(200, feedAnswer(t, "kano", feedRetweet("kano", retweet, original, at.Add(-30*time.Minute)))), nil
 		}
@@ -382,7 +397,7 @@ func TestTimelineRepostsTakeTheirOwnIDFromTheFeed(t *testing.T) {
 
 	got := fetch(Options{RepostFeed: true})
 	if r := got.Reposts[0]; feedRequests != 1 || r.ID != original || r.RetweetID != retweet || r.RepostedAt != "2026-11-28T11:30:00Z" ||
-		r.Status == nil || r.Status.Text != "notice" || got.RepostsDated != 1 || got.RepostFeedError != "" {
+		r.Status == nil || r.Status.Text != "notice" || got.RepostsDated != 1 || got.RepostFeedError != "" || !got.RepostFeedRead {
 		t.Fatalf("requests=%d repost=%+v result=%+v", feedRequests, r, got)
 	}
 	// The repost's own ID is the account's newest status, so it moves the
@@ -395,16 +410,24 @@ func TestTimelineRepostsTakeTheirOwnIDFromTheFeed(t *testing.T) {
 	// lists it and makes no feed request.
 	for _, opts := range []Options{{RepostFeed: true, SettledReposts: map[string]bool{original: true}}, {}} {
 		got = fetch(opts)
-		if r := got.Reposts[0]; feedRequests != 1 || r.RetweetID != "" || r.RepostedAt != "" || got.RepostsDated != 0 {
+		if r := got.Reposts[0]; feedRequests != 1 || r.RetweetID != "" || r.RepostedAt != "" || got.RepostsDated != 0 || got.RepostFeedRead {
 			t.Fatalf("requests=%d repost=%+v", feedRequests, r)
 		}
+	}
+
+	// A feed that does not list the repost is still a read, which the store
+	// records so that the repost is not read for again.
+	feedLists = false
+	got = fetch(Options{RepostFeed: true})
+	if r := got.Reposts[0]; feedRequests != 2 || r.RetweetID != "" || got.RepostsDated != 0 || got.RepostFeedError != "" || !got.RepostFeedRead {
+		t.Fatalf("requests=%d repost=%+v result=%+v", feedRequests, r, got)
 	}
 
 	// A failed feed read records its code, fails nothing and leaves the
 	// repost as the timeline lists it.
 	feedStatus = 503
 	got = fetch(Options{RepostFeed: true})
-	if r := got.Reposts[0]; feedRequests != 2 || r.RetweetID != "" || r.RepostedAt != "" || got.RepostFeedError != string(ErrServer) {
+	if r := got.Reposts[0]; feedRequests != 3 || r.RetweetID != "" || r.RepostedAt != "" || got.RepostFeedError != string(ErrServer) || got.RepostFeedRead {
 		t.Fatalf("requests=%d repost=%+v result=%+v", feedRequests, r, got)
 	}
 }

@@ -46,7 +46,8 @@
   `accountHandle`, `accountUrl`, `repostedAt` and `status`. No other public
   read changes.
 - When the FxTwitter timeline lists a recent repost not stored with its own
-  ID, the X step makes one more request per account, to
+  ID, which no earlier successful feed read left undated, the X step makes
+  one more request per account, to
   `api.vxtwitter.com/<handle>?with_tweets=true`, and its result adds
   `repostsDated` and `repostFeedErrors`.
 - `kano-go x-archive import -from <kano_official>/posts` imports the

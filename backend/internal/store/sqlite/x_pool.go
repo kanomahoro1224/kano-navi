@@ -72,6 +72,7 @@ func writeQuotedStatus(ctx context.Context, tx *sql.Tx, q *xsource.Quote, quoted
 			published_at=COALESCE(x_statuses.published_at,excluded.published_at),url=excluded.url,
 			raw_json=CASE WHEN x_statuses.listed_at IS NULL THEN excluded.raw_json ELSE x_statuses.raw_json END,
 			quoted_at=CASE WHEN x_statuses.quoted_at IS NULL OR julianday(excluded.quoted_at)>julianday(x_statuses.quoted_at) THEN excluded.quoted_at ELSE x_statuses.quoted_at END,
+			upstream_deleted_at=NULL,
 			updated_at=excluded.updated_at`,
 		q.ID, q.AuthorHandle, nullable(q.AuthorName), q.Text, nullable(q.PublishedAt), q.URL, poolRaw(q), quotedAt, now, now)
 	return err
@@ -93,6 +94,7 @@ func writeRepliedStatus(ctx context.Context, tx *sql.Tx, q *xsource.Quote, repli
 			raw_json=CASE WHEN x_statuses.listed_at IS NULL THEN excluded.raw_json ELSE x_statuses.raw_json END,
 			quote_json=COALESCE(excluded.quote_json,x_statuses.quote_json),
 			replied_at=CASE WHEN x_statuses.replied_at IS NULL OR julianday(excluded.replied_at)>julianday(x_statuses.replied_at) THEN excluded.replied_at ELSE x_statuses.replied_at END,
+			upstream_deleted_at=NULL,
 			updated_at=excluded.updated_at`,
 		q.ID, q.AuthorHandle, nullable(q.AuthorName), q.Text, nullable(q.PublishedAt), q.URL, poolRaw(q), repliedAt, quoteJSON(q.NestedQuote), now, now)
 	if err != nil {
@@ -219,7 +221,8 @@ func writeXReposts(ctx context.Context, tx *sql.Tx, account string, reposts []xs
 		if _, err = tx.ExecContext(ctx, `INSERT INTO x_reposts(status_id,account_handle,author_handle,retweet_id,first_seen_at,reposted_at) VALUES(?,?,?,?,?,?)
 			ON CONFLICT(status_id,account_handle) DO UPDATE SET author_handle=COALESCE(x_reposts.author_handle,excluded.author_handle),
 				retweet_id=COALESCE(x_reposts.retweet_id,excluded.retweet_id),
-				reposted_at=CASE WHEN x_reposts.reposted_at IS NULL THEN excluded.reposted_at WHEN excluded.retweet_id IS NOT NULL AND x_reposts.retweet_id IS NULL THEN excluded.reposted_at ELSE x_reposts.reposted_at END`,
+				reposted_at=CASE WHEN x_reposts.reposted_at IS NULL THEN excluded.reposted_at WHEN excluded.retweet_id IS NOT NULL AND x_reposts.retweet_id IS NULL THEN excluded.reposted_at ELSE x_reposts.reposted_at END,
+				upstream_deleted_at=NULL`,
 			r.ID, strings.ToLower(account), nullable(r.Author), nullable(retweet), now, repostedAt); err != nil {
 			return false, err
 		}
@@ -238,7 +241,7 @@ func writeXReposts(ctx context.Context, tx *sql.Tx, account string, reposts []xs
 			_, err = tx.ExecContext(ctx, `INSERT INTO x_statuses(id,author_handle,author_name,text,published_at,url,raw_json,reposted_at,quote_json,first_seen_at,updated_at)
 				VALUES(?,?,?,?,?,?,?,?,?,?,?)
 				ON CONFLICT(id) DO UPDATE SET reposted_at=COALESCE(x_statuses.reposted_at,excluded.reposted_at),
-					quote_json=COALESCE(excluded.quote_json,x_statuses.quote_json),updated_at=excluded.updated_at`,
+					quote_json=COALESCE(excluded.quote_json,x_statuses.quote_json),upstream_deleted_at=NULL,updated_at=excluded.updated_at`,
 				q.ID, q.AuthorHandle, nullable(q.AuthorName), q.Text, nullable(q.PublishedAt), q.URL, poolRaw(q), repostedAt, quoteJSON(q.NestedQuote), now, now)
 			if err != nil {
 				return false, err

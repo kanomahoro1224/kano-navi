@@ -23,11 +23,12 @@ type XArchiveResult struct {
 	// under another account. Kept ones stay as they are: deleted by the
 	// operator or as a repost, promoted, or a known repost's status ID.
 	Added, Updated, Reassigned, Kept int
-	// MarkedDeleted posts were stored as on X and the archive found them
-	// gone.
+	// MarkedDeleted posts the archive found gone took its mark, the board
+	// having none; an added post is counted here as well.
 	MarkedDeleted int
 	// RepostsAdded are reposts not yet recorded; RepostsKnown were.
-	// RepostsMarkedDeleted were stored as on X and the archive found them gone.
+	// RepostsMarkedDeleted the archive found gone took its mark, the board
+	// having none; an added repost is counted here as well.
 	RepostsAdded, RepostsKnown, RepostsMarkedDeleted int
 	// Retired stored posts are earlier versions of edited posts.
 	Retired int

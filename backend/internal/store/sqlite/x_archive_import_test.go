@@ -379,16 +379,16 @@ func TestForeignPostLeavesTheRepostListed(t *testing.T) {
 // sees the repost or status again.
 func TestImportXArchiveMarksDeletedRepostsAndStatuses(t *testing.T) {
 	const (
-		liveTarget     = "1930000000000000901"
-		unretweeted    = "1930000000000000902"
-		deletedTarget  = "1930000000000000903"
-		knownGoneRT    = "1930000000000000904"
-		ownPostID      = "1930000000000000905"
-		rtLive         = "2108844986987446281"
-		rtUnretweeted  = "2108844986987446282"
-		rtDeletedTgt   = "2108844986987446283"
-		rtKnownGone    = "2108844986987446284"
-		rtDeletedSelf  = "2108844986987446285"
+		liveTarget    = "1930000000000000901"
+		unretweeted   = "1930000000000000902"
+		deletedTarget = "1930000000000000903"
+		knownGoneRT   = "1930000000000000904"
+		ownPostID     = "1930000000000000905"
+		rtLive        = "2108844986987446281"
+		rtUnretweeted = "2108844986987446282"
+		rtDeletedTgt  = "2108844986987446283"
+		rtKnownGone   = "2108844986987446284"
+		rtDeletedSelf = "2108844986987446285"
 	)
 	dir := writeArchive(t, []string{
 		`ALTER TABLE referenced_tweets ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0`,

@@ -35,7 +35,9 @@ type XArchive struct {
 	Posts    []XArchivePost
 	Reposts  []XArchiveRepost
 	// DeletedStatuses are referenced statuses the archive records as deleted
-	// on X, keyed by status ID with the time recorded (or "" to stamp now).
+	// on X, keyed by status ID with the time of the archive's check that found
+	// them gone (referenced_tweets has no deletion time, and fetched_at is
+	// that check), or "" to stamp now.
 	DeletedStatuses map[string]string
 	// Edits are the earlier versions of edited posts, which the archive
 	// folds into the current one.
@@ -212,6 +214,7 @@ func (r *archiveReader) references() error {
 		}
 		r.refs[id] = ref
 		if deleted {
+			// The fetch that found the status gone stamped fetched_at.
 			r.out.DeletedStatuses[id] = archiveTime(fetchedAt)
 		}
 		return nil

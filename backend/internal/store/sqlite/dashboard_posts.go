@@ -42,7 +42,39 @@ type postRow struct {
 // in postRow's scan order (see scanPostRow).
 const postColumns = `id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,CASE WHEN quote_hidden_at IS NULL THEN quote_json END,promoted_at IS NOT NULL,
  CASE WHEN source='bilibili' AND instr(raw_json,'` + bilisource.EmojiNode + `')>0 THEN raw_json END,repost_json,upstream_kind,
- CASE WHEN source='x' AND COALESCE(upstream_kind,'') IN ('reply','self_reply') AND json_valid(raw_json) THEN json_object('handle',COALESCE(json_extract(raw_json,'$.replying_to.screen_name'),json_extract(raw_json,'$.replyingTo'),json_extract(raw_json,'$.in_reply_to_screen_name')),'statusId',COALESCE(json_extract(raw_json,'$.replying_to.post'),json_extract(raw_json,'$.replying_to.status'),json_extract(raw_json,'$.replyingToID'),json_extract(raw_json,'$.replying_to_status')),'url',json_extract(raw_json,'$.replying_to.url')) END,
+ CASE WHEN source='x' AND COALESCE(upstream_kind,'') IN ('reply','self_reply') THEN
+  CASE
+    WHEN NULLIF(reply_to_handle,'') IS NOT NULL OR NULLIF(reply_to_status_id,'') IS NOT NULL THEN
+      json_object(
+        'handle', NULLIF(reply_to_handle,''),
+        'statusId', NULLIF(reply_to_status_id,''),
+        'url', CASE
+          WHEN NULLIF(reply_to_handle,'') IS NOT NULL AND NULLIF(reply_to_status_id,'') IS NOT NULL
+            THEN 'https://x.com/' || reply_to_handle || '/status/' || reply_to_status_id
+          WHEN NULLIF(reply_to_handle,'') IS NOT NULL THEN 'https://x.com/' || reply_to_handle
+          ELSE NULL END)
+    WHEN json_valid(raw_json) THEN json_object(
+      'handle', COALESCE(
+        json_extract(raw_json,'$.replying_to.screen_name'),
+        json_extract(raw_json,'$.replyingTo'),
+        json_extract(raw_json,'$.in_reply_to_screen_name'),
+        json_extract(raw_json,'$.bambino.twitter.in_reply_to_screen_name'),
+        json_extract(raw_json,'$.bambino.twitter.replying_to'),
+        json_extract(raw_json,'$.bambino.in_reply_to.handle'),
+        json_extract(raw_json,'$.bambino.in_reply_to.screen_name')),
+      'statusId', COALESCE(
+        json_extract(raw_json,'$.replying_to.post'),
+        json_extract(raw_json,'$.replying_to.status'),
+        json_extract(raw_json,'$.replyingToID'),
+        json_extract(raw_json,'$.replying_to_status'),
+        json_extract(raw_json,'$.bambino.twitter.in_reply_to_status_id'),
+        json_extract(raw_json,'$.bambino.twitter.replying_to_status'),
+        json_extract(raw_json,'$.bambino.in_reply_to.status_id')),
+      'url', COALESCE(
+        json_extract(raw_json,'$.replying_to.url'),
+        json_extract(raw_json,'$.bambino.in_reply_to.url')))
+    ELSE NULL END
+  END,
  source='x' AND upstream_deleted_at IS NOT NULL`
 
 // scanPostRow reads one row of postColumns.

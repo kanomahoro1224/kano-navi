@@ -5,7 +5,9 @@ import { dashboardMessages } from "../src/dashboard/dashboard-i18n.ts"
 import { render, type Rendered } from "./dom.ts"
 import { withVite } from "./vite-suite.ts"
 
-test("a repost shows its own original author and a reply names who it answered", async () => {
+// Board cards follow upstream PostNote: the head is the posting account, with
+// no fork reply banner and no PostBoardRepost-driven original-author head.
+test("the board keeps the posting account head without reply or repost forks", async () => {
   await withVite(async (load) => {
     const [
       { PostWall },
@@ -32,6 +34,7 @@ test("a repost shows its own original author and a reply names who it answered",
         text: "Original wording",
         url: "https://x.com/external/status/1",
         upstreamKind: "repost",
+        // Legacy embedding must not rewrite the card head.
         repost: {
           id: "1",
           authorHandle: "external",
@@ -50,11 +53,30 @@ test("a repost shows its own original author and a reply names who it answered",
         text: "@fan thanks",
         url: "https://x.com/_Kanotic/status/2",
         upstreamKind: "reply",
+        // Archive-shaped parent; the board does not show a reply banner.
         replyTo: {
-          handle: "fan",
-          statusId: "99",
+          id: "99",
+          authorHandle: "fan",
+          authorName: "Fan",
+          authorAvatarUrl: null,
+          text: "hi",
+          publishedAt: "2026-10-09T12:00:00Z",
           url: "https://x.com/fan/status/99",
+          unavailable: false,
+          media: [],
+          quote: null,
         },
+      },
+      {
+        ...base,
+        id: "3",
+        accountHandle: "someone",
+        accountUrl: "https://x.com/someone",
+        publishedAt: "2026-10-11T12:00:00Z",
+        text: "promoted",
+        url: "https://x.com/someone/status/3",
+        promoted: true,
+        repostedBy: ["kano_2525"],
       },
     ]
     const globals = globalThis as Record<string, unknown>
@@ -84,7 +106,7 @@ test("a repost shows its own original author and a reply names who it answered",
         windowDays: 30,
         isLoading: false,
         locale,
-        now: Date.parse("2026-10-11T00:00:00Z"),
+        now: Date.parse("2026-10-12T00:00:00Z"),
         t,
         onOpenMedia: () => {},
         archiveHref: () => "/posts",
@@ -106,19 +128,22 @@ test("a repost shows its own original author and a reply names who it answered",
         )
       })
       const cards = root!.container.querySelectorAll("article.post-note")
-      assert.equal(cards.length, 2)
-      assert.match(
-        cards[0].querySelector(".post-note-reposted")!.textContent!,
-        /@MKLNtic/,
-      )
+      assert.equal(cards.length, 3)
       assert.equal(
         cards[0].querySelector(".post-note-head .post-note-handle")!
           .textContent,
-        "@external",
+        "@MKLNtic",
       )
+      assert.equal(cards[0].querySelector(".post-note-reposted"), null)
+      assert.equal(
+        cards[1].querySelector(".post-note-head .post-note-handle")!
+          .textContent,
+        "@_Kanotic",
+      )
+      assert.equal(cards[1].querySelector(".post-note-reply"), null)
       assert.match(
-        cards[1].querySelector(".post-note-reply")!.textContent!,
-        /@fan/,
+        cards[2].querySelector(".post-note-reposted")!.textContent!,
+        /@kano_2525/,
       )
     } finally {
       if (root) await act(async () => root!.unmount())

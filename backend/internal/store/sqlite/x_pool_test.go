@@ -422,7 +422,7 @@ func TestStartupBackfillsRepliesRepostTimestampsAndMedia(t *testing.T) {
 	const stamp = "2026-10-10T00:00:00Z"
 	const snowflakeRetweet = "1900000000000000900"
 	for _, stmt := range []string{
-		`DELETE FROM app_settings WHERE key IN ('x_reply_fields_backfilled','x_repost_media_backfilled')`,
+		`DELETE FROM app_settings WHERE key IN ('x_reply_fields_backfilled','bambino_reply_fields_backfilled','x_repost_media_backfilled')`,
 		`INSERT INTO posts(id,source,account_handle,text,published_at,url,raw_json,upstream_kind) VALUES('1900000000000000901','x','kano','@fan hi','` + stamp + `','https://x.com/kano/status/1900000000000000901','{"replying_to":{"screen_name":"fan","post":"1900000000000000890"},"conversation_id":"1900000000000000880"}','reply')`,
 		`INSERT INTO x_reposts(status_id,account_handle,author_handle,retweet_id,first_seen_at,reposted_at) VALUES('1900000000000000902','kano','agency','` + snowflakeRetweet + `','` + stamp + `',NULL)`,
 		`INSERT INTO x_reposts(status_id,account_handle,author_handle,retweet_id,first_seen_at,reposted_at) VALUES('1900000000000000903','kano','agency',NULL,'` + stamp + `',NULL)`,
@@ -455,3 +455,17 @@ func TestStartupBackfillsRepliesRepostTimestampsAndMedia(t *testing.T) {
 		t.Fatalf("backfilled repost media links=%d err=%v", statusLinks, err)
 	}
 }
+
+func TestReplyFieldsFromPostRawBambino(t *testing.T) {
+	raw := `{"ingest_hash":"h","bambino":{"twitter":{"in_reply_to_status_id":"1900000000000000701","in_reply_to_screen_name":"fan","conversation_id":"1900000000000000700"}}}`
+	sid, handle, conv := replyFieldsFromPostRaw(raw)
+	if sid != "1900000000000000701" || handle != "fan" || conv != "1900000000000000700" {
+		t.Fatalf("got %q %q %q", sid, handle, conv)
+	}
+	event := `{"ingest_hash":"h2","bambino":{"in_reply_to":{"status_id":"1900000000000000702","handle":"other"}}}`
+	sid, handle, conv = replyFieldsFromPostRaw(event)
+	if sid != "1900000000000000702" || handle != "other" {
+		t.Fatalf("event got %q %q %q", sid, handle, conv)
+	}
+}
+

@@ -3,8 +3,6 @@ import type {
   MediaItem,
   Post,
   PostQuote,
-  PostReplyTo,
-  PostStatus,
   RichSegment,
   Translator,
 } from "@/types"
@@ -12,7 +10,6 @@ import type { ReactNode, RefObject } from "react"
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   ArrowUpRight,
-  CornerDownRight,
   History,
   MessageSquareOff,
   Repeat2,
@@ -414,9 +411,7 @@ export function PostNote({
   t,
   onOpenMedia,
 }: {
-  post: Omit<Post, "replyTo"> & {
-    replyTo?: PostReplyTo | PostStatus | null
-  }
+  post: Post
   avatarUrl: string | null
   accountAvatars?: Record<string, string | null>
   /**
@@ -432,14 +427,11 @@ export function PostNote({
   t: Translator
   onOpenMedia: (media: MediaItem[], index: number) => void
 }) {
-  const repost = post.repost ?? null
-  const originalHref = repost?.url || post.url
   const bilibili = isBilibiliPost(post)
   // A post X no longer has has no page to link: its head is marked instead
   // and its videos and GIFs open in the viewer.
   const postHref = !bilibili && post.deletedOnX ? null : post.url
-  const mediaHref = repost ? originalHref : postHref
-  const media = linkedMedia(postMedia(post), mediaHref)
+  const media = linkedMedia(postMedia(post), postHref)
   const wording = useTranslatedText(
     post.text,
     post.translations,
@@ -507,63 +499,16 @@ export function PostNote({
         accounts: repostingAccounts(post.repostedBy, locale),
       })}
     </p>
-  ) : repost ? (
-    <p className="post-note-reposted">
-      <Repeat2 aria-hidden="true" />
-      {post.accountHandle
-        ? t("feed.repostedBy", {
-            accounts: repostingAccounts([post.accountHandle], locale),
-          })
-        : t("feed.reposts")}
-    </p>
   ) : null
-  const replyTo = post.replyTo as PostReplyTo | null | undefined
-  const replyBanner =
-    !repost && post.upstreamKind === "reply" ? (
-      <p className="post-note-reply">
-        <CornerDownRight aria-hidden="true" />
-        {replyTo?.handle ? (
-          <ExternalLink
-            href={
-              replyTo.url ||
-              `https://x.com/${replyTo.handle}${replyTo.statusId ? `/status/${replyTo.statusId}` : ""}`
-            }
-          >
-            {t("feed.replyingTo", { handle: replyTo.handle })}
-          </ExternalLink>
-        ) : (
-          t("feed.replyingToPost")
-        )}
-      </p>
-    ) : null
-  const portrait = repost
-    ? repost.authorAvatar ||
-      (repost.authorHandle
-        ? (accountAvatar("x", repost.authorHandle, accountAvatars) ?? null)
-        : null)
-    : postAvatar(post, accountAvatars, avatarUrl)
-  const headHandle = repost
-    ? repost.authorHandle || repost.authorName || "X"
-    : bilibili
-      ? "bilibili"
-      : post.accountHandle
-  const headTime = repost?.publishedAt || post.publishedAt
+  const portrait = postAvatar(post, accountAvatars, avatarUrl)
   const head = (close?: ReactNode) => (
     <header className="post-note-head">
-      <AccountAvatar key={portrait || ""} url={portrait} handle={headHandle} />
-      {repost ? (
-        repost.authorHandle ? (
-          <ExternalLink className="post-note-handle" href={repost.url}>
-            @{repost.authorHandle}
-          </ExternalLink>
-        ) : repost.authorName ? (
-          <ExternalLink className="post-note-handle" href={repost.url}>
-            {repost.authorName}
-          </ExternalLink>
-        ) : (
-          <span className="post-note-handle">X</span>
-        )
-      ) : bilibili ? (
+      <AccountAvatar
+        key={portrait || ""}
+        url={portrait}
+        handle={bilibili ? "bilibili" : post.accountHandle}
+      />
+      {bilibili ? (
         <ExternalLink
           className="post-note-handle is-source"
           href={post.accountUrl || post.url}
@@ -582,27 +527,23 @@ export function PostNote({
         <span className="post-note-handle">X</span>
       )}
       <time
-        dateTime={headTime}
-        title={`${formatJapanDay(headTime, locale)} ${formatJapanTime(headTime)} ${t("common.timezoneShort")}`}
+        dateTime={post.publishedAt}
+        title={`${formatJapanDay(post.publishedAt, locale)} ${formatJapanTime(post.publishedAt)} ${t("common.timezoneShort")}`}
       >
         {absoluteTime === "clock"
-          ? formatJapanTime(headTime)
+          ? formatJapanTime(post.publishedAt)
           : absoluteTime
-            ? formatStamp(headTime)
-            : formatRelative(headTime, locale, now)}
+            ? formatStamp(post.publishedAt)
+            : formatRelative(post.publishedAt, locale, now)}
       </time>
-      <PostOpenLink
-        href={repost ? originalHref : postHref}
-        label={originalLabel}
-        t={t}
-      />
+      <PostOpenLink href={postHref} label={originalLabel} t={t} />
       {close}
     </header>
   )
   const mediaGrid = (full: boolean) => (
     <MediaGrid
       media={media}
-      href={mediaHref}
+      href={postHref}
       full={full}
       sizes={POST_MEDIA_SIZES}
       openLabel={t("feed.openMedia")}
@@ -619,7 +560,6 @@ export function PostNote({
     <article className={`post-note${brief ? " is-brief" : ""}`}>
       {reposted}
       {head()}
-      {replyBanner}
       {hasWording(wording, post.rich) ? (
         <p
           ref={textRef}
@@ -668,7 +608,6 @@ export function PostNote({
                 <X aria-hidden="true" />
               </button>,
             )}
-            {replyBanner}
             {hasWording(wording, post.rich) ? (
               <p className="post-note-text" lang={wording.lang}>
                 <PostWording wording={wording} rich={post.rich} />

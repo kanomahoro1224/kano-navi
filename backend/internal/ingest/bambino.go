@@ -451,21 +451,32 @@ func normalize(event eventRequest, now time.Time) (sqlite.BambinoPost, string, *
 		return sqlite.BambinoPost{}, "", reject("invalid_event", "raw payload")
 	}
 
+	replyStatusID, replyHandle, convID := "", "", ""
+	var replyParent *sqlite.BambinoReplyParent
+	if source == "x" {
+		replyStatusID, replyHandle = replyToOf(event)
+		convID = conversationOf(event)
+		replyParent = replyParentOf(event)
+	}
 	return sqlite.BambinoPost{
-		ID:            event.ID,
-		Source:        source,
-		AccountHandle: handle,
-		Text:          text,
-		PublishedAt:   publishedAt,
-		URL:           url,
-		Likes:         max(0, event.Metrics.Likes),
-		Reposts:       max(0, event.Metrics.Reposts),
-		Replies:       max(0, event.Metrics.Replies),
-		MediaURLs:     media,
-		Quote:         quote,
-		Repost:        repost,
-		RawJSON:       string(rawBody),
-		UpstreamKind:  bambinoUpstreamKind(source, handle, event),
+		ID:              event.ID,
+		Source:          source,
+		AccountHandle:   handle,
+		Text:            text,
+		PublishedAt:     publishedAt,
+		URL:             url,
+		Likes:           max(0, event.Metrics.Likes),
+		Reposts:         max(0, event.Metrics.Reposts),
+		Replies:         max(0, event.Metrics.Replies),
+		MediaURLs:       media,
+		Quote:           quote,
+		Repost:          repost,
+		RawJSON:         string(rawBody),
+		UpstreamKind:    bambinoUpstreamKind(source, handle, event),
+		ReplyToStatusID: replyStatusID,
+		ReplyToHandle:   replyHandle,
+		ConversationID:  convID,
+		ReplyParent:     replyParent,
 	}, contentHash, nil
 }
 

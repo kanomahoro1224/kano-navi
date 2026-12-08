@@ -447,6 +447,9 @@ func backfillXPool(ctx context.Context, tx *sql.Tx, now string) error {
 	if err := backfillPostReplyTargets(ctx, tx, now); err != nil {
 		return err
 	}
+	if err := backfillBambinoReplyTargets(ctx, tx, now); err != nil {
+		return err
+	}
 	if err := backfillRepostTimestamps(ctx, tx); err != nil {
 		return err
 	}
@@ -454,8 +457,9 @@ func backfillXPool(ctx context.Context, tx *sql.Tx, now string) error {
 }
 
 const (
-	xReplyFieldsMarker = "x_reply_fields_backfilled"
-	xRepostMediaMarker = "x_repost_media_backfilled"
+	xReplyFieldsMarker       = "x_reply_fields_backfilled"
+	bambinoReplyFieldsMarker = "bambino_reply_fields_backfilled"
+	xRepostMediaMarker       = "x_repost_media_backfilled"
 )
 
 // backfillPostReplyTargets runs once: it fills reply_to_status_id,
@@ -487,11 +491,7 @@ func backfillPostReplyTargets(ctx context.Context, tx *sql.Tx, now string) error
 		return err
 	}
 	for _, r := range found {
-		var payload map[string]any
-		if json.Unmarshal([]byte(r.raw), &payload) != nil {
-			continue
-		}
-		replyID, replyHandle, convID := xsource.ReplyTarget(payload)
+		replyID, replyHandle, convID := replyFieldsFromPostRaw(r.raw)
 		if replyID == "" && replyHandle == "" && convID == "" {
 			continue
 		}
@@ -503,6 +503,117 @@ func backfillPostReplyTargets(ctx context.Context, tx *sql.Tx, now string) error
 	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO app_settings(key,value,updated_at) VALUES(?,'1',?)`, xReplyFieldsMarker, now)
 	return err
+}
+
+// backfillBambinoReplyTargets fills reply columns for Bambino-shaped raw_json
+// that the first reply-field pass missed (nested under $.bambino / $.twitter).
+// It is one-shot via app_settings; do not run against production by hand unless
+// deploying this build — the store opener applies it once.
+func backfillBambinoReplyTargets(ctx context.Context, tx *sql.Tx, now string) error {
+	var done int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM app_settings WHERE key=?`, bambinoReplyFieldsMarker).Scan(&done); err != nil {
+		return err
+	}
+	if done > 0 {
+		return nil
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT id,raw_json FROM posts WHERE source='x' AND deleted_at IS NULL AND json_valid(raw_json)
+		AND json_extract(raw_json,'$.bambino') IS NOT NULL
+		AND (reply_to_status_id IS NULL OR reply_to_handle IS NULL OR conversation_id IS NULL)`)
+	if err != nil {
+		return err
+	}
+	type row struct{ id, raw string }
+	found := []row{}
+	for rows.Next() {
+		var r row
+		if err = rows.Scan(&r.id, &r.raw); err != nil {
+			rows.Close()
+			return err
+		}
+		found = append(found, r)
+	}
+	if err = errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	for _, r := range found {
+		replyID, replyHandle, convID := replyFieldsFromPostRaw(r.raw)
+		if replyID == "" && replyHandle == "" && convID == "" {
+			continue
+		}
+		if _, err = tx.ExecContext(ctx, `UPDATE posts SET reply_to_status_id=COALESCE(reply_to_status_id,?),
+			reply_to_handle=COALESCE(reply_to_handle,?),conversation_id=COALESCE(conversation_id,?) WHERE id=?`,
+			nullable(replyID), nullable(replyHandle), nullable(convID), r.id); err != nil {
+			return err
+		}
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO app_settings(key,value,updated_at) VALUES(?,'1',?)`, bambinoReplyFieldsMarker, now)
+	return err
+}
+
+// replyFieldsFromPostRaw reads reply_to_* candidates from a posts.raw_json
+// document: plain X payloads, or Bambino's {bambino: event|twitter} envelope.
+func replyFieldsFromPostRaw(raw string) (statusID, handle, conversationID string) {
+	var payload map[string]any
+	if json.Unmarshal([]byte(raw), &payload) != nil {
+		return "", "", ""
+	}
+	statusID, handle, conversationID = xsource.ReplyTarget(payload)
+	if statusID != "" || handle != "" || conversationID != "" {
+		return statusID, handle, conversationID
+	}
+	bambino := payload["bambino"]
+	switch v := bambino.(type) {
+	case map[string]any:
+		statusID, handle, conversationID = replyFieldsFromBambinoDoc(v)
+	case string:
+		var nested map[string]any
+		if json.Unmarshal([]byte(v), &nested) == nil {
+			statusID, handle, conversationID = replyFieldsFromBambinoDoc(nested)
+		}
+	}
+	return statusID, handle, conversationID
+}
+
+func replyFieldsFromBambinoDoc(doc map[string]any) (statusID, handle, conversationID string) {
+	if irt, _ := doc["in_reply_to"].(map[string]any); irt != nil {
+		statusID = strings.TrimSpace(stringFromAny(irt["status_id"]))
+		if statusID == "" {
+			statusID = strings.TrimSpace(stringFromAny(irt["statusId"]))
+		}
+		handle = strings.TrimPrefix(strings.TrimSpace(stringFromAny(irt["handle"])), "@")
+		if handle == "" {
+			handle = strings.TrimPrefix(strings.TrimSpace(stringFromAny(irt["screen_name"])), "@")
+		}
+	}
+	twitter, _ := doc["twitter"].(map[string]any)
+	if twitter == nil {
+		twitter = doc
+	}
+	sid, h, conv := xsource.ReplyTarget(twitter)
+	if statusID == "" {
+		statusID = sid
+	}
+	if handle == "" {
+		handle = h
+	}
+	if handle == "" {
+		// Bambino / Twitter bridge often uses in_reply_to_screen_name, which
+		// ReplyTarget does not read (it expects replying_to / replyingTo).
+		handle = strings.TrimPrefix(strings.TrimSpace(stringFromAny(twitter["in_reply_to_screen_name"])), "@")
+	}
+	if conversationID == "" {
+		conversationID = conv
+	}
+	if conversationID == "" {
+		_, _, conversationID = xsource.ReplyTarget(doc)
+	}
+	return statusID, handle, conversationID
+}
+
+func stringFromAny(v any) string {
+	s, _ := v.(string)
+	return s
 }
 
 // backfillRepostTimestamps fills x_reposts.reposted_at for rows written before

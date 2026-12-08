@@ -101,7 +101,10 @@ export interface Post {
   repostedBy?: string[]
   /** An X post that X no longer has; absent for every other post. */
   deletedOnX?: boolean
-  /** The original status of a board repost; the post carries its wording and media. */
+  /**
+   * Legacy board embedding of a reposted status (repost_json). Archive reads
+   * use PostRepost.status instead; the public card head does not follow this.
+   */
   repost?: PostBoardRepost | null
   /** X upstream classification (top_level, self_reply, reply, repost). */
   upstreamKind?: string | null
@@ -115,8 +118,8 @@ export interface Post {
   /** Post archive reads only: an own X post's parent and thread root ids. */
   replyToStatusId?: string | null
   conversationId?: string | null
-  /** The status an own reply answers on the board. */
-  replyTo?: PostReplyTo | null
+  /** Post archive reads only: the status an own reply answers. */
+  replyTo?: PostStatus | null
   /**
    * Post archive reads only: the own accounts' reposts of an own post (a self
    * repost), oldest first; empty for any other post.
@@ -136,14 +139,17 @@ export type PostArchiveKind = "post" | "reply" | "repost" | "all"
 /** Category filter values for the post archive. */
 export type PostKind = PostArchiveKind
 
-/** Target of an X reply on the board, when known from stored raw JSON. */
+/**
+ * Thin board reply target from legacy JSON extract. Archive parents use
+ * PostStatus on Post.replyTo; keep this type for older payloads only.
+ */
 export interface PostReplyTo {
   handle: string | null
   statusId: string | null
   url: string | null
 }
 
-/** The original status of a board repost, before archive normalization. */
+/** Legacy board projection of a reposted status (from repost_json). */
 export interface PostBoardRepost {
   id: string
   authorHandle: string | null

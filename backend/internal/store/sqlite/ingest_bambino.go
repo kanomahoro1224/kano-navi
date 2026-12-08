@@ -61,6 +61,26 @@ type BambinoPost struct {
 	// UpstreamKind is the X status kind (reply, self_reply). Empty leaves a
 	// stored value alone on retry; a first write with no kind stays unset.
 	UpstreamKind string
+	// ReplyToStatusID / ReplyToHandle / ConversationID mirror x_sync's reply
+	// columns so archive reads can assemble a parent without re-parsing raw.
+	ReplyToStatusID string
+	ReplyToHandle   string
+	ConversationID  string
+	// ReplyParent is an optional pooled projection of the status this post
+	// answers, when the collector (or its raw) carried enough of it.
+	ReplyParent *BambinoReplyParent
+}
+
+// BambinoReplyParent is enough of a replied-to status to keep in x_statuses.
+type BambinoReplyParent struct {
+	ID           string
+	AuthorHandle string
+	AuthorName   string
+	AuthorAvatar string
+	Text         string
+	PublishedAt  string
+	URL          string
+	MediaURLs    []string
 }
 
 // BambinoIngestResult reports whether the event changed the stored post.
@@ -156,9 +176,25 @@ func (s *Store) IngestBambinoPost(ctx context.Context, p BambinoPost) (BambinoIn
 			return BambinoIngestResult{}, ErrIngestConflict
 		}
 		if p.IngestHash != "" && ingestHashOf(storedRaw.String) == p.IngestHash {
-			if kind := strings.TrimSpace(p.UpstreamKind); kind != "" {
-				now := ISOTime(time.Now())
-				written, execErr := tx.ExecContext(ctx, `UPDATE posts SET upstream_kind=? WHERE id=? AND (upstream_kind IS NULL OR upstream_kind='')`, kind, p.ID)
+			now := ISOTime(time.Now())
+			kind := strings.TrimSpace(p.UpstreamKind)
+			replyID := strings.TrimSpace(p.ReplyToStatusID)
+			replyHandle := strings.TrimPrefix(strings.TrimSpace(p.ReplyToHandle), "@")
+			convID := strings.TrimSpace(p.ConversationID)
+			if kind != "" || replyID != "" || replyHandle != "" || convID != "" {
+				written, execErr := tx.ExecContext(ctx, `UPDATE posts SET
+					upstream_kind=CASE WHEN upstream_kind IS NULL OR upstream_kind='' THEN NULLIF(?, '') ELSE upstream_kind END,
+					reply_to_status_id=COALESCE(reply_to_status_id, NULLIF(?, '')),
+					reply_to_handle=COALESCE(reply_to_handle, NULLIF(?, '')),
+					conversation_id=COALESCE(conversation_id, NULLIF(?, ''))
+					WHERE id=? AND (
+						((upstream_kind IS NULL OR upstream_kind='') AND ? != '')
+						OR (reply_to_status_id IS NULL AND ? != '')
+						OR (reply_to_handle IS NULL AND ? != '')
+						OR (conversation_id IS NULL AND ? != '')
+					)`,
+					kind, replyID, replyHandle, convID, p.ID,
+					kind, replyID, replyHandle, convID)
 				if execErr != nil {
 					return BambinoIngestResult{}, dbErr(execErr)
 				}
@@ -167,6 +203,9 @@ func (s *Store) IngestBambinoPost(ctx context.Context, p BambinoPost) (BambinoIn
 					return BambinoIngestResult{}, dbErr(rowErr)
 				}
 				if affected == 1 {
+					if err = writeBambinoReplyParent(ctx, tx, p, now); err != nil {
+						return BambinoIngestResult{}, dbErr(err)
+					}
 					if err = bumpRevision(ctx, tx, now); err != nil {
 						return BambinoIngestResult{}, dbErr(err)
 					}
@@ -228,11 +267,14 @@ func (s *Store) IngestBambinoPost(ctx context.Context, p BambinoPost) (BambinoIn
 		repost = string(body)
 	}
 
-	written, err := tx.ExecContext(ctx, `INSERT INTO posts(id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,raw_json,quote_json,repost_json,upstream_kind)
-VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-ON CONFLICT(id) DO UPDATE SET account_handle=excluded.account_handle,type=excluded.type,label=excluded.label,text=excluded.text,published_at=excluded.published_at,url=excluded.url,likes=excluded.likes,reposts=excluded.reposts,replies=excluded.replies,media_url=excluded.media_url,media_alt=excluded.media_alt,raw_json=excluded.raw_json,quote_json=excluded.quote_json,repost_json=excluded.repost_json,upstream_kind=COALESCE(NULLIF(excluded.upstream_kind,''), posts.upstream_kind)
+	replyID := strings.TrimSpace(p.ReplyToStatusID)
+	replyHandle := strings.TrimPrefix(strings.TrimSpace(p.ReplyToHandle), "@")
+	convID := strings.TrimSpace(p.ConversationID)
+	written, err := tx.ExecContext(ctx, `INSERT INTO posts(id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,raw_json,quote_json,repost_json,upstream_kind,reply_to_status_id,reply_to_handle,conversation_id)
+VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+ON CONFLICT(id) DO UPDATE SET account_handle=excluded.account_handle,type=excluded.type,label=excluded.label,text=excluded.text,published_at=excluded.published_at,url=excluded.url,likes=excluded.likes,reposts=excluded.reposts,replies=excluded.replies,media_url=excluded.media_url,media_alt=excluded.media_alt,raw_json=excluded.raw_json,quote_json=excluded.quote_json,repost_json=excluded.repost_json,upstream_kind=COALESCE(NULLIF(excluded.upstream_kind,''), posts.upstream_kind),reply_to_status_id=COALESCE(excluded.reply_to_status_id,posts.reply_to_status_id),reply_to_handle=COALESCE(excluded.reply_to_handle,posts.reply_to_handle),conversation_id=COALESCE(excluded.conversation_id,posts.conversation_id)
 WHERE lower(posts.account_handle)=lower(excluded.account_handle) OR posts.account_handle IS NULL`,
-		p.ID, p.Source, nullable(p.AccountHandle), postType, label, p.Text, p.PublishedAt, p.URL, p.Likes, p.Reposts, p.Replies, nullable(media), nil, nullable(p.RawJSON), nullable(quote), nullable(repost), nullable(strings.TrimSpace(p.UpstreamKind)))
+		p.ID, p.Source, nullable(p.AccountHandle), postType, label, p.Text, p.PublishedAt, p.URL, p.Likes, p.Reposts, p.Replies, nullable(media), nil, nullable(p.RawJSON), nullable(quote), nullable(repost), nullable(strings.TrimSpace(p.UpstreamKind)), nullable(replyID), nullable(replyHandle), nullable(convID))
 	if err != nil {
 		return BambinoIngestResult{}, dbErr(err)
 	}
@@ -263,6 +305,9 @@ WHERE lower(posts.account_handle)=lower(excluded.account_handle) OR posts.accoun
 				return BambinoIngestResult{}, dbErr(err)
 			}
 		}
+	}
+	if err = writeBambinoReplyParent(ctx, tx, p, now); err != nil {
+		return BambinoIngestResult{}, dbErr(err)
 	}
 	if err = bumpRevision(ctx, tx, now); err != nil {
 		return BambinoIngestResult{}, dbErr(err)
@@ -406,4 +451,39 @@ func nonEmptyURLs(urls []string) []string {
 		}
 	}
 	return out
+}
+
+// writeBambinoReplyParent stores a collector-supplied parent status in the
+// x_statuses pool when it carries enough to display (id + handle, and text,
+// media or an avatar). Thin reply ids alone stay on the posts.reply_to_* columns.
+func writeBambinoReplyParent(ctx context.Context, tx *sql.Tx, p BambinoPost, now string) error {
+	parent := p.ReplyParent
+	if parent == nil {
+		return nil
+	}
+	id := strings.TrimSpace(parent.ID)
+	handle := strings.TrimPrefix(strings.TrimSpace(parent.AuthorHandle), "@")
+	if id == "" || handle == "" {
+		return nil
+	}
+	hasBody := strings.TrimSpace(parent.Text) != "" || len(nonEmptyURLs(parent.MediaURLs)) > 0 || validRepostAvatar(parent.AuthorAvatar) != ""
+	if !hasBody {
+		return nil
+	}
+	url := strings.TrimSpace(parent.URL)
+	if url == "" {
+		url = "https://x.com/" + handle + "/status/" + id
+	}
+	url = strings.ReplaceAll(url, "twitter.com", "x.com")
+	q := &xsource.Quote{
+		ID:              id,
+		AuthorHandle:    handle,
+		AuthorName:      strings.TrimSpace(parent.AuthorName),
+		Text:            parent.Text,
+		PublishedAt:     strings.TrimSpace(parent.PublishedAt),
+		URL:             url,
+		MediaURLs:       nonEmptyURLs(parent.MediaURLs),
+		AuthorAvatarURL: validRepostAvatar(parent.AuthorAvatar),
+	}
+	return writeRepliedStatus(ctx, tx, q, p.PublishedAt, now)
 }

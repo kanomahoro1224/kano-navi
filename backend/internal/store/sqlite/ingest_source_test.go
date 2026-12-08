@@ -179,3 +179,89 @@ func TestIngestBambinoPostKeepsExistingKindWhenRetryOmitsIt(t *testing.T) {
 		t.Fatalf("kind=%q text=%q", kind, text)
 	}
 }
+
+func TestIngestBambinoPostWritesReplyColumns(t *testing.T) {
+	_, s := repostTestStore(t)
+	const id = "1900000000000000410"
+	const parent = "1900000000000000409"
+	if _, err := s.IngestBambinoPost(context.Background(), BambinoPost{
+		ID:              id,
+		Source:          "x",
+		AccountHandle:   "kano_2525",
+		Text:            "@fan hi",
+		PublishedAt:     ISOTime(time.Now().UTC().Add(-time.Hour)),
+		URL:             "https://x.com/kano_2525/status/" + id,
+		RawJSON:         `{"ingest_hash":"reply-cols","bambino":{"twitter":{"in_reply_to_status_id":"` + parent + `","in_reply_to_screen_name":"fan"}}}`,
+		UpstreamKind:    "reply",
+		ReplyToStatusID: parent,
+		ReplyToHandle:   "fan",
+		ConversationID:  parent,
+		ReplyParent: &BambinoReplyParent{
+			ID:           parent,
+			AuthorHandle: "fan",
+			AuthorName:   "Fan",
+			Text:         "hello kano",
+			URL:          "https://x.com/fan/status/" + parent,
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var replyID, replyHandle, conv, kind string
+	if err := s.DB().QueryRow(`SELECT COALESCE(reply_to_status_id,''),COALESCE(reply_to_handle,''),COALESCE(conversation_id,''),COALESCE(upstream_kind,'') FROM posts WHERE id=?`, id).Scan(&replyID, &replyHandle, &conv, &kind); err != nil {
+		t.Fatal(err)
+	}
+	if replyID != parent || replyHandle != "fan" || conv != parent || kind != "reply" {
+		t.Fatalf("reply=%q handle=%q conv=%q kind=%q", replyID, replyHandle, conv, kind)
+	}
+	var parentText string
+	if err := s.DB().QueryRow(`SELECT COALESCE(text,'') FROM x_statuses WHERE id=?`, parent).Scan(&parentText); err != nil {
+		t.Fatal(err)
+	}
+	if parentText != "hello kano" {
+		t.Fatalf("pooled parent text=%q", parentText)
+	}
+}
+
+func TestIngestBambinoPostFillsReplyOnDuplicate(t *testing.T) {
+	_, s := repostTestStore(t)
+	ctx := context.Background()
+	const id = "1900000000000000411"
+	const parent = "1900000000000000408"
+	published := ISOTime(time.Now().UTC().Add(-time.Hour))
+	if _, err := s.IngestBambinoPost(ctx, BambinoPost{
+		ID:            id,
+		Source:        "x",
+		AccountHandle: "kano_2525",
+		Text:          "@fan later",
+		PublishedAt:   published,
+		URL:           "https://x.com/kano_2525/status/" + id,
+		RawJSON:       `{"ingest_hash":"dup-reply"}`,
+		IngestHash:    "dup-reply",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.IngestBambinoPost(ctx, BambinoPost{
+		ID:              id,
+		Source:          "x",
+		AccountHandle:   "kano_2525",
+		Text:            "@fan later",
+		PublishedAt:     published,
+		URL:             "https://x.com/kano_2525/status/" + id,
+		RawJSON:         `{"ingest_hash":"dup-reply"}`,
+		IngestHash:      "dup-reply",
+		UpstreamKind:    "reply",
+		ReplyToStatusID: parent,
+		ReplyToHandle:   "fan",
+		ConversationID:  parent,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var replyID, replyHandle, kind string
+	if err := s.DB().QueryRow(`SELECT COALESCE(reply_to_status_id,''),COALESCE(reply_to_handle,''),COALESCE(upstream_kind,'') FROM posts WHERE id=?`, id).Scan(&replyID, &replyHandle, &kind); err != nil {
+		t.Fatal(err)
+	}
+	if replyID != parent || replyHandle != "fan" || kind != "reply" {
+		t.Fatalf("reply=%q handle=%q kind=%q", replyID, replyHandle, kind)
+	}
+}
+

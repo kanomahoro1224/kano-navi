@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	xsource "github.com/yexca/kano-navi/backend/internal/source/x"
+	"github.com/yexca/kano-navi/backend/internal/store/sqlite"
 )
 
 type batchRequest struct {
@@ -99,6 +100,149 @@ func replyToOf(event eventRequest) (statusID, handle string) {
 		return statusID, handle
 	}
 	return replyToFromRaw(event.Raw)
+}
+
+// conversationOf reads a conversation / thread root id from the event raw.
+func conversationOf(event eventRequest) string {
+	if len(event.Raw) == 0 {
+		return ""
+	}
+	var doc map[string]any
+	if json.Unmarshal(event.Raw, &doc) != nil {
+		return ""
+	}
+	twitter, _ := doc["twitter"].(map[string]any)
+	if twitter == nil {
+		twitter = doc
+	}
+	for _, key := range []string{"conversation_id", "conversationID", "conversationId"} {
+		if text := rawReplyString(twitter, key); text != "" {
+			return text
+		}
+		if text := rawReplyString(doc, key); text != "" {
+			return text
+		}
+	}
+	return ""
+}
+
+// replyParentOf builds a pooled parent when the collector nested a full status
+// (quote-shaped) under in_reply_to / raw. Thin id+handle alone returns nil.
+func replyParentOf(event eventRequest) *sqlite.BambinoReplyParent {
+	statusID, handle := replyToOf(event)
+	var parent *sqlite.BambinoReplyParent
+	if event.InReplyTo != nil {
+		// no full body on the typed field today; fall through to raw
+	}
+	if nested := nestedParentFromRaw(event.Raw); nested != nil {
+		parent = nested
+	}
+	if parent == nil {
+		return nil
+	}
+	if parent.ID == "" {
+		parent.ID = statusID
+	}
+	if parent.AuthorHandle == "" {
+		parent.AuthorHandle = handle
+	}
+	if parent.ID == "" || parent.AuthorHandle == "" {
+		return nil
+	}
+	if strings.TrimSpace(parent.Text) == "" && len(parent.MediaURLs) == 0 && parent.AuthorAvatar == "" {
+		return nil
+	}
+	return parent
+}
+
+func nestedParentFromRaw(raw json.RawMessage) *sqlite.BambinoReplyParent {
+	if len(raw) == 0 {
+		return nil
+	}
+	var doc map[string]any
+	if json.Unmarshal(raw, &doc) != nil {
+		return nil
+	}
+	candidates := []any{
+		doc["in_reply_to"],
+		doc["replying_to_status"],
+		doc["reply_to"],
+	}
+	if twitter, _ := doc["twitter"].(map[string]any); twitter != nil {
+		candidates = append(candidates,
+			twitter["in_reply_to"],
+			twitter["replying_to_status"],
+			twitter["reply_to"],
+			twitter["legacy"],
+		)
+	}
+	for _, c := range candidates {
+		m, _ := c.(map[string]any)
+		if m == nil {
+			continue
+		}
+		// Skip pure id maps without wording/media/avatar.
+		text := rawReplyString(m, "text", "full_text", "fullText")
+		avatar := rawReplyString(m, "avatar_url", "avatarUrl", "profile_image_url_https", "profileImageUrl")
+		id := rawReplyString(m, "status_id", "statusId", "id", "id_str", "post")
+		handle := strings.TrimPrefix(rawReplyString(m, "handle", "screen_name", "screenName", "author_handle"), "@")
+		if author, _ := m["author"].(map[string]any); author != nil {
+			if handle == "" {
+				handle = strings.TrimPrefix(rawReplyString(author, "handle", "screen_name", "screenName"), "@")
+			}
+			if avatar == "" {
+				avatar = rawReplyString(author, "avatar_url", "avatarUrl", "profile_image_url_https")
+			}
+		}
+		media := mediaURLsFromAny(m["media"])
+		if text == "" && len(media) == 0 && avatar == "" {
+			continue
+		}
+		if id == "" && handle == "" {
+			continue
+		}
+		name := rawReplyString(m, "display_name", "displayName", "name", "author_name")
+		if author, _ := m["author"].(map[string]any); author != nil && name == "" {
+			name = rawReplyString(author, "display_name", "displayName", "name")
+		}
+		published := rawReplyString(m, "published_at", "publishedAt", "created_at", "createdAt")
+		url := rawReplyString(m, "url")
+		return &sqlite.BambinoReplyParent{
+			ID:           id,
+			AuthorHandle: handle,
+			AuthorName:   name,
+			AuthorAvatar: avatar,
+			Text:         text,
+			PublishedAt:  published,
+			URL:          url,
+			MediaURLs:    media,
+		}
+	}
+	return nil
+}
+
+func mediaURLsFromAny(v any) []string {
+	switch items := v.(type) {
+	case []any:
+		out := make([]string, 0, len(items))
+		for _, item := range items {
+			switch m := item.(type) {
+			case string:
+				if u := strings.TrimSpace(m); u != "" {
+					out = append(out, u)
+				}
+			case map[string]any:
+				if u := rawReplyString(m, "url", "preview_url", "previewUrl", "media_url_https"); u != "" {
+					out = append(out, u)
+				}
+			}
+		}
+		return out
+	case []string:
+		return items
+	default:
+		return nil
+	}
 }
 
 func replyToFromRaw(raw json.RawMessage) (statusID, handle string) {

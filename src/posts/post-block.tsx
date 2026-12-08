@@ -156,9 +156,7 @@ export function PostBlock({
     <div className={`posts-block${posts.length > 1 ? " is-thread" : ""}`}>
       {posts.map((post, index) => {
         const parent =
-          index === 0 && post.kind === "reply"
-            ? (post.replyTo as PostStatus | null | undefined)
-            : null
+          index === 0 && post.kind === "reply" ? post.replyTo : null
         return (
           <div
             key={post.id}

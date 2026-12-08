@@ -419,6 +419,9 @@ func TestNormalizeSelfReply(t *testing.T) {
 	if post.UpstreamKind != "self_reply" {
 		t.Fatalf("upstream_kind = %q, want self_reply", post.UpstreamKind)
 	}
+	if post.ReplyToStatusID != "1849999999999999998" || post.ReplyToHandle != "kano_2525" {
+		t.Fatalf("reply fields = %q @%q", post.ReplyToStatusID, post.ReplyToHandle)
+	}
 }
 
 func TestNormalizeReplyToSomeoneElse(t *testing.T) {
@@ -431,17 +434,26 @@ func TestNormalizeReplyToSomeoneElse(t *testing.T) {
 	if post.UpstreamKind != "reply" {
 		t.Fatalf("upstream_kind = %q, want reply", post.UpstreamKind)
 	}
+	if post.ReplyToStatusID != "1849999999999999997" || post.ReplyToHandle != "L0_1N" {
+		t.Fatalf("reply fields = %q @%q", post.ReplyToStatusID, post.ReplyToHandle)
+	}
 }
 
 func TestNormalizeReplyFromRawMetadata(t *testing.T) {
 	event := baseEvent()
-	event.Raw = json.RawMessage(`{"twitter":{"replying_to":"kano_2525","replying_to_status":"1849999999999999998"}}`)
+	event.Raw = json.RawMessage(`{"twitter":{"replying_to":"kano_2525","replying_to_status":"1849999999999999998","conversation_id":"1849999999999999990"}}`)
 	post, hash, reject := normalize(event, time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC))
 	if reject != nil {
 		t.Fatalf("reject = %+v", reject)
 	}
 	if post.UpstreamKind != "self_reply" {
 		t.Fatalf("upstream_kind = %q, want self_reply", post.UpstreamKind)
+	}
+	if post.ReplyToStatusID != "1849999999999999998" || post.ReplyToHandle != "kano_2525" {
+		t.Fatalf("reply fields = %q @%q", post.ReplyToStatusID, post.ReplyToHandle)
+	}
+	if post.ConversationID != "1849999999999999990" {
+		t.Fatalf("conversation_id = %q", post.ConversationID)
 	}
 	plain := baseEvent()
 	_, plainHash, reject := normalize(plain, time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC))

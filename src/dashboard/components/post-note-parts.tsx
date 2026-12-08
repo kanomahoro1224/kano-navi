@@ -48,7 +48,7 @@ export function Engagement({
   locale,
   t,
 }: {
-  post: Omit<Post, "replyTo">
+  post: Post
   locale: Locale
   t: Translator
 }) {

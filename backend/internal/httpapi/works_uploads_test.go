@@ -44,7 +44,7 @@ func TestWorksUploadsJoinStoredVideosByID(t *testing.T) {
 		}
 	}
 	payload := decodeObject(t, recorder)
-	if payload["updatedAt"] != works.Packaged().UpdatedAt || payload["revision"] != float64(7) {
+	if payload["updatedAt"] != works.Packaged().UpdatedAt || payload["revision"] != float64(7) || payload["showDeleted"] != false {
 		t.Fatalf("payload=%#v", payload)
 	}
 	uploads := payload["uploads"].(map[string]any)
@@ -61,6 +61,20 @@ func TestWorksUploadsJoinStoredVideosByID(t *testing.T) {
 
 	if recorder := request(t, handler, http.MethodPost, "/api/works/uploads"); recorder.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("POST status=%d", recorder.Code)
+	}
+}
+
+// The operator's setting for deleted uploads reaches the page, and the stored
+// videos stay in the answer either way.
+func TestWorksUploadsReportTheDeletedUploadsSetting(t *testing.T) {
+	_, id := packagedVideo(t, works.YouTube)
+	handler := archiveHandler(t, `
+		INSERT INTO videos (id,source,title,published_at,url,availability) VALUES
+		 ('`+id+`','youtube','Synthetic','2026-01-01T00:00:00Z','https://www.youtube.com/watch?v=`+id+`','removed');
+		INSERT INTO app_settings (key,value,updated_at) VALUES ('works_show_deleted','1','');`)
+	payload := decodeObject(t, request(t, handler, http.MethodGet, "/api/works/uploads"))
+	if payload["showDeleted"] != true || len(payload["uploads"].(map[string]any)) != 1 {
+		t.Fatalf("payload=%#v", payload)
 	}
 }
 

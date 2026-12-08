@@ -20,9 +20,15 @@ export function playLabel(item: Pick<MediaItem, "kind">, t: Translator) {
   return t(item.kind === "gif" ? "feed.playGif" : "feed.playVideo")
 }
 
-/** A set for the viewer, its videos and GIFs linked to the page they play on. */
-export function linkedMedia(media: MediaItem[], href: string): MediaItem[] {
-  return media.map((item) => (isPlayable(item) ? { ...item, href } : item))
+/** A set for the viewer, its videos and GIFs without a cached file linked. */
+export function linkedMedia(
+  media: MediaItem[],
+  href: string | null,
+): MediaItem[] {
+  if (!href) return media
+  return media.map((item) =>
+    isPlayable(item) && !item.videoUrl ? { ...item, href } : item,
+  )
 }
 
 /** The mark over a video's or GIF's still: a play button or a GIF tag. */
@@ -42,17 +48,36 @@ export function MediaKindMark({ kind }: { kind?: MediaItem["kind"] }) {
   return null
 }
 
-/**
- * One image of a post in the viewer. A video's or GIF's still carries its
- * mark and opens the page it plays on.
- */
+/** One image in the viewer; cached videos and GIFs play there. */
 export function PostMediaView({
   item,
   t,
 }: {
-  item: Pick<MediaItem, "url" | "alt" | "kind" | "href">
+  item: Pick<
+    MediaItem,
+    "url" | "alt" | "kind" | "href" | "videoUrl" | "width" | "height"
+  >
   t: Translator
 }) {
+  if (item.videoUrl && isPlayable(item)) {
+    const gif = item.kind === "gif"
+    return (
+      <video
+        key={item.videoUrl}
+        src={item.videoUrl}
+        poster={item.url || undefined}
+        width={item.width ?? undefined}
+        height={item.height ?? undefined}
+        aria-label={item.alt || playLabel(item, t)}
+        controls={!gif}
+        loop={gif}
+        muted={gif}
+        autoPlay
+        playsInline
+        preload="metadata"
+      />
+    )
+  }
   const image = <img src={item.url || undefined} alt={item.alt || ""} />
   return item.href && isPlayable(item) ? (
     <ExternalLink
@@ -69,7 +94,7 @@ export function PostMediaView({
 }
 
 /** Ready local media can open in the viewer; anything else stays labelled. */
-export function postMedia(post: Post): MediaItem[] {
+export function postMedia(post: Omit<Post, "replyTo">): MediaItem[] {
   if (Array.isArray(post.media) && post.media.length) return post.media
   return post.mediaUrl
     ? [
@@ -83,10 +108,7 @@ export function postMedia(post: Post): MediaItem[] {
     : []
 }
 
-// A post shows four images; the last tile counts the rest ("+N").
 const MEDIA_TILES = 4
-// A lone image keeps its own shape between these bounds; past them it sits
-// whole on a blurred copy of itself.
 const LONE_WIDEST = 2
 const LONE_TALLEST_BOARD = 1
 const LONE_TALLEST_FULL = 3 / 4
@@ -103,11 +125,7 @@ export function loneImageFrame(
   return { ratio, letterboxed: Math.abs(ratio - natural) / natural > 0.02 }
 }
 
-/**
- * A post's or a full quote's images: a lone image in its own shape, two to
- * four in one frame, and "+N" on the fourth for the rest. A photo opens the
- * viewer, which reaches every image; a video's or GIF's still plays on X.
- */
+/** A post's or a full quote's images, with "+N" on the fourth for the rest. */
 export function MediaGrid({
   media,
   href,
@@ -117,14 +135,10 @@ export function MediaGrid({
   onOpenMedia,
   t,
 }: {
-  /** The set with its videos linked (see linkedMedia). */
   media: MediaItem[]
-  /** The page a video or GIF plays on. */
-  href: string
-  /** The archive and the full post allow a taller lone image. */
+  href: string | null
   full: boolean
   sizes: string
-  /** The opener's accessible name before its number ("Open image 2"). */
   openLabel: string
   onOpenMedia: (media: MediaItem[], index: number) => void
   t: Translator
@@ -183,9 +197,7 @@ export function MediaGrid({
             ) : null}
           </>
         )
-        // The tile that counts the hidden images opens the viewer, which
-        // reaches them, whatever it shows.
-        return isPlayable(item) && !more ? (
+        return href && item.href && isPlayable(item) && !more ? (
           <ExternalLink
             className="media-opener is-playable"
             key={item.id || item.url}

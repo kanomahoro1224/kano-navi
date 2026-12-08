@@ -54,7 +54,7 @@ func (a *Adapter) discover(ctx context.Context, account string, opts Options, cu
 		default:
 			continue
 		}
-		if err == nil && len(found.ids) == 0 && method != DiscoveryAPI {
+		if err == nil && len(found.ids) == 0 && len(found.reposts) == 0 && method != DiscoveryAPI {
 			err = &Error{Code: ErrEmptyListing}
 		}
 		if err != nil {

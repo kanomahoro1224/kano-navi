@@ -170,7 +170,7 @@ func TestDetailRepostSoftDeletesTheStoredPost(t *testing.T) {
 		t.Fatal("the account's other post was deleted")
 	}
 	// No reader shows the deleted post or its schedule-image candidate.
-	archive, err := f.s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "", 1, 50)
+	archive, err := f.s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "", "", 1, 50)
 	if err != nil {
 		t.Fatal(err)
 	}

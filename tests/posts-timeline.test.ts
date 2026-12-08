@@ -1,17 +1,18 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import type { ArchiveMonth } from "../src/types.ts"
+import type { ArchiveMonth, Post } from "../src/types.ts"
+import { groupBlocksByDay } from "../src/posts/blocks.ts"
 import {
   accountSpan,
   activityLevel,
   activityScale,
   activityYears,
-  groupPostsByDay,
+  archiveAccounts,
   nearestMonth,
 } from "../src/posts/timeline.ts"
 
 const post = (id: string, publishedAt: string) =>
-  ({ id, publishedAt }) as Parameters<typeof groupPostsByDay>[0][number]
+  ({ id, publishedAt, source: "x", text: id }) as Post
 
 const months: ArchiveMonth[] = [
   { month: "2024-11", total: 3, counts: { kano_example: 3 } },
@@ -20,7 +21,7 @@ const months: ArchiveMonth[] = [
 ]
 
 test("posts fall under their Japan month and day, newest first", () => {
-  const grouped = groupPostsByDay([
+  const grouped = groupBlocksByDay([
     // 00:30 on 1 November in Japan is still 31 October in UTC.
     post("a", "2026-10-31T15:30:00Z"),
     post("b", "2026-10-31T14:59:00Z"),
@@ -31,7 +32,7 @@ test("posts fall under their Japan month and day, newest first", () => {
   assert.deepEqual(
     grouped.map(({ month, days }) => ({
       month,
-      days: days.map(({ day, posts }) => [day, posts.map(({ id }) => id)]),
+      days: days.map(({ day, blocks }) => [day, blocks.map(({ key }) => key)]),
     })),
     [
       { month: "2026-11", days: [["2026-11-01", ["a"]]] },
@@ -99,4 +100,20 @@ test("a chosen month falls back to the account's nearest earlier month", () => {
   assert.equal(nearestMonth(months, null, "unit_example"), "2025-02")
   assert.equal(nearestMonth(months, null, null), "2025-04")
   assert.equal(nearestMonth(months, "2025-04", "missing"), null)
+})
+
+test("bilibili takes the third account card, before the archive-only ones", () => {
+  assert.deepEqual(
+    archiveAccounts(["kano_example", "unit_example", "old_example"], ["123"]),
+    [
+      { handle: "kano_example", bilibili: false },
+      { handle: "unit_example", bilibili: false },
+      { handle: "123", bilibili: true },
+      { handle: "old_example", bilibili: false },
+    ],
+  )
+  assert.deepEqual(archiveAccounts(["kano_example"], ["123"]), [
+    { handle: "kano_example", bilibili: false },
+    { handle: "123", bilibili: true },
+  ])
 })

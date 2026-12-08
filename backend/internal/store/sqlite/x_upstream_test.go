@@ -104,7 +104,7 @@ func TestGoneStatusMarksThePostDeletedUpstreamUntilItIsReadAgain(t *testing.T) {
 		for _, asset := range assets {
 			schedule = schedule || asset.ID == "schedule-x-"+post.ID
 		}
-		page, archiveErr := s.GetPostTimeline(ctx, "", "", 1, 50)
+		page, archiveErr := s.GetPostTimeline(ctx, "", "", "", 1, 50)
 		if archiveErr != nil {
 			t.Fatal(archiveErr)
 		}
@@ -132,6 +132,13 @@ func TestGoneStatusMarksThePostDeletedUpstreamUntilItIsReadAgain(t *testing.T) {
 	if err = s.WriteXRecent(ctx, "kano", gone, true); err != nil {
 		t.Fatal(err)
 	}
+	// The public pages show the posts X no longer has while the operator's
+	// setting shows them.
+	testutil.Exec(t, p, `INSERT INTO app_settings(key,value,updated_at) VALUES(?,'1',?)`, PostsShowDeletedSetting, now.Format(time.RFC3339))
+	if board, archive, schedule, mark := shown(); strings.Join(board, ",") != post.ID+","+kept.ID || len(archive) != 2 || !schedule || mark == nil {
+		t.Fatalf("after gone, shown: board=%v archive=%v schedule=%v mark=%v", board, archive, schedule, mark)
+	}
+	testutil.Exec(t, p, `INSERT INTO app_settings(key,value,updated_at) VALUES(?,'0',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, PostsShowDeletedSetting, now.Format(time.RFC3339))
 	board, archive, schedule, mark := shown()
 	if strings.Join(board, ",") != kept.ID || strings.Join(archive, ",") != kept.ID || schedule || mark == nil {
 		t.Fatalf("after gone: board=%v archive=%v schedule=%v mark=%v", board, archive, schedule, mark)
@@ -147,7 +154,7 @@ func TestGoneStatusMarksThePostDeletedUpstreamUntilItIsReadAgain(t *testing.T) {
 			t.Fatalf("%s = %q, want %q (err=%v)", query, got, want, err)
 		}
 	}
-	if months, _, monthsErr := s.GetPostMonths(ctx); monthsErr != nil || len(months) != 1 || months[0].Total != 1 {
+	if months, _, monthsErr := s.GetPostMonths(ctx, ""); monthsErr != nil || len(months) != 1 || months[0].Total != 1 {
 		t.Fatalf("months=%+v err=%v", months, monthsErr)
 	}
 

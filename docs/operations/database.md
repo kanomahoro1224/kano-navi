@@ -92,38 +92,42 @@ manual confirmation, edit, delete, profile-media selection/upload, SQL, file, or
 arbitrary URL-proxy operation. A page refresh or revision request never performs
 an external fetch.
 
-## X Account Exports
+## X Reference Archive
 
-[Account exports](../architecture/sources/x-accounts.md#account-exports) add an X
-account's posts from a browser exporter's files, `<handle>.json` and
-`<handle>-media.zip`, and mark as unlisted, off the public pages, the posts
-an earlier third-party import filed under the account that the export does
-not list. Back up data/ first, then:
+The maintainer's `kano_official` collection keeps the reference X archive in
+its `posts/` directory. Back up `data/` first, then import it with
+`kano-go x-archive import -from <kano_official>/posts`, first with
+`-dry-run`, which counts what the import would write: posts added and
+updated, posts kept as stored, deletions the archive adds, reposts, earlier
+versions of edited posts retired, archive-only accounts added, records left
+out and the media assets waiting for a file the archive holds. The real run
+then copies those files into `data/x/sha256/`. An interrupted copy resumes
+on a rerun, and a rerun of a finished import changes nothing more.
+[Reference archive](../architecture/sources/x-accounts.md#reference-archive)
+describes what the import writes.
 
-1. Copy the exports into an ignored directory of the deployment, such as
-   `data/imports/x/`.
-2. Count the work without writing:
-   `docker compose run --rm kano x-archive import -dir /app/data/imports/x -dry-run`
-   (locally `kano-go x-archive import -dir data/imports/x -dry-run`).
-   `-account <handle>` limits the run to named exports.
-3. Run it again without `-dry-run`. It may run while the service runs; the
-   board shows the change at its next revision. An account outside
-   `X_HANDLES` becomes an archive-only account.
-4. Copy the database to a workstation and read the unlisted posts there:
+### Unlisted Posts Review
+
+To review the `unlisted` posts an earlier import left, back up `data/` first,
+then:
+
+1. Copy the database to a workstation and read the unlisted posts there:
    `kano-go x-archive check -database <copy> -out decisions.jsonl`, with
    `-capture <directory>` naming the earlier import's capture when it is at
    hand, so its marked reposts need no request. The run is
    long (6 seconds or more per post) and can stop and resume at any time; a
    rerun appends to the same file. `-limit` reads only that many posts, and
    `-interval`, `-min-interval` and `-max-interval` change the pace.
-5. Copy `decisions.jsonl` to the deployment and apply it with
+2. Copy `decisions.jsonl` to the deployment and apply it with
    `x-archive apply -in <file>`, first with `-dry-run`. Each post records
    what X said it is: own posts and thread replies are shown again, gone
-   posts are marked deleted on X, and the rest stay off the public pages; the
+   posts are marked deleted on X, which the public pages show only while
+   the console's Show posts deleted on X is on, and the rest stay off the
+   public pages; the
    console's post list shows each with its state for an operator's
    decision.
 
-The exports and the decisions file stay out of Git like the rest of data/.
+The decisions file stays out of Git like the rest of `data/`.
 
 ## Related Docs
 

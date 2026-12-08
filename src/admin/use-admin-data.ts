@@ -86,16 +86,15 @@ import type {
   VideoHistory,
   VideoMergeSuggestion,
   BilibiliFormReview,
-  WorksCoverStatus,
-  WorksMergeConflict,
-  WorksRecentReport,
   SyncSettingField,
   SyncSettings,
   WebBotAuthStatus,
   YTDLPStatus,
 } from "@/admin/types"
+import type { PostSettings } from "@/admin/visibility-types"
 import { pushClient } from "@/admin/push-client"
 import type { TOTPEnrollment, TOTPStatus } from "@/admin/totp-types"
+import { worksEndpoints } from "@/admin/works-endpoints"
 
 type Runner = <T>(
   key: string,
@@ -160,7 +159,7 @@ function createClient(run: Runner, slow: Runner) {
     visitorRegion: () => get<VisitorRegionSettings>("/settings/visitor-region"),
     variantStatus: (refresh = false) =>
       get<VariantStatus>(`/media/variants${refresh ? "?refresh=1" : ""}`),
-    worksCovers: () => get<WorksCoverStatus>("/media/works-covers"),
+    ...worksEndpoints(get, send),
     updateVisitorRegion: (settings: VisitorRegionSettings) =>
       send<VisitorRegionSettings>("PUT", "/settings/visitor-region", settings),
     runs: (page: number) =>
@@ -362,6 +361,9 @@ function createClient(run: Runner, slow: Runner) {
         `/posts/${enc(id)}/schedule-image`,
         body,
       ),
+    postSettings: () => get<PostSettings>("/posts/settings"),
+    updatePostSettings: (settings: PostSettings) =>
+      send<PostSettings>("PUT", "/posts/settings", settings),
     setPostVisibility: (id: string, visibility: PostVisibility) =>
       send<{ state: unknown }>("PUT", `/posts/${enc(id)}/visibility`, {
         visibility,
@@ -451,9 +453,6 @@ function createClient(run: Runner, slow: Runner) {
     videoMerges: () => get<{ items: VideoMergeSuggestion[] }>("/videos/merges"),
     /** Bilibili uploads waiting for the operator's form decision. */
     videoForms: () => get<{ items: BilibiliFormReview[] }>("/videos/forms"),
-    worksConflicts: () =>
-      get<{ items: WorksMergeConflict[] }>("/videos/works-conflicts"),
-    worksRecent: () => get<WorksRecentReport>("/videos/works-recent"),
     /** One upload's merge state and candidates, whatever its state. */
     uploadMerges: (id: string) =>
       get<{ items: VideoMergeSuggestion[] }>(`/videos/${enc(id)}/merges`),

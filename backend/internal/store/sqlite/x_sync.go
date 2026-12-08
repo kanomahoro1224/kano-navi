@@ -73,9 +73,14 @@ func (s *Store) WriteXRecentReport(ctx context.Context, account string, result x
 			lookupErr := tx.QueryRowContext(ctx, `SELECT 1 FROM posts WHERE id=?`, p.ID).Scan(&exists)
 			if lookupErr == nil {
 				kept[p.ID] = true
-				listed, clearErr := recordXUpstreamState(ctx, tx, account, p.ID, p.Kind)
+				listed, clearErr := recordXUpstreamState(ctx, tx, account, p.ID, p.Kind, p.ReplyToStatusID, p.ReplyToHandle, p.ConversationID)
 				if clearErr != nil {
 					return out, ErrSourceWrite
+				}
+				if p.ReplyParent != nil {
+					if err = writeRepliedStatus(ctx, tx, p.ReplyParent, p.PublishedAt, now); err != nil {
+						return out, ErrSourceWrite
+					}
 				}
 				changed = changed || listed
 				continue
@@ -104,7 +109,7 @@ func (s *Store) WriteXRecentReport(ctx context.Context, account string, result x
 		case xsource.DroppedForeign:
 			// The answer carries the status, so it exists; another author
 			// wrote it.
-			marked, markErr = recordXUpstreamState(ctx, tx, account, dropped.ID, xsource.StatusForeign)
+			marked, markErr = recordXUpstreamState(ctx, tx, account, dropped.ID, xsource.StatusForeign, "", "", "")
 		}
 		if markErr != nil {
 			return out, ErrSourceWrite
@@ -153,13 +158,24 @@ func (s *Store) WriteXRecentReport(ctx context.Context, account string, result x
 
 // recordXUpstreamState records what an answer that carried an own stored
 // post's status says: the status exists, so its deleted-upstream mark is
-// cleared, and its kind, when the answer tells one, replaces the stored
-// one. It reports whether either changed. A promoted or soft-deleted post
-// is left alone.
-func recordXUpstreamState(ctx context.Context, tx *sql.Tx, account, id, kind string) (bool, error) {
-	return execChanged(ctx, tx, `UPDATE posts SET upstream_deleted_at=NULL,upstream_kind=COALESCE(?,upstream_kind)
+// cleared, its kind replaces the stored one when known, and any missing
+// reply target metadata is filled. It reports whether the row changed. A
+// promoted or soft-deleted post is left alone.
+func recordXUpstreamState(ctx context.Context, tx *sql.Tx, account, id, kind, replyToID, replyToHandle, conversationID string) (bool, error) {
+	return execChanged(ctx, tx, `UPDATE posts SET upstream_deleted_at=NULL,
+		upstream_kind=COALESCE(?,upstream_kind),
+		reply_to_status_id=COALESCE(reply_to_status_id,?),
+		reply_to_handle=COALESCE(reply_to_handle,?),
+		conversation_id=COALESCE(conversation_id,?)
 		WHERE id=? AND source='x' AND lower(account_handle)=lower(?) AND promoted_at IS NULL AND deleted_at IS NULL
-		AND (upstream_deleted_at IS NOT NULL OR upstream_kind IS NOT COALESCE(?,upstream_kind))`, nullable(kind), id, account, nullable(kind))
+		AND (upstream_deleted_at IS NOT NULL
+			OR upstream_kind IS NOT COALESCE(?,upstream_kind)
+			OR reply_to_status_id IS NOT COALESCE(reply_to_status_id,?)
+			OR reply_to_handle IS NOT COALESCE(reply_to_handle,?)
+			OR conversation_id IS NOT COALESCE(conversation_id,?))`,
+		nullable(kind), nullable(replyToID), nullable(replyToHandle), nullable(conversationID),
+		id, account,
+		nullable(kind), nullable(replyToID), nullable(replyToHandle), nullable(conversationID))
 }
 
 // execChanged runs an update and reports whether it changed a row.
@@ -173,14 +189,16 @@ func execChanged(ctx context.Context, tx *sql.Tx, query string, args ...any) (bo
 }
 
 // writeXState replaces the account's incremental sync state: the pending
-// queue, its retries, the timeline gap and a cursor that only moves forward.
+// queue, its retries, the timeline gap, the last successful repost feed read
+// and a cursor that only moves forward.
 func writeXState(ctx context.Context, tx *sql.Tx, account string, result xsource.Result, success bool, now string) error {
 	var oldMetadata string
 	_ = tx.QueryRowContext(ctx, "SELECT COALESCE(metadata_json,'') FROM sync_state WHERE source='x' AND account_id=?", account).Scan(&oldMetadata)
 	pending := append([]string(nil), result.PendingIDs...)
 	var old struct {
-		Pending []any                           `json:"pendingStatusIds"`
-		Retries map[string]xsource.PendingRetry `json:"pendingRetries"`
+		Pending    []any                           `json:"pendingStatusIds"`
+		Retries    map[string]xsource.PendingRetry `json:"pendingRetries"`
+		FeedReadAt string                          `json:"repostFeedReadAt"`
 	}
 	if oldMetadata != "" {
 		// A field of another shape is skipped and the rest still read.
@@ -231,6 +249,13 @@ func writeXState(ctx context.Context, tx *sql.Tx, account string, result xsource
 	if result.Gap != nil {
 		metadata["timelineGap"] = result.Gap
 	}
+	// The last successful repost feed read is written with the reposts it
+	// saw, at the time they are first seen, and kept until the next one.
+	if result.RepostFeedRead {
+		metadata["repostFeedReadAt"] = now
+	} else if old.FeedReadAt != "" {
+		metadata["repostFeedReadAt"] = old.FeedReadAt
+	}
 	metaBytes, _ := json.Marshal(metadata)
 	var oldID, oldTime string
 	_ = tx.QueryRowContext(ctx, "SELECT COALESCE(cursor_id,''),COALESCE(cursor_time,'') FROM sync_state WHERE source='x' AND account_id=?", account).Scan(&oldID, &oldTime)
@@ -272,7 +297,7 @@ func writeXPostAs(ctx context.Context, tx *sql.Tx, account string, p xsource.Pos
 	if len(p.MediaURLs) > 0 {
 		media = p.MediaURLs[0]
 	}
-	written, err := tx.ExecContext(ctx, `INSERT INTO posts(id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,raw_json,quote_json,upstream_kind) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET account_handle=excluded.account_handle,type=excluded.type,label=excluded.label,text=excluded.text,published_at=excluded.published_at,url=excluded.url,likes=excluded.likes,reposts=excluded.reposts,replies=excluded.replies,media_url=excluded.media_url,media_alt=excluded.media_alt,raw_json=excluded.raw_json,quote_json=excluded.quote_json,upstream_deleted_at=NULL,upstream_kind=COALESCE(excluded.upstream_kind,posts.upstream_kind) WHERE lower(posts.account_handle)=lower(excluded.account_handle) OR posts.account_handle IS NULL`, p.ID, "x", account, p.Type, p.Label, p.Text, p.PublishedAt, p.URL, p.Likes, p.Reposts, p.Replies, nullable(media), nullable(p.MediaAlt), string(raw), quoteJSON(p.Quote), nullable(p.Kind))
+	written, err := tx.ExecContext(ctx, `INSERT INTO posts(id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,raw_json,quote_json,upstream_kind,reply_to_status_id,reply_to_handle,conversation_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET account_handle=excluded.account_handle,type=excluded.type,label=excluded.label,text=excluded.text,published_at=excluded.published_at,url=excluded.url,likes=excluded.likes,reposts=excluded.reposts,replies=excluded.replies,media_url=excluded.media_url,media_alt=excluded.media_alt,raw_json=excluded.raw_json,quote_json=excluded.quote_json,upstream_deleted_at=NULL,upstream_kind=COALESCE(excluded.upstream_kind,posts.upstream_kind),reply_to_status_id=COALESCE(excluded.reply_to_status_id,posts.reply_to_status_id),reply_to_handle=COALESCE(excluded.reply_to_handle,posts.reply_to_handle),conversation_id=COALESCE(excluded.conversation_id,posts.conversation_id) WHERE lower(posts.account_handle)=lower(excluded.account_handle) OR posts.account_handle IS NULL`, p.ID, "x", account, p.Type, p.Label, p.Text, p.PublishedAt, p.URL, p.Likes, p.Reposts, p.Replies, nullable(media), nullable(p.MediaAlt), string(raw), quoteJSON(p.Quote), nullable(p.Kind), nullable(p.ReplyToStatusID), nullable(p.ReplyToHandle), nullable(p.ConversationID))
 	if err != nil {
 		return false, err
 	}
@@ -281,22 +306,30 @@ func writeXPostAs(ctx context.Context, tx *sql.Tx, account string, p xsource.Pos
 	} else if count != 1 {
 		return false, nil
 	}
-	if _, err = tx.ExecContext(ctx, `DELETE FROM media_links WHERE owner_type='post' AND owner_id=? AND role IN ('post-image',?)`, p.ID, roleQuoteImage); err != nil {
+	if _, err = tx.ExecContext(ctx, `DELETE FROM media_links WHERE owner_type='post' AND owner_id=? AND role IN ('post-image',?,?,?)`, p.ID, roleQuoteImage, rolePostVideo, roleQuoteVideo); err != nil {
 		return false, err
 	}
 	for i, u := range p.MediaURLs {
 		if err = writeMediaCandidate(ctx, tx, p.ID, u, kindAt(p.MediaKinds, i), i, now); err != nil {
 			return false, err
 		}
+		if err = writeVideoFile(ctx, tx, p.ID, rolePostVideo, kindAt(p.MediaVideoURLs, i), kindAt(p.MediaKinds, i), i, now); err != nil {
+			return false, err
+		}
 	}
 	if p.Quote != nil {
-		if err = writeQuoteMedia(ctx, tx, p.ID, p.Quote.MediaURLs, p.Quote.MediaKinds, now); err != nil {
+		if err = writeQuoteMedia(ctx, tx, p.ID, p.Quote.MediaURLs, p.Quote.MediaKinds, p.Quote.MediaVideoURLs, now); err != nil {
 			return false, err
 		}
 		if own {
 			if err = writeQuotedStatus(ctx, tx, p.Quote, p.PublishedAt, now); err != nil {
 				return false, err
 			}
+		}
+	}
+	if own && p.ReplyParent != nil {
+		if err = writeRepliedStatus(ctx, tx, p.ReplyParent, p.PublishedAt, now); err != nil {
+			return false, err
 		}
 	}
 	return true, nil
@@ -322,16 +355,20 @@ func quoteJSON(q *xsource.Quote) any {
 	return string(body)
 }
 
-// writeQuoteMedia registers a quoted status's images as pending candidates.
-// A quoted image the cache cannot identify is left out rather than failing
-// the post.
-func writeQuoteMedia(ctx context.Context, tx *sql.Tx, postID string, urls, kinds []string, now string) error {
+// writeQuoteMedia registers a quoted status's images as pending candidates,
+// and the MP4 file a video or GIF among them plays (videos, in image order)
+// as its quote-video at the image's position. A quoted image the cache
+// cannot identify is left out rather than failing the post.
+func writeQuoteMedia(ctx context.Context, tx *sql.Tx, postID string, urls, kinds, videos []string, now string) error {
 	position := 0
 	for i, u := range urls {
 		if _, _, err := mediaIdentity(u); err != nil {
 			continue
 		}
 		if err := replaceMediaLinkKind(ctx, tx, "x", u, "post", postID, roleQuoteImage, position, kindAt(kinds, i), now); err != nil {
+			return err
+		}
+		if err := writeVideoFile(ctx, tx, postID, roleQuoteVideo, kindAt(videos, i), kindAt(kinds, i), position, now); err != nil {
 			return err
 		}
 		position++
@@ -436,6 +473,12 @@ type XRecentState struct {
 	// RefreshIDs are the account's posts an operator asked to read again,
 	// oldest request first.
 	RefreshIDs []string
+	// SettledReposts holds the statuses the account reposted whose repost
+	// needs no vxtwitter feed read: its own ID is stored, it was first seen
+	// more than xsource.RepostFeedDays ago, or a successful feed read
+	// (metadata_json.repostFeedReadAt) came at or after its first sighting
+	// and left it undated.
+	SettledReposts map[string]bool
 }
 
 // maxRefreshIDs bounds the refreshes one run reads for an account; the
@@ -479,9 +522,10 @@ func (s *Store) XRecentState(ctx context.Context, account string) (XRecentState,
 		return out, ErrSourceWrite
 	}
 	var data struct {
-		Pending []string                        `json:"pendingStatusIds"`
-		Retries map[string]xsource.PendingRetry `json:"pendingRetries"`
-		Gap     *xsource.Gap                    `json:"timelineGap"`
+		Pending    []string                        `json:"pendingStatusIds"`
+		Retries    map[string]xsource.PendingRetry `json:"pendingRetries"`
+		Gap        *xsource.Gap                    `json:"timelineGap"`
+		FeedReadAt string                          `json:"repostFeedReadAt"`
 	}
 	_ = json.Unmarshal([]byte(meta), &data)
 	out.PendingIDs, out.PendingRetries = data.Pending, data.Retries
@@ -533,6 +577,27 @@ func (s *Store) XRecentState(ctx context.Context, account string) (XRecentState,
 		out.RefreshIDs = append(out.RefreshIDs, id)
 	}
 	if refresh.Err() != nil {
+		return out, ErrSourceWrite
+	}
+	refresh.Close()
+	out.SettledReposts = map[string]bool{}
+	since := time.Now().UTC().AddDate(0, 0, -xsource.RepostFeedDays).Format(time.RFC3339Nano)
+	// A later feed lists only newer statuses, so one a successful read left
+	// undated stays so.
+	settled, err := s.db.QueryContext(ctx, `SELECT status_id FROM x_reposts WHERE account_handle=lower(?) AND (retweet_id IS NOT NULL OR julianday(first_seen_at)<julianday(?)
+		OR (?<>'' AND julianday(first_seen_at)<=julianday(?)))`, account, since, data.FeedReadAt, data.FeedReadAt)
+	if err != nil {
+		return out, ErrSourceWrite
+	}
+	defer settled.Close()
+	for settled.Next() {
+		var id string
+		if settled.Scan(&id) != nil {
+			return out, ErrSourceWrite
+		}
+		out.SettledReposts[id] = true
+	}
+	if settled.Err() != nil {
 		return out, ErrSourceWrite
 	}
 	return out, nil

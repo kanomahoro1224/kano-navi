@@ -128,9 +128,11 @@ func TestEventsOfHiddenPostsLeavePublicReads(t *testing.T) {
 	}
 }
 
-// A post X no longer has hides its events as an operator's hiding does: an
-// automatic entry with no other source leaves the public reads, a locked one
-// and one with another source stay, and X listing the post again shows it.
+// While the operator leaves the posts X no longer has out, such a post
+// hides its events as an operator's hiding does: an automatic entry with no
+// other source leaves the public reads, a locked one and one with another
+// source stay, and X listing the post again shows it. While they show, so
+// do its events.
 func TestEventsOfPostsDeletedOnXLeavePublicReads(t *testing.T) {
 	f := visibilityFixture(t)
 	f.exec(`INSERT INTO posts (id,source,account_handle,type,text,published_at,url,upstream_deleted_at)
@@ -142,6 +144,15 @@ func TestEventsOfPostsDeletedOnXLeavePublicReads(t *testing.T) {
 	f.add("reserved", "youtube", "朝活", "2026-10-26", "08:00", "stream")
 	f.evidence("reserved", "x", "p-gone")
 	f.evidence("reserved", "youtube", "synthetic-video")
+	if shown := f.publicIDs(); shown["gone"] || !shown["locked"] || !shown["reserved"] {
+		t.Fatalf("unset: public = %v", shown)
+	}
+	f.exec(`INSERT INTO app_settings(key,value,updated_at) VALUES('` + PostsShowDeletedSetting + `','1','2026-10-22T00:00:00.000Z')`)
+	if shown := f.publicIDs(); !shown["gone"] || !shown["locked"] || !shown["reserved"] {
+		t.Fatalf("showing deleted posts: public = %v", shown)
+	}
+	f.exec(`INSERT INTO app_settings(key,value,updated_at) VALUES('` + PostsShowDeletedSetting + `','0','2026-10-22T00:00:00.000Z')
+		ON CONFLICT(key) DO UPDATE SET value=excluded.value`)
 	shown := f.publicIDs()
 	if shown["gone"] || !shown["locked"] || !shown["reserved"] {
 		t.Fatalf("public = %v", shown)

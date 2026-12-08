@@ -126,8 +126,8 @@ is passed over without a request, and so is the shop's `signed` without
 an active Web Bot Auth key (`shop_no_signing_key`). Risk-control and login failures on the
 Bilibili dynamics chain stop it before a fallback request. The chain covers listing methods only: detail
 requests (vxtwitter, watch pages) and fixed helper reads (the streams page,
-and the feed read for Shorts verdicts while the Data API lists) stay outside
-it. [X](../sources/x.md), [YouTube](../sources/youtube.md),
+the feed read for Shorts verdicts while the Data API lists, and the
+vxtwitter feed read that dates X reposts) stay outside it. [X](../sources/x.md), [YouTube](../sources/youtube.md),
 [Bilibili](../sources/bilibili.md) and the [official shop](../sources/shop.md#official-shop) describe the methods,
 and [X API in the chain](../sources/x.md#x-api-in-the-chain) its gate and daily
 cap. An X `count` sync setting reads the timeline's count window whatever

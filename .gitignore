@@ -11,6 +11,7 @@ ref/
 .npmrc
 coverage/
 .vite/
+/AGENTS.local.md
 .claude/*
 !.claude/skills/
 !.claude/settings.json

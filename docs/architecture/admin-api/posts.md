@@ -7,6 +7,8 @@ Reading and editing posts and external posts.
 | Method and path                  | Body / query                                                                                                          | Result                           |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
 | `GET /posts`                     | `page`, `pageSize` (≤ 200), `source`, `account`, `from`, `to`, `search`, `llm`, `queued`, `translation`, `visibility` | list of posts                    |
+| `GET /posts/settings`            |                                                                                                                       | `{showDeleted}`                  |
+| `PUT /posts/settings`            | `{showDeleted}`                                                                                                       | `{showDeleted}`                  |
 | `PUT /posts/{id}/visibility`     | `{visibility}`                                                                                                        | `{state}`                        |
 | `POST /posts/{id}/reprocess`     | `{route?}`                                                                                                            | `{state}`                        |
 | `POST /posts/{id}/dismiss`       | none                                                                                                                  | `{state}`; `409 post_not_failed` |
@@ -124,6 +126,19 @@ statuses included, answer `400 invalid_input`. See
 routes answer `{state: {postId, hiddenAt, shownAt, quoteHiddenAt, refreshRequestedAt}}`;
 MCP control has none of them.
 
+### Post Settings
+
+`GET /posts/settings` answers the operator's settings of which posts the
+public pages show, beside the decisions on single posts: `showDeleted` is
+whether they show the posts X no longer has (the app setting
+`posts_show_deleted`; see
+[Post visibility](../data-model/posts.md#post-visibility)). It is `false`
+until an operator turns it on. `PUT /posts/settings` stores the required
+JSON boolean `showDeleted` and answers the stored settings; a change
+increments the dashboard revision, and saving the same value changes
+nothing. An operator's `"shown"` keeps its post on the public pages either
+way.
+
 ## External posts
 
 | Method and path                 | Body / query                                                      | Result           |
@@ -137,16 +152,17 @@ The list pages the X status pool, newest status first (see
 the own accounts (`X_HANDLES`) or any own post the pool holds as a quote;
 those belong to Posts. `author` is a handle,
 matched without case or a leading `@`; `reason` is `keyword`, `manual`,
-`quoted`, `reposted` or `none`; `state` is `promoted` (a promoted post the
+`quoted`, `replied`, `reposted` or `none`; `state` is `promoted` (a promoted post the
 public pages show), `demoted` (one they leave out, whether the pool demotes it
 or the operator hid it in Posts) or `stored` (pool only); `search` matches
 the text or the status ID. Each
 status is `{id, authorHandle, authorName, text, publishedAt, url, images,
 reasons, state, related, decision, decisionReason, decidedAt, quotedAt,
-repostedAt, listedAt, firstSeenAt, quotedBy, repostedBy, translation}`:
-`images` counts its pooled image addresses, `related` says its author is a
-related account, `quotedBy` lists up to five own posts quoting it, newest
-first, `repostedBy` the own accounts that reposted it, and `translation` is
+repliedAt, repostedAt, listedAt, firstSeenAt, quotedBy, repliedBy, repostedBy,
+translation}`: `images` counts its pooled image addresses, `related` says its
+author is a related account, `quotedBy` and `repliedBy` list up to five own
+posts quoting it and replying to it, each newest first, `repostedBy` the own
+accounts that reposted it, and `translation` is
 its `x_status` translation summary (see [Translations](models.md#translations)), or
 null for a status whose post owns the translations.
 

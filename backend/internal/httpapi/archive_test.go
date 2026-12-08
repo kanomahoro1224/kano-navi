@@ -548,7 +548,7 @@ func TestPostArchiveKindFiltersPostsRepliesAndReposts(t *testing.T) {
 	}
 	replyItem := replyOnly["items"].([]any)[0].(map[string]any)
 	replyTo := replyItem["replyTo"].(map[string]any)
-	if replyItem["upstreamKind"] != "reply" || replyTo["handle"] != "fan" || replyTo["statusId"] != "100" {
+	if replyItem["upstreamKind"] != "reply" || replyTo["authorHandle"] != "fan" || replyTo["id"] != "100" {
 		t.Fatalf("reply item=%#v", replyItem)
 	}
 
@@ -558,11 +558,12 @@ func TestPostArchiveKindFiltersPostsRepliesAndReposts(t *testing.T) {
 		t.Fatalf("kind=repost ids=%s", got)
 	}
 	firstRepost := repostOnly["items"].([]any)[0].(map[string]any)
-	if firstRepost["accountHandle"] != "MKLNtic" || firstRepost["text"] != "Pooled repost wording" {
+	status := firstRepost["status"].(map[string]any)
+	if firstRepost["accountHandle"] != "MKLNtic" || status["text"] != "Pooled repost wording" {
 		t.Fatalf("repost item=%#v", firstRepost)
 	}
-	if zh, ok := firstRepost["translations"].(map[string]any)["zh-CN"].(map[string]any); !ok || zh["text"] != "池中转发译文" {
-		t.Fatalf("repost translation=%#v", firstRepost["translations"])
+	if zh, ok := status["translations"].(map[string]any)["zh-CN"].(map[string]any); !ok || zh["text"] != "池中转发译文" {
+		t.Fatalf("repost translation=%#v", status["translations"])
 	}
 
 	// kind=all returns all 6 (deduplicating kano_2525's 099 repost once) and /api/posts/months?kind=... stays consistent.

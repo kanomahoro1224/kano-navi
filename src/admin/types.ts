@@ -535,6 +535,8 @@ export type SyncSettingField =
   | "translationScanLimit"
   | "translationLookbackDays"
   | "llmModelAttempts"
+  | "mediaMaxMegabytes"
+  | "mediaVideoMaxMegabytes"
 
 export interface SyncSettings {
   settings: Record<SyncSettingField, number>
@@ -602,6 +604,8 @@ export interface Sources {
     /** The manual fetch methods, in the order the console offers them. */
     methods: FetchMethod[]
     accounts: { account: string; oldest: string | null }[]
+    /** Own accounts whose posts come only from imports, never synchronized. */
+    archiveAccounts?: string[]
   }
   youtube: {
     skipped: boolean
@@ -1053,7 +1057,7 @@ export interface XRelatedAccounts {
 }
 
 export type XStatusReason =
-  "keyword" | "manual" | "quoted" | "reposted" | "none"
+  "keyword" | "manual" | "quoted" | "replied" | "reposted" | "none"
 export type XStatusState = "promoted" | "demoted" | "stored"
 export type XStatusDecision = "promote" | "demote" | "automatic"
 
@@ -1078,11 +1082,13 @@ export interface AdminXStatus {
   decisionReason: string | null
   decidedAt: string | null
   quotedAt: string | null
+  repliedAt: string | null
   repostedAt: string | null
   listedAt: string | null
   firstSeenAt: string
-  /** Own posts quoting it, newest first, and own accounts that reposted it. */
+  /** Own posts quoting and replying to it, newest first; reposting accounts. */
   quotedBy: string[]
+  repliedBy: string[]
   repostedBy: string[]
   /** Its own translation; null when its post owns the translations. */
   translation: AdminTranslation | null

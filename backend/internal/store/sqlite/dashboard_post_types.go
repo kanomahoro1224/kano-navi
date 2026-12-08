@@ -22,7 +22,7 @@ type Post struct {
 	AccountURL    *string
 	Media         []PostMedia
 	// Repost is the original status of a repost, nil for every other kind.
-	Repost *PostRepost
+	Repost *PostBoardRepost
 	// UpstreamKind is what X says the status is (top_level, self_reply, reply,
 	// repost), or nil when unknown or not from X.
 	UpstreamKind *string
@@ -35,6 +35,8 @@ type Post struct {
 	// account reposted) promoted onto the board, which is not one of Kano's
 	// own posts.
 	Promoted bool
+	// DeletedOnX marks an X post that X no longer has.
+	DeletedOnX bool
 	// RepostedBy lists the own accounts that reposted a promoted post, first
 	// sighting first; it is empty for every other post.
 	RepostedBy []string
@@ -47,9 +49,9 @@ type Post struct {
 	Rich []RichSegment
 }
 
-// PostRepost is the stored projection of a reposted status: the account the
+// PostBoardRepost is the stored projection of a reposted status: the account the
 // wording and images belong to, not the account that reposted it.
-type PostRepost struct {
+type PostBoardRepost struct {
 	ID           string `json:"id"`
 	AuthorHandle string `json:"authorHandle"`
 	AuthorName   string `json:"authorName"`
@@ -107,4 +109,6 @@ type PostMedia struct {
 	// Kind is what an X image shows: photo, or the thumbnail of a video or
 	// gif. Every other image is a photo.
 	Kind string
+	// VideoURL is the media route of a cached video or GIF file.
+	VideoURL *string
 }

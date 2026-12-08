@@ -25,7 +25,10 @@ shown: the quote card already shows it, and it returns once that post or its
 quote is hidden. Its `accountHandle` is its
 author. `repostedBy` lists, as handles without `@` and first sighting first,
 the own accounts that reposted a promoted post; it is `[]` for every other
-post. `counts.posts` counts
+post. `deletedOnX: true` marks an X post X no longer has, which the public
+reads list while [Post settings](../admin-api/posts.md#post-settings) show
+such posts or the operator shows it; the key is absent for every other post,
+and the mark's stored time is not published. `counts.posts` counts
 the window only. `counts.videos` counts public videos whose publication time is
 within the most recent seven days; it is independent of the bounded homepage
 video list. Public videos, on the board, the archive, the single-video read,
@@ -47,10 +50,13 @@ removed; a video of unknown format or unknown availability stays
 eligible. Metadata includes configured X accounts and the Featured video ID.
 
 A post's `media` and its quote's `media` list images as `{id, url, status,
-sourceUrl, alt, position, width, height, kind}`. `kind` is `photo`, `video`
-or `gif`: a video's or GIF's entry is its thumbnail, and the board links it
-to the post or the quoted status on X. Every image that is not an X video or
-GIF, a Bilibili one included, is a `photo`.
+sourceUrl, alt, position, width, height, kind, videoUrl}`. `kind` is
+`photo`, `video` or `gif`: a video's or GIF's entry is its thumbnail, and
+`videoUrl` the `/media` route of its cached MP4 file, or `null` until the
+file is cached (always `null` for a photo). The board plays a video or GIF
+with a `videoUrl` in its image viewer and links one without to the post or
+the quoted status on X. Every image that is not an X video or GIF, a
+Bilibili one included, is a `photo`.
 
 A post's `type` is `daily` or `notice`, and its `label` is English base text,
 not localized copy: `SCHEDULE` or `ANNOUNCEMENT` for an X notice by its

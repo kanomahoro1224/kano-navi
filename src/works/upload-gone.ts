@@ -1,6 +1,9 @@
 import { uploadLinks } from "./content.ts"
 import type { Upload } from "./types.ts"
-import type { WorksUploadState } from "./use-works-uploads.ts"
+import type {
+  WorksUploadsOverlay,
+  WorksUploadState,
+} from "./use-works-uploads.ts"
 
 /*
  * Deleted uploads: a video is deleted when the collection lists its
@@ -35,6 +38,26 @@ export function uploadDeleted(
   return (
     links.length > 0 && links.every((link) => linkDeleted(upload, link, stored))
   )
+}
+
+/**
+ * Whether the list shows the deleted uploads: only when the operator turned
+ * them on, so not before the overlay is read or when its read fails.
+ */
+export function showsDeleted(overlay: WorksUploadsOverlay | undefined) {
+  return overlay?.showDeleted === true
+}
+
+/** The uploads the list shows. */
+export function listedUploads(
+  uploads: Upload[],
+  overlay: WorksUploadsOverlay | undefined,
+) {
+  return showsDeleted(overlay)
+    ? uploads
+    : uploads.filter(
+        (upload) => !uploadDeleted(upload, overlay?.uploads[upload.id]),
+      )
 }
 
 /** Where a link goes: a deleted video's Wayback copy, if any. */

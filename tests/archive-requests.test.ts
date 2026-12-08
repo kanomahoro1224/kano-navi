@@ -289,7 +289,7 @@ test("month archives page by revision, follow the board and cancel on close", as
           account: "stored_a",
         }
         const other = { ...stored, account: "stored_b" }
-        window.localStorage.removeItem("kano-post-archive-v1")
+        window.localStorage.removeItem("kano-post-archive-v2")
         const fixture = await setup(context, { request: stored })
         try {
           await fixture.respond(0, fixture.page(1, 3, ["new"], true))
@@ -313,7 +313,7 @@ test("month archives page by revision, follow the board and cancel on close", as
           await fixture.rerender({ request: chosen, revision: 3 })
           await fixture.respond(4, fixture.page(1, 3, ["sept"]))
           const kept = JSON.parse(
-            window.localStorage.getItem("kano-post-archive-v1") || "{}",
+            window.localStorage.getItem("kano-post-archive-v2") || "{}",
           )
           assert.deepEqual(
             kept.timelines.map((entry: { key: string }) => entry.key),

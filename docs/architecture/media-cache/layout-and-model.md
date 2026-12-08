@@ -54,6 +54,8 @@ the downloaders write only the source namespaces.
   `x-<32 hex>` identity is re-keyed to this identity, together with its links
   and cache metadata, when its URL is registered again;
 - `source`, `source_url`: the platform adapter and original public URL;
+  `x-video` marks an X video's or GIF's MP4 file, which only the media
+  step's [video pass](lifecycle.md#video-files) claims;
 - `status`: `pending`, `ready`, `missing`, or `failed`;
 - `cache_path`: a path relative to the runtime `data/` directory, under `x/`,
   `youtube/`, `bilibili/`, `niconico/` or `avatar/`, or a `sha256/` path under
@@ -75,23 +77,34 @@ extraction never reads them (see [Quoted posts](../sources/quoted-posts.md) and
 [Forwards](../sources/bilibili-dynamics.md#forwards)). An X post's `post-image` and `quote-image`
 links record in `kind` what the image shows: `photo`, or `video` or `gif`
 for the thumbnail of one; `NULL` reads as `photo`. The asset is always the
-image: the cache never downloads a video or GIF file. A Bilibili dynamic's stickers use
+image. The MP4 file a video or GIF thumbnail plays is a separate `x-video`
+asset, linked as `post-video` or `quote-video` at its thumbnail's
+`post-image` or `quote-image` position with the same `kind`; once it is
+ready, the post's media item carries its route as `videoUrl`. A Bilibili dynamic's stickers use
 `post-emoji`, and those of the dynamic a forward forwards `quote-emoji`,
 under the same post: one link per distinct picture, at most 32 each, and one
 asset per picture however many posts use it. They are downloaded like any
 asset, shown only inside the post's original wording (see
 [Bilibili stickers](../data-model/bilibili-stickers.md)) and never schedule
-candidates. A row of the X or Bilibili status pool has
-no media link: a related account's status registers its images as
-`post-image` links only when it is promoted into posts (see
-[Related accounts](../sources/x-accounts.md#related-accounts)), so nothing is downloaded
-for statuses that stay in the pool.
+candidates. A row of the Bilibili status pool, or an unpromoted related-account or quoted
+row of the X status pool, has no media link: a related account's status
+registers its images as `post-image` links only when it is promoted into posts
+(see [Related accounts](../sources/x-accounts.md#related-accounts)). A reposted
+X status (`x_statuses.reposted_at IS NOT NULL`) links its own images and
+video/GIF MP4 files under `owner_type='x_status'` (`status-image`,
+`status-video`, plus `status-quote-image` and `status-quote-video` for any
+nested quote), so the media step caches repost media alongside posts and
+the post archive shows it. A
+replied-to X status (`x_statuses.replied_at IS NOT NULL`) links its own
+images as `status-image` only (see
+[Replied-to statuses](../sources/quoted-posts.md#replied-to-statuses)).
 
 The `media_url`, `thumbnail_url`, and image URL columns of content tables are
 source-snapshot fields and are not treated as safe browser URLs by the
 dashboard query.
 
-The cache accepts only AVIF, GIF, JPEG, PNG, and WebP. SVG and
+The cache accepts only AVIF, GIF, JPEG, PNG, and WebP images and, for an
+`x-video` asset, an MP4 file (`video/mp4`). SVG and
 arbitrary document MIME types are rejected so cached platform input cannot be
 served as active same-origin content.
 
@@ -160,9 +173,9 @@ synthetic response bodies; CI does not download live media.
 
 ## Complete Post Media Declarations
 
-A successful complete post update replaces only its `post-image` and
-`quote-image` links inside the post transaction, preserving declared order and
-removing vanished positions.
+A successful complete post update replaces only its `post-image`,
+`quote-image`, `post-video` and `quote-video` links inside the post
+transaction, preserving declared order and removing vanished positions.
 An explicit empty media list clears the links and primary source URL; an omitted
 media declaration retains the previous snapshot. Failed reads make no post write.
 Unreferenced cached bytes may be retained, but neither post display nor extraction

@@ -210,6 +210,27 @@
   height: 15px;
 }
 
+/* A post X no longer has holds a quiet mark where its X link would be. */
+.post-note-deleted {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.post-note-deleted svg {
+  width: 12px;
+  height: 12px;
+}
+
 .post-note-text {
   margin: 0;
   font-size: 14.5px;

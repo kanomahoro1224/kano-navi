@@ -4,15 +4,17 @@ How X timelines are read and how the X API joins the read chain.
 
 The synchronizer discovers status IDs for each account named by `X_HANDLES`
 (default `kano_2525,_Kanotic`) from the public FxTwitter timeline
-`api.fxtwitter.com/2/profile/<handle>/statuses`, which lists the account's
-statuses newest first in pages of 20 with a continuation cursor; the page
-size is fixed whatever `count` a request names. Discovery
+`api.fxtwitter.com/2/profile/<handle>/statuses?with_replies=true`, which lists
+the account's posts, replies and reposts newest first in pages of 20 with a
+continuation cursor; the page size is fixed whatever `count` a request names.
+(Related accounts omit `with_replies`.) Discovery
 pages back until a page's oldest own status is already stored or is not newer
 than the account's stored cursor, so posts published between runs are found
 even when several arrive at once. Before an account has a cursor, statuses
 older than the first-run age limit (seven days by default; see
 [sync settings](../../operations/configuration/sync.md#sync-settings)) also end the first run. A repost
-lists the original status's ID, time and author, so it is never a post: the
+lists the original status's ID, time and author with `reposted_by` naming the
+account (including a self-repost), so it is never a post: the
 run records it as a repost link (see [Reposts](quoted-posts.md#reposts)). The cap, the full-sync post cap or
 the X schedule's incremental `max` (see
 [source schedules](../workflows/source-schedules.md#source-schedules)), counts the
@@ -104,8 +106,22 @@ API's media `type` (`photo`, `video`, `animated_gif`), for the post's own
 images and a quoted status's alike. The X API mapping and a pooled status
 keep the kinds beside their images as `raw_json.mediaKinds`; an image no
 source types is a photo. The kind is stored on the image's media link (see
-[Media cache](../media-cache/layout-and-model.md#database-model)); a video or GIF file itself is
-never requested.
+[Media cache](../media-cache/layout-and-model.md#database-model)).
+
+Beside a video's or GIF's thumbnail, every path also records the MP4 file it
+plays: the detail answer's `media_extended[].url`, the timeline's and the
+X API's `video/mp4` variant of the highest bit rate (FxTwitter's own `url`
+when it lists no variants). Only an HTTPS `.mp4` path on `video.twimg.com` counts, stored
+without its `?tag=` query; a stream offered only as an `.m3u8` playlist
+has no file. The X API mapping and a pooled status keep
+the files beside their images as `raw_json.mediaVideos` (`""` for an image
+without one). The store links each file as an `x-video` asset (see
+[Media cache](../media-cache/layout-and-model.md#database-model)), which the media step
+[downloads](../media-cache/lifecycle.md#video-files). Startup links the files that stored posts' `raw_json` names once,
+without a request, and records `x_video_links_backfilled` in
+`app_settings`; a post whose payload names none, such as an X API post read
+before the variants were asked for, gets its file when a later read
+rewrites it.
 
 The operator's timeline fetches read the same timeline differently (see
 [Manual fetches](../workflows/manual-fetches.md)): they
@@ -117,7 +133,8 @@ the same post fields the detail path fills, and keeps only the author's name
 and handle of the repeated profile, and of a quoted status's, in `raw_json`. Such fetches leave stored posts, the
 cursor and the pending queue unchanged.
 
-Both discovery hosts and the detail host share one client: a fixed timeout and
+Both discovery hosts and the vxtwitter host, which answers the detail
+requests and the [repost feed](quoted-posts.md#reposts), share one client: a fixed timeout and
 User-Agent, a 4 MiB response limit, rejected redirects, typed error codes, and
 no credentials or personal data in URLs. A failed source keeps stored posts and
 cursors.
@@ -175,28 +192,42 @@ stage later in the same command downloads pending image files from X's
 Every answer that can tell records what a stored post is in
 `posts.upstream_kind` (see [Post visibility](../data-model/posts.md#post-visibility)),
 through one mapping (`StatusKind` in `backend/internal/source/x/classify.go`)
-that the account-export review shares: another author's status is `foreign`,
+that the review of an earlier import's unlisted posts shares: another author's status is `foreign`,
 the account's repost `repost`, and otherwise the reply fields give
 `top_level`, `self_reply` (a reply to the account itself) or `reply`. A
 timeline page tells it by `replying_to`, a detail answer by `replyingTo`,
 `retweet` and its author, and an X API answer by its `replied_to` reference,
 which the post's `raw_json` keeps in FxTwitter's `replying_to` shape; a parent
-X does not return counts as a reply. Writing a post records its kind, as does
-a listing of a post already stored, and a pending stored post's
+X does not return counts as a reply. Structured reply relation fields
+(`posts.reply_to_status_id`, `posts.reply_to_handle` and
+`posts.conversation_id`) are extracted alongside `upstream_kind` (`ReplyTarget`).
+When the answer carries the replied-to status, it enters the X status pool
+without a request of its own (see
+[Replied-to statuses](quoted-posts.md#replied-to-statuses)). A `reply` post
+never creates a
+schedule-image candidate. Writing a post records its kind and reply fields, as
+does a listing of a post already stored, and a pending stored post's
 `x_status_foreign` answer records `foreign`; each such answer also clears the
 post's deleted-upstream mark. An answer without an author or without any
 reply field, even a null one, cannot tell and keeps the stored kind; nothing
-writes `NULL` back. A promoted post's kind is read for its own author.
+writes `NULL` back. A promoted post's kind is read for its own author. The step
+result reports `replies` (count of `reply` posts) and `reposts` when non-zero,
+`repostsDated` for the reposts the vxtwitter feed dated, and
+`repostFeedErrors` (`<account>: <code>`) for failed feed reads, which never
+leave the run partial.
 
 ## X API in the chain
 
 The X schedule's [method chain](../workflows/source-schedules.md#method-chains) can enable the
 official API (`api`, off by default), which needs `X_API_BEARER_TOKEN`
 ([method chains](../workflows/source-schedules.md#method-chains)). It reads
-`https://api.x.com/2/users/<id>/tweets` without reposts and replies, newest
+`https://api.x.com/2/users/<id>/tweets` across all status types (original
+posts, replies and reposts), newest
 first, with the account's cursor as `since_id`, up to the run's cap of new
 posts in pages of 5 to 100 and at most 10 pages; before an account has a
-cursor it reads from the first-run age limit ago instead. The numeric user ID
+cursor it reads from the first-run age limit ago instead. Own repost IDs
+(`retweet_id`) advance the account's cursor alongside own posts so a
+repost-only page moves `since_id` forward. The numeric user ID
 comes from `/2/users/by/username/<handle>` once per process. Requests share
 the manual X API method's client (see
 [X API method](../workflows/fetch-methods.md#x-api-method)): the token only in the
@@ -221,8 +252,9 @@ is stored exactly as they store it, so a later timeline read or detail
 refresh keeps its extraction fingerprint: a long post's whole text
 (`note_tweet`), its `t.co` links replaced by their targets and its own
 media links removed, HTML entities decoded; its own images in attachment
-order (a photo's `url`, or a video's or GIF's `preview_image_url`); the
-like, repost and reply counts; `raw_json.mediaURLs`; and the
+order (a photo's `url`, or a video's or GIF's `preview_image_url`, with the
+MP4 file of its best `variants` entry); the like, repost and reply counts;
+`raw_json.mediaURLs`; and the
 [quote projection](quoted-posts.md) of the status it quotes, read from the
 answer's expansions. Another author's post fails the answer with
 `source_api_invalid_records`. Posts read this way need no detail request

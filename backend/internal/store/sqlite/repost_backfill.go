@@ -74,7 +74,7 @@ func backfillReposts(ctx context.Context, tx *sql.Tx) error {
 // repostFromRaw reads the reposted status out of a stored raw_json. It
 // accepts both the collector's twitter metadata shape and an ingest event's
 // nested retweet, and drops anything that is not an x.com status URL.
-func repostFromRaw(raw string) *PostRepost {
+func repostFromRaw(raw string) *PostBoardRepost {
 	var payload map[string]any
 	if json.Unmarshal([]byte(raw), &payload) != nil {
 		return nil
@@ -92,7 +92,7 @@ func repostFromRaw(raw string) *PostRepost {
 	return nil
 }
 
-func newRepost(id, handle, name, avatar, publishedAt, url string) *PostRepost {
+func newRepost(id, handle, name, avatar, publishedAt, url string) *PostBoardRepost {
 	id = strings.TrimSpace(id)
 	handle = strings.TrimPrefix(strings.TrimSpace(handle), "@")
 	url = strings.TrimSpace(url)
@@ -105,7 +105,7 @@ func newRepost(id, handle, name, avatar, publishedAt, url string) *PostRepost {
 	if url == "" || !quoteLinksTo(url, id) {
 		return nil
 	}
-	return &PostRepost{ID: id, AuthorHandle: handle, AuthorName: strings.TrimSpace(name), AuthorAvatar: validRepostAvatar(avatar), PublishedAt: strings.TrimSpace(publishedAt), URL: url}
+	return &PostBoardRepost{ID: id, AuthorHandle: handle, AuthorName: strings.TrimSpace(name), AuthorAvatar: validRepostAvatar(avatar), PublishedAt: strings.TrimSpace(publishedAt), URL: url}
 }
 
 func textField(m map[string]any, key string) string {

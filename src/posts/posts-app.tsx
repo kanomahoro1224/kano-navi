@@ -1,5 +1,11 @@
-import type { ArchiveSnapshot, MediaItem, Post, PostKind } from "@/types"
+import type {
+  ArchiveSnapshot,
+  MediaItem,
+  PostArchiveItem,
+  PostArchiveKind,
+} from "@/types"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { ArrowUp } from "lucide-react"
 
 import { useAppSettings } from "@/app-settings"
 import { cdnUrl } from "@/lib/cdn"
@@ -15,6 +21,7 @@ import { PostMediaView } from "@/dashboard/components/post-wall"
 import {
   dateKey,
   formatDayWeekday,
+  formatMonth,
   japanToday,
   monthStartOf,
 } from "@/dashboard/format"
@@ -25,8 +32,10 @@ import {
   useNow,
   usePostArchiveIndex,
 } from "@/dashboard/use-dashboard"
-import { AccountBand } from "./account-band"
+import { AccountBand, AccountMenu } from "./account-band"
 import { ActivityMap } from "./activity-map"
+import { itemTime } from "./blocks"
+import { KindMenu, KindTabs } from "./kind-tabs"
 import { postsHref, usePostsLocation, type PostsView } from "./navigation"
 import { PostTimeline } from "./post-timeline"
 import { monthCount, nearestMonth } from "./timeline"
@@ -34,6 +43,7 @@ import "@/dashboard/styles/base.css"
 import "@/dashboard/styles/posts.css"
 import "@/dashboard/styles/month-dialogs.css"
 import "./posts.css"
+import "./post-blocks.css"
 
 interface ViewerImage {
   url: string
@@ -57,38 +67,49 @@ function dayFromKey(key: string) {
 }
 
 /**
- * Where the timeline this document read last started, when it is the
- * account's and holds the address's month: a return to the page by back or
- * forward resumes it, and the site's navigation restores the scroll.
+ * Where the timeline this document read last started, when it is the kind's
+ * and the account's and holds the address's month: a return to the page by
+ * back or forward resumes it, and the site's navigation restores the scroll.
  */
 function resumedStart(view: PostsView) {
   const remembered = rememberedPostTimeline()
-  const viewKind = view.kind ?? "all"
   if (
     !view.month ||
     remembered?.start.account !== view.account ||
-    (remembered?.start.postKind ?? "all") !== viewKind
+    remembered.start.kind !== (view.kind ?? "post")
   )
     return null
   const month = view.month
-  return remembered.snapshot.items.some((post) =>
-    dateKey(post.publishedAt).startsWith(month),
+  return remembered.snapshot.items.some((item) =>
+    dateKey(itemTime(item)).startsWith(month),
   )
     ? remembered.start
     : null
+}
+
+/** What an empty timeline of a kind says. */
+const emptyTitles: Record<PostArchiveKind, string> = {
+  post: "posts.empty",
+  reply: "posts.emptyReplies",
+  repost: "posts.emptyReposts",
+  all: "posts.empty",
 }
 
 export function PostsApp() {
   const { locale, t } = useAppSettings()
   const now = useNow()
   const [view, show] = usePostsLocation()
-  const kind: PostKind = view.kind ?? "all"
+  const kind = view.kind ?? "post"
   const {
     index,
     error: indexError,
     revision: indexRevision,
     retry: retryIndex,
   } = usePostArchiveIndex(kind)
+  // While another kind's index loads, the rail keeps the last one shown.
+  const shownIndexRef = useRef(index)
+  if (index) shownIndexRef.current = index
+  const railIndex = index ?? shownIndexRef.current
 
   usePageMeta(t("posts.metaTitle"), t("posts.metaDescription"))
 
@@ -120,12 +141,7 @@ export function PostsApp() {
   // posts read alongside the index, and a resumed timeline keeps its place.
   const request = useMemo(() => {
     let startPage: number | undefined
-    if (
-      anchor &&
-      resumed?.anchor === anchor &&
-      resumed.account === account &&
-      (resumed.postKind ?? "all") === kind
-    )
+    if (anchor && resumed?.anchor === anchor && resumed.account === account)
       startPage = resumed.startPage
     else if (anchor && index && indexRevision != null)
       startPage = timelineStartPage(index.months, anchor, filter)
@@ -138,17 +154,15 @@ export function PostsApp() {
       anchor: anchor ? monthFromKey(anchor) : null,
       startPage,
     }
-  }, [index, indexRevision, resumed, account, kind, anchor, filter])
-  const archive = useArchive<Post>(request, indexRevision)
-  const posts = archive.archive as ArchiveSnapshot<Post> | null
+  }, [index, indexRevision, resumed, account, anchor, filter, kind])
+  const archive = useArchive<PostArchiveItem>(request, indexRevision)
+  const posts = archive.archive as ArchiveSnapshot<PostArchiveItem> | null
   const firstPage = posts?.firstPage ?? 1
 
   const loadedMonths = useMemo(
     () => [
       ...new Set(
-        (posts?.items || []).map((post) =>
-          dateKey(post.publishedAt).slice(0, 7),
-        ),
+        (posts?.items || []).map((item) => dateKey(itemTime(item)).slice(0, 7)),
       ),
     ],
     [posts],
@@ -176,7 +190,9 @@ export function PostsApp() {
   const [visibleDay, setVisibleDay] = useState<string | null>(null)
   const atNewest = firstPage === 1 && (!visible || visible === loadedMonths[0])
   useEffect(() => {
-    if (!visible) return
+    // A month from the timeline shown before a change of kind or account
+    // waits for the new timeline to report its own.
+    if (!visible || !loadedRef.current.includes(visible)) return
     const href = postsHref({
       month:
         firstPage === 1 && visible === loadedRef.current[0] ? null : visible,
@@ -187,12 +203,15 @@ export function PostsApp() {
       window.history.replaceState(window.history.state, "", href)
   }, [visible, firstPage, account, kind])
 
-  // The timeline's top, to return to when it restarts from the newest post.
+  // The timeline's top, to return to when it restarts from the newest post:
+  // its scroll margin keeps the first posts clear of the sticky bars.
   const timelineRef = useRef<HTMLDivElement>(null)
   const toTimelineTop = useCallback(() => {
-    const top = timelineRef.current?.getBoundingClientRect().top
-    if (top != null && top < 0)
-      window.scrollBy({ top: top - 16, behavior: "instant" })
+    const column = timelineRef.current
+    if (!column) return
+    const margin = parseFloat(getComputedStyle(column).scrollMarginTop) || 0
+    const top = column.getBoundingClientRect().top - margin
+    if (top < 0) window.scrollBy({ top, behavior: "instant" })
   }, [])
 
   // A view from the address (a choice, or back and forward) scrolls to its
@@ -202,9 +221,8 @@ export function PostsApp() {
     const previous = shownView.current
     if (previous === view) return
     shownView.current = view
-    const sameScope =
-      previous.account === view.account &&
-      (previous.kind ?? "all") === (view.kind ?? "all")
+    const sameAccount =
+      previous.account === view.account && previous.kind === view.kind
     if (!view.month) {
       setAnchor(null)
       setJump(null)
@@ -213,7 +231,7 @@ export function PostsApp() {
       toTimelineTop()
       return
     }
-    if (!sameScope || !loadedRef.current.includes(view.month))
+    if (!sameAccount || !loadedRef.current.includes(view.month))
       setAnchor(view.month)
     jumpTo(view.month)
   }, [view, jumpTo, toTimelineTop])
@@ -238,25 +256,25 @@ export function PostsApp() {
     },
     [index, visible, atNewest, kind, show],
   )
-  const setKind = useCallback(
-    (nextKind: PostKind) => {
-      const xOnly = nextKind === "reply" || nextKind === "repost"
-      const isBilibili =
-        account &&
-        index?.bilibiliAccounts.some(
-          (mid) => mid.toLowerCase() === account.toLowerCase(),
-        )
-      show({
-        month: null,
-        account: xOnly && isBilibili ? null : account,
-        kind: nextKind === "all" ? null : nextKind,
-      })
-    },
-    [account, index, show],
-  )
   const showNewest = useCallback(
     () => show({ month: null, account, kind }),
     [show, account, kind],
+  )
+  // Another kind starts from its newest items, keeping the account. X-only
+  // kinds cannot keep a Bilibili account.
+  const chooseKind = useCallback(
+    (next: PostArchiveKind) => {
+      const xOnly = next === "reply" || next === "repost"
+      const isBilibili = railIndex?.bilibiliAccounts.some(
+        (mid) => mid.toLowerCase() === account?.toLowerCase(),
+      )
+      show({
+        month: null,
+        account: xOnly && isBilibili ? null : account,
+        kind: next,
+      })
+    },
+    [show, account, railIndex],
   )
 
   const pickerButtonRef = useRef<HTMLButtonElement>(null)
@@ -266,6 +284,7 @@ export function PostsApp() {
     visibleDay && shownMonth && visibleDay.startsWith(shownMonth)
       ? formatDayWeekday(dayFromKey(visibleDay), locale)
       : null
+  const shownCount = shownMonth ? monthCounts?.get(shownMonth) : undefined
   const thisMonth = monthStartOf(japanToday())
   const newestKey = index?.months.at(-1)?.month ?? null
   const latestMonth =
@@ -296,15 +315,14 @@ export function PostsApp() {
   )
 
   const kanoAvatar = cdnUrl("/assets/kano-avatar.jpg")
-  // Wide windows show the account cards in the rail, narrower ones above
-  // the timeline; CSS shows one of the two.
-  const accountProps = index
+  // Wide windows show the account cards in the rail, narrower ones a menu
+  // at the start of the month bar; CSS shows one of the two.
+  const accountProps = railIndex
     ? {
-        accounts: index.accounts,
-        bilibiliAccounts:
-          kind === "reply" || kind === "repost" ? [] : index.bilibiliAccounts,
-        months: index.months,
-        avatars: posts?.accountAvatars ?? index.accountAvatars,
+        accounts: railIndex.accounts,
+        bilibiliAccounts: railIndex.bilibiliAccounts,
+        months: railIndex.months,
+        avatars: posts?.accountAvatars ?? railIndex.accountAvatars,
         account,
         setAccount,
         locale,
@@ -322,30 +340,8 @@ export function PostsApp() {
             {t("posts.title")}
           </h1>
 
-          <div className="posts-toolbar">
-            <div
-              className="segmented"
-              role="group"
-              aria-label={t("posts.kindFilter")}
-            >
-              {(["all", "post", "reply", "repost"] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={kind === item}
-                  onClick={() => setKind(item)}
-                >
-                  {t(`posts.kind.${item}`)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {accountProps ? (
-            <AccountBand placement="top" {...accountProps} />
-          ) : null}
-
           <div className="posts-bar">
+            {accountProps ? <AccountMenu {...accountProps} /> : null}
             <ArchiveMonthBar
               monthStart={shownMonth ? monthFromKey(shownMonth) : thisMonth}
               onMonthChange={(month) => chooseMonth(monthKeyOf(month))}
@@ -356,8 +352,6 @@ export function PostsApp() {
                 countLabel: (count) => t("feed.monthCount", { count }),
               }}
               timeline={{
-                onLatest: showNewest,
-                atLatest: atNewest,
                 resetKey: `${anchor || "newest"}:${account || ""}:${kind}`,
               }}
               pickerOpen={pickerOpen}
@@ -366,16 +360,32 @@ export function PostsApp() {
               locale={locale}
               t={t}
             />
+            <KindMenu kind={kind} onChoose={chooseKind} t={t} />
           </div>
+          {/*
+           * Narrower windows: away from the newest month, a way back to it,
+           * floating over the timeline; it follows the bar for the keyboard.
+           */}
+          {atNewest ? null : (
+            <button
+              type="button"
+              className="pill-button posts-latest"
+              onClick={showNewest}
+            >
+              <ArrowUp aria-hidden="true" />
+              {t("common.latest")}
+            </button>
+          )}
 
           <div className="posts-layout">
-            {index?.months.length ? (
-              <aside className="posts-rail">
-                {accountProps ? (
-                  <AccountBand placement="rail" {...accountProps} />
-                ) : null}
+            {railIndex?.months.length ? (
+              <aside
+                className={`posts-rail${index ? "" : " is-stale"}`}
+                aria-busy={!index || undefined}
+              >
+                {accountProps ? <AccountBand {...accountProps} /> : null}
                 <ActivityMap
-                  months={index.months}
+                  months={railIndex.months}
                   filter={filter}
                   shown={shownMonth}
                   onChoose={chooseMonth}
@@ -385,6 +395,30 @@ export function PostsApp() {
               </aside>
             ) : null}
             <div className="posts-column" ref={timelineRef}>
+              {/*
+               * Wide windows: the month in view and the kind tabs stick over
+               * the column; the timeline's headings name the months for
+               * screen readers.
+               */}
+              <div className="posts-column-bar">
+                <p className="posts-column-month" aria-hidden="true">
+                  <span>
+                    {formatMonth(
+                      shownMonth ? monthFromKey(shownMonth) : thisMonth,
+                      locale,
+                    )}
+                  </span>
+                  {shownCount != null ? (
+                    <small>{t("feed.monthCount", { count: shownCount })}</small>
+                  ) : null}
+                </p>
+                <KindTabs
+                  kind={kind}
+                  href={(next) => postsHref({ account, kind: next })}
+                  onChoose={chooseKind}
+                  t={t}
+                />
+              </div>
               {indexError && !index && !posts ? (
                 <ArchiveState
                   error={indexError}
@@ -408,6 +442,7 @@ export function PostsApp() {
                   jump={jump}
                   onVisibleMonth={setVisible}
                   onVisibleDay={setVisibleDay}
+                  emptyTitle={t(emptyTitles[kind])}
                   avatarUrl={kanoAvatar}
                   accountAvatars={
                     posts?.accountAvatars ?? index?.accountAvatars

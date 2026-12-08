@@ -26,6 +26,8 @@ export interface MediaItem {
   alt?: string
   /** What the image shows: a photo, or the still of a video or GIF on X. */
   kind?: "photo" | "video" | "gif"
+  /** The cached file a video's or GIF's still plays, once there is one. */
+  videoUrl?: string | null
   /** The post or quote a video's or GIF's still opens; set by the board. */
   href?: string
 }
@@ -97,31 +99,52 @@ export interface Post {
   promoted?: boolean
   /** The own X accounts that reposted a promoted post, first seen first. */
   repostedBy?: string[]
-  /** The original wording with its stickers, when it has any. */
-  rich?: RichSegment[]
-  /** The original status of a repost; the post carries its wording and media. */
-  repost?: PostRepost | null
+  /** An X post that X no longer has; absent for every other post. */
+  deletedOnX?: boolean
+  /** The original status of a board repost; the post carries its wording and media. */
+  repost?: PostBoardRepost | null
   /** X upstream classification (top_level, self_reply, reply, repost). */
   upstreamKind?: string | null
-  /** Target author/status when the post is a reply on X. */
+  /** The original wording with its stickers, when it has any. */
+  rich?: RichSegment[]
+  /**
+   * Post archive reads only: "reply" for an own reply to another account,
+   * "post" for any other post.
+   */
+  kind?: "post" | "reply"
+  /** Post archive reads only: an own X post's parent and thread root ids. */
+  replyToStatusId?: string | null
+  conversationId?: string | null
+  /** The status an own reply answers on the board. */
   replyTo?: PostReplyTo | null
+  /**
+   * Post archive reads only: the own accounts' reposts of an own post (a self
+   * repost), oldest first; empty for any other post.
+   */
+  ownReposts?: PostOwnRepost[]
 }
 
-/** Category filter values for the post archive. */
-export type PostKind = "all" | "post" | "reply" | "repost"
+/** An own account's repost of an own post, dated by the repost. */
+export interface PostOwnRepost {
+  accountHandle: string
+  repostedAt: string
+}
 
-/** Target of an X reply, when known from stored raw JSON. */
+/** What the post archive lists: posts (the default), replies, reposts or all. */
+export type PostArchiveKind = "post" | "reply" | "repost" | "all"
+
+/** Category filter values for the post archive. */
+export type PostKind = PostArchiveKind
+
+/** Target of an X reply on the board, when known from stored raw JSON. */
 export interface PostReplyTo {
   handle: string | null
   statusId: string | null
   url: string | null
 }
 
-/**
- * The status a repost repeats: the author the wording and images belong to,
- * not the account that reposted it.
- */
-export interface PostRepost {
+/** The original status of a board repost, before archive normalization. */
+export interface PostBoardRepost {
   id: string
   authorHandle: string | null
   authorName: string | null
@@ -129,6 +152,30 @@ export interface PostRepost {
   publishedAt: string | null
   url: string
 }
+
+/**
+ * A stored X status shown with a post archive item: the status a reply
+ * answers or a reposted one. An unavailable status has only its id,
+ * authorHandle and url.
+ */
+export interface PostStatus extends PostQuote {
+  authorAvatarUrl: string | null
+  /** The status a reposted status quotes; always null on a reply's parent. */
+  quote: PostQuote | null
+}
+
+/** An own account's repost in the post archive, dated by the repost. */
+export interface PostRepost {
+  kind: "repost"
+  id: string
+  accountHandle: string | null
+  accountUrl: string
+  repostedAt: string
+  status: PostStatus
+}
+
+/** One post archive item: a post or reply, or a repost. */
+export type PostArchiveItem = Post | PostRepost
 
 /**
  * A quoted X status, or the dynamic a Bilibili forward forwards (authorHandle

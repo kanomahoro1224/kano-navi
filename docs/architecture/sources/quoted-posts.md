@@ -1,6 +1,7 @@
 # Quoted Posts
 
-How quoted posts and reposts are resolved and refreshed from the source.
+How quoted posts, reposts and replied-to statuses are resolved and refreshed
+from the source.
 
 A status a post quotes (`qrt` in the detail answer, `quote` on a timeline
 page) is never a post of its own: it does not enter `posts`, the timeline
@@ -29,11 +30,13 @@ text is the text the quote card shows. The row keeps the status ID, author,
 wording, publication time, x.com URL and a sanitized `raw_json` with the
 quoted images' addresses, and `quoted_at`, the publication time of the
 newest own post that quotes it. A quote of a stored post (a self-quote)
-enters the pool too, but its translations stay the stored post's. No public
-reader reads a pooled status (public reads look up only a promoted post's
-demotion, see [Post visibility](../data-model/posts.md#post-visibility)), and
-nothing of a pooled status gets a card,
-a media link or a schedule candidate of its own. Startup fills the pool from
+enters the pool too, but its translations stay the stored post's. Only the
+post archive reads a pooled status, as the status an own reply answers or
+one an own account reposted (see
+[Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds));
+other public reads look up only a promoted post's demotion (see
+[Post visibility](../data-model/posts.md#post-visibility)). A quote gives a
+pooled status no card, media link or schedule candidate of its own. Startup fills the pool from
 the quotes stored posts' `raw_json` already hold, with no request.
 
 The [translate step](translation.md) translates quoted statuses by status ID,
@@ -55,24 +58,49 @@ stored post and never writes either (see
 ## Reposts
 
 Timeline pages list an own account's repost under the original status's ID,
-time and author, with `reposted_by` naming the account; X API answers list
+time and author, with `reposted_by` naming the account (including a self-repost
+of one of the account's own statuses); X API answers list
 it as a post of its own ID that references the status as `retweeted`. A
 vxtwitter detail answer for a repost's own ID names the reposting account as
 its author, words itself `RT @author: …` and carries the reposted status
 under `retweet`. Before using that evidence, the detail answer must explicitly
 name the requested outer status ID (`tweetID`, `tweetId` or `id`); a missing
 or different ID fails with `x_invalid_response` and keeps the stored post.
-None of them is ever a post or a cursor, pending or gap
+None of them is ever a post or a pending or gap
 entry: a verified detail answer with `retweet` drops a pending ID with
 `x_status_repost` and finishes a refresh. Recent synchronization, detail
 requests and manual fetches record each repost in `x_reposts`: the reposted
-status ID, the reposting account and, when known, the status's author and
-the repost's first known own ID, with the time it was first seen, which a
-later listing keeps. Every distinct own ID is retained separately as the
-[data model](../data-model/posts.md#reposts-stored-as-posts) describes, including
-multiple reposts of one original in an X API page. The board shows a reposted
-status only once an operator promotes it (below). The timed X API method asks for the
-account's posts without retweets, so it records none.
+status ID, the reposting account and, when known, the status's author,
+the repost's first known own ID, `reposted_at` and the time it was first
+seen, which a later listing keeps. `reposted_at` is the repost's own creation
+or Snowflake timestamp when an answer names one, which also replaces an
+estimate stored without the repost's own ID. A timeline page names neither,
+so recent synchronization reads the account's vxtwitter feed
+(`api.vxtwitter.com/<handle>?with_tweets=true`) once when its listing has a
+repost without its own ID that is not stored with one, not first seen more
+than three days ago, and not first seen by the account's last successful
+feed read. The feed lists the account's newest statuses (about 20, replies
+and reposts included) without a continuation; each of the account's
+statuses there that names a reposted status, by a `retweetURL` or under
+`retweet` as a detail answer carries it, is its repost of that status, and
+the repost takes its `tweetID` and `date_epoch` (else that ID's Snowflake
+time) as from any other answer. A failed feed read changes nothing else in
+the run. A successful one is recorded as
+`sync_state.metadata_json.repostFeedReadAt`, the time the run writes its
+reposts: a later feed lists only newer statuses, so a repost first seen by
+then that it left undated takes no other feed read. A repost the feed
+leaves undated takes its time from the timeline's order, which lists the
+account's statuses and reposts newest first
+by their own IDs: the time of the own status listed above it; without one, or
+when that status is older than what follows (a pinned status heads the
+newest page), the later of the own status listed below and the reposted
+status's own time. A repost at the top of the newest page, and one no rule
+dates, takes `first_seen_at`. Every distinct own ID is retained
+separately as the [data model](../data-model/posts.md#reposts-stored-as-posts)
+describes, including multiple reposts of one original in an X API page. The
+board shows a reposted status only once an operator promotes it (below); the
+post archive's `repost` kind lists every recorded repost of a pooled status
+(see [Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds)).
 
 A detail answer that carries `retweet` with the reposting account as its
 author is never a post: when the reposted status has no ID, or the requested
@@ -85,7 +113,11 @@ supported are retired, in the same transaction (see
 write stores a post under that ID.
 
 Every reposted status the listing or answer carries enters the pool with
-`reposted_at`, whatever its author, and its reasons are evaluated again; a
+`reposted_at` and any nested quoted status in `x_statuses.quote_json`, whatever
+its author, registers its own and nested quote images and video/GIF MP4 files
+under `owner_type='x_status'` (`status-image`, `status-video`,
+`status-quote-image`, `status-quote-video`) so the media step caches them, and
+re-evaluates its reasons; a
 repost item without the status only marks a pooled row reposted. A
 [related account](x-accounts.md#related-accounts)'s status, unless its own timeline
 stored it first, is translated for the `reposted` reason and promoted by a
@@ -103,6 +135,26 @@ archive, and is translated, extracted and cached as a post. The public post
 names the own accounts that reposted it, from `x_reposts` and first
 sighting first, as `repostedBy` (see
 [Public snapshot contract](../public-api/snapshot.md)).
+
+## Replied-to Statuses
+
+The status an own reply answers enters the pool when the answer that carries
+the reply carries it too: a timeline page lists it beside the reply as
+another author's status, and an X API answer carries it as a `replied_to`
+expansion. A detail answer carries none; a reply read from one, or whose
+status no answer carried, records only the status's ID and author (see
+[Post kinds](x.md#post-kinds)). The row takes
+the status's quote projection, any status it quotes in
+`x_statuses.quote_json`, and `replied_at`, the publication time of the
+newest own reply to it; a status its related author's timeline listed keeps
+that listing's wording. Its own images are linked as `status-image` under
+`owner_type='x_status'`, so the media step caches them; its video files and
+the status it quotes stay unlinked. The [translate step](translation.md)
+translates it like a quoted status, within the translation lookback counted
+from its newest reply. The post archive shows it as the reply's `replyTo`
+(see [Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds)).
+The console's External posts list it under `replied` with the own replies
+to it.
 
 ## Refresh from the Source
 

@@ -63,7 +63,7 @@
     },
     {
       "host": "api.vxtwitter.com",
-      "reason": "Public status endpoint used by the server-side X synchronizer."
+      "reason": "Public status and profile feed endpoints the server-side X synchronizer reads for status details and repost IDs."
     },
     {
       "host": "pbs.twimg.com",

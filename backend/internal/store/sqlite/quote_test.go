@@ -301,7 +301,7 @@ func TestHiddenQuoteSurvivesRewritesAndStaysOffPublicPages(t *testing.T) {
 	if err != nil || len(dashboard.Posts) != 1 || dashboard.Posts[0].Quote != nil || dashboard.Summary.LatestPost == nil || dashboard.Summary.LatestPost.Quote != nil {
 		t.Fatalf("dashboard quote=%+v err=%v", dashboard, err)
 	}
-	archive, err := s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "", 1, 20)
+	archive, err := s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "", "", 1, 20)
 	if err != nil || len(archive.Items) != 1 || archive.Items[0].Quote != nil {
 		t.Fatalf("archive=%+v err=%v", archive, err)
 	}
@@ -429,7 +429,7 @@ func TestHiddenPostSurvivesRewritesAndStaysOffPublicPages(t *testing.T) {
 	if err != nil || len(dashboard.Posts) != 1 || dashboard.Posts[0].ID != shownID || dashboard.Summary.LatestPost == nil || dashboard.Summary.LatestPost.ID != shownID {
 		t.Fatalf("dashboard=%+v err=%v", dashboard, err)
 	}
-	archive, err := s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "", 1, 20)
+	archive, err := s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "", "", 1, 20)
 	if err != nil || archive.Total != 1 || len(archive.Items) != 1 || archive.Items[0].ID != shownID {
 		t.Fatalf("archive=%+v err=%v", archive, err)
 	}

@@ -1,6 +1,7 @@
-# X Related Accounts and Account Exports
+# X Related Accounts and the Reference Archive
 
-Which related X accounts are read and how imported account exports enter the post pool.
+Which related X accounts are read, how the reference archive enters the posts
+and the post pool, and how an earlier import's unlisted posts are reviewed.
 
 ## Related-account rationale
 
@@ -95,47 +96,70 @@ never promoted. When an account becomes an own account, its promoted posts
 become own posts, and an operator's demote of one becomes their hide of the
 post.
 
-## Account exports
+## Reference archive
 
-An account export is the JSON array a browser exporter writes for an X
-profile's posts (`<handle>.json`), with its photos in `<handle>-media.zip`
-(`<handle>_<status>_photo_<n>_<date>.<ext>`). It lists the account's current
-top-level posts only: no replies, thread replies, reposts or deleted posts.
-`kano-go x-archive import` reads it locally and makes no request
-(`ParseArchive` in `backend/internal/source/x/archive.go`): of each own
-record whose `in_reply_to` and `retweeted_status` are empty, it builds a
-detail-shaped payload from X's status record in `metadata` (the wording with
-t.co links expanded and media links and the quoted status's link removed, a
-note post's full wording, the photos and video or GIF thumbnails with their
-kinds, the counts, and the quoted status from `quoted_status_result`) and
-normalizes it like a detail answer. All exports of a run are written in one
-transaction (`ImportXArchives`):
+`kano-go x-archive import -from <directory>` writes the maintainer's reference
+X archive, the `posts/` directory of the `kano_official` collection
+(`ReadXArchive`, `ImportXArchive` and `CopyXArchiveFiles` in
+`backend/internal/store/sqlite/x_archive_import.go`). Its `posts.sqlite`,
+opened read-only, holds the posts a full crawl of the own accounts found, with
+their media, the statuses they reply to, quote and repost, each account's
+reposts and the earlier versions of edited posts; `media/` holds the media
+files under content addresses, which `media_assets.rel_path` names with their
+SHA-256 and size.
 
-- A post synchronization stored keeps its record. A post an earlier
-  third-party import or an earlier export import wrote takes the export's
-  record, and moves to the export's account when the earlier import filed it
-  under another one (a repost written as the reposter's post). Missing posts
-  are added. Writes go through the own-post path, so a known repost ID is
-  never stored and the operator's decisions stay. Every post the export
-  lists is `top_level`, a synchronized one included unless an answer told
-  its kind.
-- After every account's posts, the earlier third-party import's posts of each
-  account that its export does not list are marked `unlisted` with their
-  reason (see
-  [Posts from account exports](../data-model/posts.md#posts-from-account-exports)),
-  which keeps them off the public pages; `-keep-unlisted` leaves them
-  unmarked. A later export that lists a post an earlier run marked shows it
-  again.
-- An account that is not in `X_HANDLES` joins `x_archive_accounts`: its posts
-  appear in the post archive under its own filter, never on the board, and
-  nothing synchronizes it.
-- After the commit, the media archive's photos of the written posts are
-  stored as their pending assets (`SaveXArchiveImage`, with the media step's
-  type and size checks); video and GIF thumbnails, and photos the archive
-  lacks, wait for the [media step](../media-cache.md).
+- Accounts: the archive's `active` and `archive_only` X accounts are own
+  accounts, named as `x_accounts` spells them; one that is not in
+  `x_accounts` joins `x_archive_accounts` (see
+  [Posts from the reference archive](../data-model/posts.md#posts-from-the-reference-archive)).
+  An `external` account's posts and reposts, the agency's, are left out.
+- Posts: each own post is written as synchronization writes one
+  (`writeXPostAs`): wording, time, counts and `raw_json` as the archive keeps
+  them, the kind it records (`top_level`, `self_reply`, `reply` or
+  `unlisted`), the type and label its wording gives, its images with the MP4
+  files of its videos and GIFs, its quote with the quote's media, and its
+  reply target. A reply to another author pools the parent status with its
+  images and the status it quotes, as a timeline's reply parent does (see
+  [Replied-to statuses](quoted-posts.md#replied-to-statuses)); a reply to an
+  own post names it without a pooled copy. A post stored under another own
+  account moves to the archive's. A stored post that is soft-deleted or
+  promoted keeps its record. A deletion the board recorded
+  (`upstream_deleted_at`) stays, and the archive's is added to a post
+  without one. An image the cache cannot identify, a recovered copy named by
+  an `archive.today://` address, is left out with its video.
+- Edits: a stored post that is an earlier version of an edited post is
+  soft-deleted as a repost's own status ID is (`removeRepostPost`, see
+  [Reposts stored as posts](../data-model/posts.md#reposts-stored-as-posts));
+  the current version is the archive's post.
+- Reposts: each own account's repost is recorded as a sighting records one
+  (`writeXReposts`), dated by the Snowflake time of the repost's own status ID
+  or, without one, by the archive's time; a repost with neither is left out.
+  Another author's reposted status enters the pool with its media and the
+  status it quotes; a repost of an own post needs no pooled copy and lists
+  the post (see
+  [Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds)).
+- Media: once the transaction commits, every X image and video asset that is
+  not ready and whose file the archive holds takes that file, each in its own
+  write, when its size and SHA-256 match the archive's record and it is an
+  image the cache takes or an MP4 file. A missing or changed file is counted
+  and left to the media step.
 
-`-dry-run` counts the same work in a transaction that is rolled back and
-stores no photo.
+Posts, edits and reposts are written in one transaction, posts first, so a
+repost of an own post finds it stored. The import never writes the
+operator's `hidden_at`, `shown_at`, `deleted_at`, `promoted_at` or
+`quote_hidden_at`. A rerun rewrites the same posts, knows the reposts and
+copies only the files still waiting. `-dry-run` counts what the import would
+write and writes nothing.
+[Database operations](../../operations/database.md#x-reference-archive)
+gives the steps.
+
+## Unlisted posts of an earlier import
+
+An earlier third-party import (`raw_json.import`) filed posts under the own
+accounts that an account export did not list; they carry the kind `unlisted`
+(see [Posts from the reference archive](../data-model/posts.md#posts-from-the-reference-archive)).
+The `kano-go x-archive check` and `kano-go x-archive apply` commands settle
+them.
 
 The unlisted posts mix replies, thread replies, other authors' statuses and
 deleted posts. `kano-go x-archive check`, run against a copy of the database,
@@ -164,5 +188,5 @@ own post that is `unlisted` or carries the import's record
 (`ApplyXReconcile`): the outcome becomes its kind, so an own top-level post or
 thread reply shows again and every other outcome stays off the public pages
 for an operator to judge, and `gone` marks the post deleted upstream at the
-line's `checkedAt`. The operator's own hide or show stays. [Database operations](../../operations/database.md#x-account-exports)
+line's `checkedAt`. The operator's own hide or show stays. [Database operations](../../operations/database.md#unlisted-posts-review)
 gives the steps.

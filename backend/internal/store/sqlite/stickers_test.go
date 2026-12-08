@@ -216,7 +216,7 @@ func TestBilibiliStickersAreCachedMediaShownInTheOriginalWording(t *testing.T) {
 		t.Fatalf("quote rich=%#v", q)
 	}
 	// The archive reads the same segments.
-	archive, err := s.GetPostArchive(ctx, "2026-11-01", "2026-11-30", "", 1, 20)
+	archive, err := s.GetPostArchive(ctx, "2026-11-01", "2026-11-30", "", "", 1, 20)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -67,8 +67,9 @@ keys.
 and `GET /api/videos?from=2026-10-01&to=2026-10-31&page=1&pageSize=30` read
 the stored posts or videos of an inclusive range of at most 42 Japan dates,
 newest first, with 1–50 items per page (30 by default) and stable ID ties.
-A post's time is its publication; a video's is its scheduled start, or its
-publication without one. Undated videos are not listed. Both return sanitized
+A post's time is its publication, a repost's the repost (see
+[Post archive kinds](#post-archive-kinds)); a video's is its scheduled
+start, or its publication without one. Undated videos are not listed. Both return sanitized
 `items` in the dashboard's post and video projections (resolved ready media,
 no raw JSON), `page`, `pageSize`, `total`, `totalPages`, `hasNext`,
 `revision` and `adjacent.previous` / `adjacent.next`, the nearest Japan
@@ -106,14 +107,91 @@ an earlier month knows that newer records exist. An invalid `until`, a lone
 
 `GET /api/posts/months` and `GET /api/videos/months` are the month indexes of
 the post archive and the video timeline: `months` lists every Japan month
-(`YYYY-MM`) that holds a shown post or a listed video, oldest first, each with
-its `total` and its `accountCounts` per lowercase handle or `categoryCounts`
-per category, plus the `revision`. Hidden posts and records without a
-parseable time are not counted. They take no parameters, revalidate through
+(`YYYY-MM`) that holds an item of the post archive's kind or a listed video,
+oldest first, each with its `total` and its `accountCounts` per lowercase
+handle or `categoryCounts` per category, plus the `revision`. Hidden posts
+and records without a parseable time are not counted. The post index takes
+the archive's `kind`, the video index no parameter; both revalidate through
 their ETags and negotiate gzip like the archive pages. The post index also
 names the accounts the archive filters by, `accounts: {x, bilibili}`: the
 board's X accounts (`meta.xAccounts`) followed by the archive-only accounts
 (`x_archive_accounts`, see
-[Account exports](../sources/x-accounts.md#account-exports)), and the mids of
+[Reference archive](../sources/x-accounts.md#reference-archive)), and the mids of
 `meta.bilibiliAccounts`; and their `accountAvatars`, as the dashboard
 gives them.
+
+## Post Archive Kinds
+
+`GET /api/posts` and `GET /api/posts/months` take an optional `kind`:
+`post`, the default, `reply`, `repost` or `all`; any other value returns 400
+`invalid_kind`. Ranges, timelines, `account`, paging, totals,
+`accountCounts` and the adjacent dates follow the kind. These are the only
+reads that list own replies and reposts: the board, MCP, the calendar, the
+feeds and extraction keep the
+[post visibility](../data-model/posts.md#post-visibility) rule, and
+translation adds the replies the `reply` kind lists (see
+[Translation](../sources/translation.md)).
+
+- `post` lists the posts the board's wall lists, however old: own posts,
+  own threads (`self_reply`) and quotes, and promoted statuses.
+- `reply` lists the own X replies to other accounts (`upstream_kind`
+  `reply`) that the operator shows, or does not hide while X still has them
+  or [Post settings](../admin-api/posts.md#post-settings) show the posts X no
+  longer has. A reply the operator shows is a `post` too.
+- `repost` lists each own account's repost of a pooled status (an
+  `x_reposts` row with its `x_statuses` row) or of an own X post the public
+  pages show (a self repost, which needs no `x_statuses` row), once per
+  reposting account, dated by `reposted_at` (else its first sighting) and
+  filtered and counted by the reposting account. A stored post under the
+  status's ID decides for it: a promoted post the wall lists is listed as
+  that post and not as a repost, and a post the operator hides, a
+  soft-deleted one, one left out because X no longer has it and an own post
+  no public read lists (neither shown nor a listed reply) keeps the repost
+  out, though the pool holds a copy of it. Another author's status an
+  earlier import stored under an own account (`upstream_kind` `foreign`) is
+  no own post and leaves the repost listed. A repost whose status is neither in the pool nor a shown own
+  post is not listed, nor is one whose reposting account, status ID or
+  status author is not a usable handle or ID, so every listed and counted
+  repost loads.
+- `all` lists the `post` and `reply` items once each and the `repost` items,
+  in one order: posts by publication, reposts by the repost.
+
+Every post item adds `kind` (`reply` for an own reply to another account,
+`post` for any other post, whichever kind listed it), `replyToStatusId` and
+`conversationId` (an own X post's parent and thread root status IDs, which
+link the posts of an own thread; `null` on any other post) and `replyTo`,
+`null` except on a reply. A reply's `text` is its wording as stored, its
+leading handle included. `replyTo` is the status it answers as the X status
+pool holds it (see
+[Replied-to statuses](../sources/quoted-posts.md#replied-to-statuses)):
+`{id, authorHandle, authorName, authorAvatarUrl, text, publishedAt, url,
+unavailable, media, translations, sourceLanguage, quote}` in a
+[quote](../data-model/posts.md#quoted-posts)'s shape, where `media` lists its
+ready `status-image` images, `authorAvatarUrl` is its author's avatar as
+`accountAvatars` gives it or `null`, and `quote` is `null`. A status the
+pool does not hold, or whose ID a stored post the operator hides or
+soft-deleted shares, or an own post no public read lists (neither shown nor
+a listed reply, nor a `foreign` row, which is another author's status), is
+unavailable and carries only what the reply names:
+its `id`, `authorHandle` and `url`, the status's x.com page, or the author's
+without a status ID. A reply that names neither has `replyTo: null`.
+Every post item also adds `ownReposts`, the own accounts' reposts of an own
+X post (`x_reposts` rows under its ID, a self repost included), oldest
+first, as `{accountHandle, repostedAt}` with the account as the archive's
+account list spells it; it is empty for any other post.
+
+A repost item is `{kind: "repost", id, accountHandle, accountUrl,
+repostedAt, status}`: `id` is `repost-<account>-<status ID>`,
+`accountHandle` the reposting account as the archive's account list spells
+it, `repostedAt` the stored repost time, and `status` the reposted status in
+`replyTo`'s shape, with its ready `status-image` images (and a video's
+`videoUrl` from its `status-video` file) and `quote`, the status it quotes
+from `x_statuses.quote_json` with its ready `status-quote-image` images, or
+`null` without one or when the operator hid the quote of a stored post under
+the status's ID. A self repost's `status` is the own post itself, read from
+`posts` whether or not the pool holds it: its wording, ready images, quote
+and translations as its post card shows them, `authorName` empty.
+Translations of `replyTo`, `status` and its `quote` resolve as a quote
+card's: a stored post's under the same ID, else the pooled status's
+(`x_status`) that match the shown wording. Pooled `raw_json`, the
+repost's own status ID, counters and job IDs are never included.

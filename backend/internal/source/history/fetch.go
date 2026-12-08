@@ -217,6 +217,7 @@ type Item struct {
 type Result struct {
 	Listed, New, Stored, Failed, Requested, ScheduleAssets int
 	APIRequests, Inspected                                 int
+	Replies, Reposts                                       int
 	// PostsRead counts the posts X API answers returned, which X bills and
 	// the day's X API usage counts.
 	PostsRead int
@@ -478,6 +479,12 @@ func (f *Fetcher) FetchSearch(ctx context.Context, request Request) (Result, err
 			break
 		}
 		result.Listed += len(page.Posts)
+		for _, post := range page.Posts {
+			if post.Kind == xsource.StatusReply {
+				result.Replies++
+			}
+		}
+		result.Reposts += len(page.Reposts)
 		page.Next = following
 		page.Discovered = previous + result.Listed
 		if input.Mode == ModeBefore {
@@ -523,7 +530,7 @@ func (f *Fetcher) mapSearchPage(request Request, payload map[string]any, page *P
 			continue
 		}
 		page.Posts = append(page.Posts, post)
-		if len(post.MediaURLs) > 0 && matchesKeyword(post.Text, f.Options.ScheduleKeywords) {
+		if post.Kind != xsource.StatusReply && len(post.MediaURLs) > 0 && matchesKeyword(post.Text, f.Options.ScheduleKeywords) {
 			page.ScheduleCandidates = append(page.ScheduleCandidates, xsource.ScheduleCandidate{PostID: post.ID, SourceURL: post.URL, MediaURL: post.MediaURLs[0], AccountHandle: request.Account})
 		}
 	}
@@ -540,12 +547,12 @@ func validPostsAnswer(payload map[string]any) bool {
 }
 
 // setPostFields asks for what the shared mapping reads: long text, links,
-// counters, the post's media and the quoted status with its author and
-// media.
+// counters, the post's media (a video's or GIF's variants included) and the
+// quoted status with its author and media.
 func setPostFields(query url.Values) {
-	query.Set("tweet.fields", "created_at,public_metrics,attachments,author_id,entities,note_tweet,referenced_tweets")
+	query.Set("tweet.fields", "created_at,public_metrics,attachments,author_id,entities,note_tweet,referenced_tweets,conversation_id")
 	query.Set("expansions", "attachments.media_keys,author_id,referenced_tweets.id,referenced_tweets.id.author_id,referenced_tweets.id.attachments.media_keys")
-	query.Set("media.fields", "type,url,preview_image_url")
+	query.Set("media.fields", "type,url,preview_image_url,variants")
 	query.Set("user.fields", "username,name,profile_image_url")
 }
 

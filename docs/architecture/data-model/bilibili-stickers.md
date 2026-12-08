@@ -32,18 +32,22 @@ Every available X quote is also a row of the X status pool `x_statuses` (see
 `author_name`, `text`, `published_at`, `url`, a sanitized `raw_json` (a
 quote's `{id, text, created_at, url, author, mediaURLs}`, or the timeline
 status as an own post stores it), `quoted_at`, the publication time of the
-newest own post that quotes it, `reposted_at`, when an own account's repost
-of it was first seen, `listed_at`, when its related
+newest own post that quotes it, `replied_at`, the publication time of the
+newest own reply to it, `reposted_at`, when an own account's repost
+of it was first seen, `quote_json`, the projection of a status a reposted or
+replied-to status quotes, `listed_at`, when its related
 author's timeline first listed it, `keyword` (1 while a keyword rule
 matches), the operator's `manual_decision` (`promote` or `demote`) with
 `manual_reason` and `manual_at`, `demoted_at`, set while the rules demote
 its promoted post without an operator's decision, `first_seen_at` and
 `updated_at`. A quote's `text` equals the `text` of the `quote_json` written
 with it, since both come from one projection; a status its related author's
-timeline listed keeps that listing's wording and payload. No public reader
-reads a pooled status: public reads only look up a promoted post's
-`manual_decision` and `demoted_at` by its ID (see
-[Post visibility](posts.md#post-visibility)).
+timeline listed keeps that listing's wording and payload. Only the post
+archive reads a pooled status, as the status an own reply answers or a
+reposted one (see
+[Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds));
+other public reads only look up a promoted post's `manual_decision` and
+`demoted_at` by its ID (see [Post visibility](posts.md#post-visibility)).
 
 Every available forwarded dynamic is likewise a row of the Bilibili status
 pool `bilibili_statuses` (see [Forwards](../sources/bilibili-dynamics.md#forwards)): `id` (the

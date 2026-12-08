@@ -43,14 +43,23 @@ func (a *Adapter) TimelineStatuses(ctx context.Context, account, cursor string, 
 	if !handlePattern.MatchString(account) {
 		return TimelineStatuses{}, &Error{Code: ErrInvalidResponse, Err: errors.New("invalid account")}
 	}
-	body, err := a.Client.Timeline(ctx, account, cursor, count)
+	body, err := a.Client.TimelineWithReplies(ctx, account, cursor, count, true)
 	if err != nil {
 		return TimelineStatuses{}, err
 	}
-	return parseTimelineStatuses(body, account)
+	return parseTimelinePage(body, account, cursor == "")
 }
 
+// parseTimelineStatuses reads the newest page of a timeline (see
+// parseTimelinePage).
 func parseTimelineStatuses(body []byte, account string) (TimelineStatuses, error) {
+	return parseTimelinePage(body, account, true)
+}
+
+// parseTimelinePage reads one timeline page; newest is set for the page an
+// empty cursor requests, whose top lies at the present (see
+// dateTimelineReposts).
+func parseTimelinePage(body []byte, account string, newest bool) (TimelineStatuses, error) {
 	var payload struct {
 		Code    int              `json:"code"`
 		Results []map[string]any `json:"results"`
@@ -65,6 +74,12 @@ func parseTimelineStatuses(body []byte, account string) (TimelineStatuses, error
 		return TimelineStatuses{}, &Error{Code: ErrInvalidResponse, Err: errors.New("timeline without results")}
 	}
 	page := TimelineStatuses{Statuses: []TimelineStatus{}, Reposts: []Repost{}, Avatars: map[string]string{}, Next: payload.Cursor.Bottom}
+	// others holds the other authors' statuses the page lists, such as the
+	// status an own reply answers, which a with-replies page lists beside it.
+	others := map[string]*Quote{}
+	// slots keeps the page's own statuses and reposts in page order, which
+	// dates the reposts whose own time the page does not name.
+	slots := []timelineSlot{}
 	for _, status := range payload.Results {
 		id := stringValue(status["id"])
 		author := object(status["author"])
@@ -73,15 +88,37 @@ func parseTimelineStatuses(body []byte, account string) (TimelineStatuses, error
 		quotedObj := object(status["quote"])
 		quotedAuthor := object(quotedObj["author"])
 		quoteAvatar := extractAuthorAvatarURL(quotedAuthor, quotedObj)
-		if !statusIDPattern.MatchString(id) || !strings.EqualFold(stringValue(author["screen_name"]), account) {
+		if statusIDPattern.MatchString(id) && strings.EqualFold(repostedBy(status), account) {
 			if len(author) > 0 {
 				status["author"] = map[string]any{"screen_name": author["screen_name"], "name": author["name"]}
+			}
+			if len(quotedAuthor) > 0 {
+				quotedObj["author"] = map[string]any{"screen_name": quotedAuthor["screen_name"], "name": quotedAuthor["name"]}
 			}
 			if repost, ok := timelineRepost(status, account); ok {
 				if repost.Status != nil && repost.Status.AuthorAvatarURL == "" {
 					repost.Status.AuthorAvatarURL = authorAvatar
 				}
+				if repost.Status != nil && repost.Status.NestedQuote != nil {
+					if repost.Status.NestedQuote.AuthorAvatarURL == "" {
+						repost.Status.NestedQuote.AuthorAvatarURL = quoteAvatar
+					}
+					recordDiscoveredAvatar(page.Avatars, repost.Status.NestedQuote.AuthorHandle, repost.Status.NestedQuote.AuthorAvatarURL)
+				}
+				slots = append(slots, timelineSlot{repost: len(page.Reposts)})
 				page.Reposts = append(page.Reposts, repost)
+			}
+			continue
+		}
+		if !statusIDPattern.MatchString(id) {
+			continue
+		}
+		if !strings.EqualFold(stringValue(author["screen_name"]), account) {
+			if other := quoteFrom(status); other != nil && !other.Unavailable && other.ID == id {
+				if other.AuthorAvatarURL == "" {
+					other.AuthorAvatarURL = authorAvatar
+				}
+				others[id] = other
 			}
 			continue
 		}
@@ -112,7 +149,14 @@ func parseTimelineStatuses(body []byte, account string) (TimelineStatuses, error
 		} else if len(id) >= 15 {
 			entry.PublishedAt = snowflakeTime(id).Format(time.RFC3339Nano)
 		}
+		slots = append(slots, timelineSlot{repost: -1, at: entry.PublishedAt})
 		page.Statuses = append(page.Statuses, entry)
+	}
+	dateTimelineReposts(page.Reposts, slots, newest)
+	for _, entry := range page.Statuses {
+		if entry.Post != nil && entry.Post.ReplyToStatusID != "" {
+			entry.Post.ReplyParent = others[entry.Post.ReplyToStatusID]
+		}
 	}
 	return page, nil
 }
@@ -241,11 +285,11 @@ func (a *Adapter) discoverTimeline(ctx context.Context, account string, opts Opt
 	read := 0
 	timeline := func(cursor string) (timelinePage, error) {
 		read++
-		body, err := a.Client.TimelineWithReplies(ctx, account, cursor, TimelinePageSize, opts.WithReplies)
+		body, err := a.Client.TimelineWithReplies(ctx, account, cursor, TimelinePageSize, !opts.ExcludeReplies)
 		if err != nil {
 			return timelinePage{}, err
 		}
-		statuses, err := parseTimelineStatuses(body, account)
+		statuses, err := parseTimelinePage(body, account, cursor == "")
 		if err != nil {
 			return timelinePage{}, err
 		}
@@ -382,4 +426,55 @@ func idAfter(a, b string) bool {
 		return len(a) > len(b)
 	}
 	return a > b
+}
+
+// timelineSlot is one place on a timeline page: an own status's publication
+// time (repost -1), or the repost at index repost of the page's reposts.
+type timelineSlot struct {
+	repost int
+	at     string
+}
+
+// dateTimelineReposts dates the page's reposts that name no time of their
+// own. A timeline lists the account's statuses and reposts newest first by
+// their own IDs, so a repost was made between the own statuses listed above
+// and below it, and after the status it reposts. It takes the time of the
+// nearest own status above it; without one, or when that one is older than
+// what lies below (a pinned status heads the newest page), it takes the
+// later of the nearest own status below and the reposted status's own time,
+// except on the newest page, whose top lies at the present: a repost there
+// stays undated and its first sighting dates it.
+func dateTimelineReposts(reposts []Repost, slots []timelineSlot, newest bool) {
+	for i, slot := range slots {
+		if slot.repost < 0 || reposts[slot.repost].RepostedAt != "" {
+			continue
+		}
+		above, aboveAt := timelineNeighbor(slots, i, -1)
+		below, belowAt := timelineNeighbor(slots, i, 1)
+		if status := reposts[slot.repost].Status; status != nil {
+			if at, err := time.Parse(time.RFC3339Nano, status.PublishedAt); err == nil && (below == "" || at.After(belowAt)) {
+				below, belowAt = status.PublishedAt, at
+			}
+		}
+		switch {
+		case above != "" && (below == "" || !aboveAt.Before(belowAt)):
+			reposts[slot.repost].RepostedAt = above
+		case !newest && below != "":
+			reposts[slot.repost].RepostedAt = below
+		}
+	}
+}
+
+// timelineNeighbor is the readable time of the nearest own status from slot
+// i in direction step (-1 above, 1 below), or "" without one.
+func timelineNeighbor(slots []timelineSlot, i, step int) (string, time.Time) {
+	for j := i + step; j >= 0 && j < len(slots); j += step {
+		if slots[j].repost >= 0 {
+			continue
+		}
+		if at, err := time.Parse(time.RFC3339Nano, slots[j].at); err == nil {
+			return slots[j].at, at
+		}
+	}
+	return "", time.Time{}
 }

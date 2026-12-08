@@ -100,3 +100,43 @@ func TestDownloadPublishesReadableVersionAndFailureRetainsReadyFile(t *testing.T
 		t.Fatal("failed refresh bumped revision")
 	}
 }
+
+// The media step reads files up to the operator's download size limit: a
+// file over the default limit downloads under a higher one, and one over a
+// lower limit fails as oversized.
+func TestDownloadPendingFollowsTheSizeLimit(t *testing.T) {
+	p := testutil.NewSnapshot(t)
+	store, err := sqlite.OpenWorkflowCore(p, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	large := "\x89PNG\r\n\x1a\n" + strings.Repeat("x", MaxBytes)
+	client := NewClient(&http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"image/png"}}, ContentLength: int64(len(large)), Body: io.NopCloser(strings.NewReader(large))}, nil
+	})})
+	ctx := context.Background()
+	for i, tc := range []struct {
+		limit  int64
+		status string
+	}{{0, "failed"}, {MaxBytes / 2, "failed"}, {MaxBytes + 1024, "ready"}} {
+		u := "https://pbs.twimg.com/large-" + strings.Repeat("a", i+1) + ".png"
+		id := digest.SHA256Hex(u)
+		testutil.Exec(t, p, `INSERT INTO media_assets(id,source,source_url,status,created_at,updated_at) VALUES(?,'x',?,'pending','2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')`, id, u)
+		if _, err = client.DownloadPending(ctx, store, Bounds{Batch: 1, Files: 1, Budget: time.Minute, MaxBytes: tc.limit}); err != nil {
+			t.Fatal(err)
+		}
+		var status string
+		var code sql.NullString
+		if err = store.DB().QueryRow(`SELECT status,last_error FROM media_assets WHERE id=?`, id).Scan(&status, &code); err != nil {
+			t.Fatal(err)
+		}
+		if status != tc.status || (status == "failed" && code.String != "media_response_oversized") {
+			t.Fatalf("limit %d: status=%s code=%s", tc.limit, status, code.String)
+		}
+	}
+	// The client itself keeps the default for its other callers.
+	if _, err = client.Fetch(ctx, "https://pbs.twimg.com/large.png"); err == nil || err.Error() != "media_response_oversized" {
+		t.Fatalf("Fetch err=%v", err)
+	}
+}

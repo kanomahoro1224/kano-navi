@@ -188,6 +188,14 @@ func upgradeSchema(ctx context.Context, tx *sql.Tx) error {
 			return fmt.Errorf("%w: index %s could not be rebuilt", ErrSchema, index)
 		}
 	}
+	for _, index := range retiredIndexes {
+		if _, exists := haveIndexes[index]; !exists {
+			continue
+		}
+		if _, err = tx.ExecContext(ctx, `DROP INDEX "`+index+`"`); err != nil {
+			return fmt.Errorf("%w: index %s could not be dropped", ErrSchema, index)
+		}
+	}
 	return nil
 }
 
@@ -322,10 +330,8 @@ func backfillUpgrade(ctx context.Context, tx *sql.Tx, added map[string]bool) err
 	if err := backfillExistingBilibiliWorks(ctx, tx); err != nil {
 		return err
 	}
-	if added["posts.upstream_kind"] {
-		if err := backfillPostUpstreamState(ctx, tx, workflowTime(time.Now())); err != nil {
-			return err
-		}
+	if err := upgradePostVisibility(ctx, tx, added["posts.upstream_kind"], workflowTime(time.Now())); err != nil {
+		return err
 	}
 	// The platform of the YouTube writers' events is known; every other
 	// stored event keeps an unknown platform.
@@ -357,7 +363,7 @@ func backfillUpgrade(ctx context.Context, tx *sql.Tx, added map[string]bool) err
 	}); err != nil {
 		return err
 	}
-	if err := backfillQuotes(ctx, tx); err != nil {
+	if err := backfillXMedia(ctx, tx); err != nil {
 		return err
 	}
 	if err := backfillReposts(ctx, tx); err != nil {
@@ -368,14 +374,8 @@ func backfillUpgrade(ctx context.Context, tx *sql.Tx, added map[string]bool) err
 			return fmt.Errorf("%w: media kind backfill failed", ErrSchema)
 		}
 	}
-	if err := backfillQuotedStatuses(ctx, tx, workflowTime(time.Now())); err != nil {
-		return fmt.Errorf("%w: quoted status backfill failed", ErrSchema)
-	}
-	if err := backfillRepostedStatuses(ctx, tx); err != nil {
-		return fmt.Errorf("%w: reposted status backfill failed", ErrSchema)
-	}
-	if err := backfillRepostIDs(ctx, tx); err != nil {
-		return fmt.Errorf("%w: repost ID backfill failed", ErrSchema)
+	if err := backfillXPool(ctx, tx, workflowTime(time.Now())); err != nil {
+		return fmt.Errorf("%w: x pool backfill failed", ErrSchema)
 	}
 	if added["llm_providers.capabilities_json"] {
 		if err := exec(`UPDATE llm_providers SET capabilities_json=CASE WHEN vision_capable=0 THEN '["text"]' ELSE '["text","image"]' END`); err != nil {

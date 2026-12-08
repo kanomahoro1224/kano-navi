@@ -123,10 +123,17 @@ func (h *HistorySource) selection(ctx context.Context, source string, window his
 // split into new, already stored and failed records, the pages it read,
 // whether it reached the end of what it asked for, and the first new items.
 func counts(result history.Result) map[string]any {
-	return map[string]any{
+	out := map[string]any{
 		"listed": result.Listed, "new": result.New, "stored": result.Stored, "failed": result.Failed,
 		"pages": result.Requested, "reachedEnd": !result.HasMore,
 	}
+	if result.Replies > 0 {
+		out["replies"] = result.Replies
+	}
+	if result.Reposts > 0 {
+		out["reposts"] = result.Reposts
+	}
+	return out
 }
 
 // FetchX fetches every configured account, or the one the window names,
@@ -211,6 +218,8 @@ func (h *HistorySource) FetchX(ctx context.Context, window history.Window) (Atte
 		total.Stored += result.Stored
 		total.Failed += result.Failed
 		total.ScheduleAssets += result.ScheduleAssets
+		total.Replies += result.Replies
+		total.Reposts += result.Reposts
 		total.HasMore = total.HasMore || result.HasMore
 		for _, item := range result.Items {
 			if len(total.Items) < history.MaxItems {

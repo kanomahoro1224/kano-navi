@@ -138,3 +138,27 @@ func replyingTo(payload map[string]any) string {
 	}
 	return ""
 }
+
+// ReplyTarget reads a status payload's structured reply relation: the parent
+// status ID, the parent author's handle and the conversation root ID. Each
+// value is validated against statusIDPattern or handlePattern and returned
+// empty when absent or malformed.
+func ReplyTarget(payload map[string]any) (statusID, handle, conversationID string) {
+	if m := object(payload["replying_to"]); len(m) > 0 {
+		statusID = firstString(m, "post", "id", "status", "status_id")
+	}
+	if statusID == "" {
+		statusID = firstString(payload, "replyingToID", "replying_to_status", "in_reply_to_status_id", "in_reply_to_status_id_str")
+	}
+	if !statusIDPattern.MatchString(statusID) {
+		statusID = ""
+	}
+	if to := replyingTo(payload); to != "" && to != "?" && handlePattern.MatchString(to) {
+		handle = to
+	}
+	conversationID = firstString(payload, "conversation_id", "conversationID", "conversationId")
+	if !statusIDPattern.MatchString(conversationID) {
+		conversationID = ""
+	}
+	return statusID, handle, conversationID
+}

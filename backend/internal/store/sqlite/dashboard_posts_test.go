@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -132,12 +133,60 @@ func TestDashboardPostsLeaveOutArchiveOnlyAccounts(t *testing.T) {
 		t.Fatalf("window count=%d, want the promoted post alone", dashboard.Summary.Counts.Posts)
 	}
 	// The post archive still lists the account's posts.
-	page, err := store.GetPostTimeline(context.Background(), "", "archived", 1, 30)
+	page, err := store.GetPostTimeline(context.Background(), "", "archived", "", 1, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(page.Items) != 2 {
 		t.Fatalf("archive items=%d, want 2", len(page.Items))
+	}
+}
+
+// The board and the archive mark the X posts X no longer has that they
+// list while the operator shows them, and no other post: one X still has, an
+// operator-shown one keeps the mark, and only an X post can carry it.
+func TestPublicPostReadsMarkPostsDeletedOnX(t *testing.T) {
+	now := time.Date(2026, 10, 28, 0, 0, 0, 0, time.UTC)
+	at := now.Add(-time.Hour).Format(time.RFC3339Nano)
+	path := testutil.NewSnapshot(t)
+	testutil.Exec(t, path, `INSERT INTO app_settings(key,value,updated_at) VALUES('x_accounts','["kano"]',''),('`+PostsShowDeletedSetting+`','1','')`)
+	testutil.Exec(t, path, `INSERT INTO posts (id,source,account_handle,text,published_at,url,upstream_deleted_at,shown_at) VALUES
+		('x-live','x','kano','wording',?,'https://example.invalid/x-live',NULL,NULL),
+		('x-gone','x','kano','wording',?,'https://example.invalid/x-gone',?,NULL),
+		('x-gone-shown','x','kano','wording',?,'https://example.invalid/x-gone-shown',?,?),
+		('bilibili-marked','bilibili','1','wording',?,'https://example.invalid/bilibili',?,NULL)`,
+		at, at, at, at, at, at, at, at)
+	store, err := OpenReadOnly(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	marks := func(posts []Post) string {
+		out := []string{}
+		for _, post := range posts {
+			out = append(out, fmt.Sprintf("%s=%t", post.ID, post.DeletedOnX))
+		}
+		slices.Sort(out)
+		return strings.Join(out, " ")
+	}
+	const want = "bilibili-marked=false x-gone-shown=true x-gone=true x-live=false"
+	dashboard, err := store.GetDashboard(context.Background(), 3, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := marks(dashboard.Posts); got != want {
+		t.Fatalf("board marks %q, want %q", got, want)
+	}
+	page, err := store.GetPostTimeline(context.Background(), "", "", "", 1, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	archived := make([]Post, 0, len(page.Items))
+	for _, item := range page.Items {
+		archived = append(archived, item.Post)
+	}
+	if got := marks(archived); got != want {
+		t.Fatalf("archive marks %q, want %q", got, want)
 	}
 }
 

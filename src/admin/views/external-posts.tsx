@@ -8,6 +8,7 @@ import {
   Newspaper,
   Quote,
   Repeat2,
+  Reply,
   Search,
   Settings2,
   Undo2,
@@ -50,6 +51,7 @@ const reasons: XStatusReason[] = [
   "keyword",
   "manual",
   "quoted",
+  "replied",
   "reposted",
   "none",
 ]
@@ -59,6 +61,7 @@ const reasonTone: Record<XStatusReason, Tone> = {
   keyword: "leaf",
   manual: "berry",
   quoted: "sky",
+  replied: "honey",
   reposted: "lavender",
   none: "neutral",
 }
@@ -198,6 +201,17 @@ function XStatusItem({
               onClick={() => navigate("posts", `find-${id}`)}
             >
               {t("admin.external.quotedBy")}
+            </Button>
+          ))}
+          {status.repliedBy.map((id) => (
+            <Button
+              key={id}
+              size="sm"
+              variant="ghost"
+              icon={Reply}
+              onClick={() => navigate("posts", `find-${id}`)}
+            >
+              {t("admin.external.repliedBy")}
             </Button>
           ))}
           {status.repostedBy.map((account) => (

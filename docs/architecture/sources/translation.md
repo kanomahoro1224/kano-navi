@@ -25,12 +25,15 @@ Without a usable target the step records `disabled` with the reason and
 keeps operator requests.
 
 Candidates are posts that the public pages show (see
-[Post visibility](../data-model/posts.md#post-visibility)) or that a post
-quotes, whose quote card shares their translations (the X status pool holds
-them as quoted, the Bilibili status pool as forwarded; any other hidden post's
-request waits until it is shown), YouTube videos, pooled quoted X statuses and reposted
-statuses of related accounts that are not stored posts (`owner_type` `x_status`, see
-[Quoted posts](quoted-posts.md)) and pooled forwarded dynamics that are not
+[Post visibility](../data-model/posts.md#post-visibility)), own replies to
+other accounts that the post archive lists (see
+[Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds)),
+and posts that a post quotes, whose quote card shares their translations (the
+X status pool holds them as quoted, the Bilibili status pool as forwarded;
+any other hidden post's request waits until it is shown), YouTube videos, pooled quoted and replied-to X
+statuses and reposted statuses of related accounts that are not stored posts
+(`owner_type` `x_status`, see [Quoted posts](quoted-posts.md)) and pooled
+forwarded dynamics that are not
 stored posts (`owner_type` `bilibili_status`, see [Forwards](bilibili-dynamics.md#forwards))
 whose current wording lacks a usable translation of a needed locale:
 operator requests first (forced passes that replace machine rows, whatever
@@ -38,8 +41,9 @@ their age), then posts and videos, then pooled X statuses, then pooled
 dynamics; within each, never-attempted wording, then the least recently
 attempted, newest first. Unrequested candidates are limited to the
 translation lookback (30 days by default), by publication, for a pooled
-status by when an own post last quoted it or an own account first reposted
-it, and for a pooled dynamic by when
+status by the latest of when an own post last quoted it, when one last
+replied to it and when an own account first reposted it, and for a pooled
+dynamic by when
 an own forward last forwarded it, and at most the translation items per run
 (20 by default) are sent per run, pooled statuses included (see
 [sync settings](../../operations/configuration/sync.md#sync-settings)). A locale already covered

@@ -832,7 +832,8 @@ func TestHiddenPostsAreNeverExtracted(t *testing.T) {
 
 // A post the public pages leave out for what X says about it (a reply,
 // another author's status, a repost, an unlisted post, a status X no longer
-// has) is not extracted either, until the operator shows it.
+// has while the operator leaves those out) is not extracted either, until
+// the operator shows it.
 func TestPostsOffThePublicPagesAreNeverExtracted(t *testing.T) {
 	for name, state := range map[string]string{
 		"reply":    `upstream_kind='reply'`,
@@ -842,6 +843,7 @@ func TestPostsOffThePublicPagesAreNeverExtracted(t *testing.T) {
 		"gone":     `upstream_deleted_at='` + testTimestamp + `'`,
 	} {
 		f := messageFixture(t)
+		f.exec(`INSERT INTO app_settings (key, value, updated_at) VALUES (?, '0', ?)`, sqlite.PostsShowDeletedSetting, testTimestamp)
 		f.exec(`UPDATE posts SET ` + state + ` WHERE id='post-1'`)
 		f.scan()
 		if f.provider.count() != 0 || f.number(`SELECT COUNT(*) FROM post_llm_states`) != 0 {

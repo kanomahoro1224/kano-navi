@@ -369,7 +369,7 @@ func TestOperatorPromotesAnotherAuthorsRepost(t *testing.T) {
 	if want := (map[string]string{otherID: "_SyntheticB,kano_2525", "1900000000000000351": "", "1900000000000000352": ""}); !reflect.DeepEqual(reposters, want) {
 		t.Fatalf("repostedBy=%v", reposters)
 	}
-	archive, err := f.s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "", 1, 50)
+	archive, err := f.s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "", "", 1, 50)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -383,7 +383,7 @@ func TestOperatorPromotesAnotherAuthorsRepost(t *testing.T) {
 		t.Fatalf("archive=%+v", archive.Items)
 	}
 	// An account's archive filter is its own posts only.
-	own, err := f.s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "_SyntheticB", 1, 50)
+	own, err := f.s.GetPostArchive(ctx, "2026-10-01", "2026-10-31", "_SyntheticB", "", 1, 50)
 	if err != nil || len(own.Items) != 1 || own.Items[0].ID != "1900000000000000352" {
 		t.Fatalf("account archive=%+v err=%v", own, err)
 	}
@@ -452,6 +452,10 @@ func TestExternalListLinksEachStatusOnThePage(t *testing.T) {
 		own = append(own, quotingPost(fmt.Sprintf("190000000000000033%d", i), fmt.Sprintf("2026-10-11T0%d:00:00Z", i), quote(relatedMatch)))
 	}
 	own = append(own, quotingPost("1900000000000000340", "2026-10-11T07:00:00Z", quote(relatedOther)))
+	// An own reply answers the other status, which the page carried.
+	reply := quotingPost("1900000000000000341", "2026-10-11T07:30:00Z", nil)
+	reply.Kind, reply.ReplyToStatusID, reply.ReplyToHandle, reply.ReplyParent = xsource.StatusReply, relatedOther, "agency_synthetic", quote(relatedOther)
+	own = append(own, reply)
 	if err := f.s.WriteXRecent(ctx, "kano", xsource.Result{Account: "kano", Posts: own}, true); err != nil {
 		t.Fatal(err)
 	}
@@ -466,11 +470,11 @@ func TestExternalListLinksEachStatusOnThePage(t *testing.T) {
 	}
 	got := map[string]string{}
 	for _, item := range page.Items {
-		got[item.ID] = strings.Join(item.QuotedBy, ",") + "|" + strings.Join(item.RepostedBy, ",")
+		got[item.ID] = strings.Join(item.Reasons, ",") + "|" + strings.Join(item.QuotedBy, ",") + "|" + strings.Join(item.RepliedBy, ",") + "|" + strings.Join(item.RepostedBy, ",")
 	}
 	want := map[string]string{
-		relatedMatch: "1900000000000000336,1900000000000000335,1900000000000000334,1900000000000000333,1900000000000000332|kano_a,kano_b",
-		relatedOther: "1900000000000000340|kano_c",
+		relatedMatch: "keyword,quoted|1900000000000000336,1900000000000000335,1900000000000000334,1900000000000000333,1900000000000000332||kano_a,kano_b",
+		relatedOther: "quoted,replied|1900000000000000340|1900000000000000341|kano_c",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("links:\n got  %v\n want %v", got, want)

@@ -108,7 +108,10 @@ fragments and query keys that look like credentials (`token`, `secret`,
 `auth`, `api_key` and the like). Redirects are followed by hand: at most three,
 each revalidated against the same policy. One ten-second deadline covers the
 redirects, headers and body of a request (a smaller YouTube thumbnail size
-gets its own). Bodies are capped at 10 MiB, and the sniffed magic bytes must
+gets its own). Bodies are capped at the operator's largest image setting
+(10 MiB by default, at most 50 MiB; see
+[Sync settings](../../operations/configuration/sync.md#sync-settings)), and the
+sniffed magic bytes must
 be a supported image whose type agrees with a declared image `Content-Type`.
 Failures become fixed codes (`media_destination_rejected`,
 `media_redirect_rejected`, `media_timeout`, `media_missing`,
@@ -116,9 +119,10 @@ Failures become fixed codes (`media_destination_rejected`,
 is stored.
 
 The host policy is kept in code because this is also an SSRF boundary; the
-broader privacy allowlist is not a download permission list. The cache
-accepts image MIME types only, so X video URLs may be recognized as official
-media while remaining unavailable to the image cache. A failed redownload
+broader privacy allowlist is not a download permission list. This queue
+claims only `x`, `youtube`, `bilibili` and `niconico` assets and accepts
+images only; an X video's MP4 file (an `x-video` asset) is the
+[video pass](#video-files)'s. A failed redownload
 keeps the ready file, and versioned public reads never fetch media. Cached
 files, including versions a revalidation replaced, are kept deliberately;
 there is no garbage collection.
@@ -128,6 +132,37 @@ Content-addressed paths are deliberately preferred over layouts such as
 `media_links`; storing bytes by hash deduplicates identical files, makes path
 validation deterministic, and allows atomic replacement without trusting a
 platform identifier as a path component.
+
+## Video Files
+
+After the images and their copies, the media step downloads the MP4 files
+of X videos and GIFs (`x-video` assets, see
+[Database Model](layout-and-model.md#database-model)) linked to a live post or
+to a reposted `x_statuses` row: never-checked files first, newest owner first,
+then failures whose retry is due, with the image queue's backoff and codes. At most 20 files
+per step, none started after three minutes; a file may run two minutes
+past that, so the pass ends within five. A `media_rate_limited` answer ends
+the pass. Its counts are the step result's `videos`
+(`attempted`, `ready`, `missing`, `failed`, `remaining`, `stopped`), and
+they make the step `partial` like the images'.
+
+Only HTTPS on port 443 of `video.twimg.com` is requested, with at most
+three redirects that each stay on that host. A request is let go when its
+headers or its next body bytes take longer than 30 seconds, or the whole
+file longer than ten minutes. The body streams to a temporary file under
+`data/x/sha256/`, hashed as it is written, and must open with an MP4 file's
+`ftyp` box under a declared `video/mp4` or `application/octet-stream` type
+(`media_invalid_video` otherwise, not retried). A body over the operator's
+largest video setting (200 MiB by default, at most 1024 MiB, `0` downloads
+none; see [Sync settings](../../operations/configuration/sync.md#sync-settings))
+fails as `media_response_oversized`. A complete file moves to
+`x/sha256/<first-two>/<sha256>.mp4`, the asset becomes ready and the
+dashboard revision advances. A file is never revalidated: X does not
+change the bytes behind a video's address.
+
+`/media/<id>` serves a ready video as `video/mp4` within the 1024 MiB
+bound, with ranges, so a browser can seek; resized copies are made of
+images only.
 
 ## Selected Profile Media
 

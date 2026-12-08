@@ -199,6 +199,14 @@ without an archive links to the web archive's 2013 copy of its page. An upload w
 deleted and kept by the deleted filter; otherwise an upload whose stored
 YouTube videos are all private or removed is marked as no longer watchable.
 
+The console's Works page has a **Show deleted uploads** switch
+(`works_show_deleted`, off by default; see
+[Works settings](../architecture/admin-api/overview.md#works-settings)).
+While it is off, the page leaves out the uploads whose every video is deleted,
+from the list and its counts, and the deleted filter with them; one with a
+video left stays. The packaged data, `GET /api/works/upload-list` and the
+section tab's count keep every upload.
+
 ## Uploads After the Collection Date
 
 The packaged list stops at `updatedAt`. The server lists the uploads posted

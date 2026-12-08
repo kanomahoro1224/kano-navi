@@ -711,12 +711,15 @@ type AdminXStatus struct {
 	DecisionReason *string  `json:"decisionReason"`
 	DecidedAt      *string  `json:"decidedAt"`
 	QuotedAt       *string  `json:"quotedAt"`
+	RepliedAt      *string  `json:"repliedAt"`
 	RepostedAt     *string  `json:"repostedAt"`
 	ListedAt       *string  `json:"listedAt"`
 	FirstSeenAt    string   `json:"firstSeenAt"`
-	// QuotedBy and RepostedBy are the own posts that quote it (newest
-	// first, at most five) and the own accounts that reposted it.
+	// QuotedBy and RepliedBy are the own posts that quote it and that reply
+	// to it (each newest first, at most five); RepostedBy the own accounts
+	// that reposted it.
 	QuotedBy   []string `json:"quotedBy"`
+	RepliedBy  []string `json:"repliedBy"`
 	RepostedBy []string `json:"repostedBy"`
 	// Translation is the status's x_status translation summary, nil for a
 	// status whose translations are its post's.
@@ -724,7 +727,7 @@ type AdminXStatus struct {
 }
 
 // AdminXStatusFilter selects pooled statuses. Reason is keyword, manual,
-// quoted, reposted or none; State promoted, demoted, stored or post.
+// quoted, replied, reposted or none; State promoted, demoted, stored or post.
 // ExcludeOwn leaves out every own post and the statuses of the Own handles,
 // as the External posts view lists the pool.
 type AdminXStatusFilter struct {
@@ -756,10 +759,12 @@ func (s *Store) ListAdminXStatuses(ctx context.Context, f AdminXStatusFilter) (A
 		clauses = append(clauses, "s.manual_decision='promote'")
 	case "quoted":
 		clauses = append(clauses, "s.quoted_at IS NOT NULL")
+	case "replied":
+		clauses = append(clauses, "s.replied_at IS NOT NULL")
 	case "reposted":
 		clauses = append(clauses, "s.reposted_at IS NOT NULL")
 	case "none":
-		clauses = append(clauses, "s.keyword=0 AND COALESCE(s.manual_decision,'')<>'promote' AND s.quoted_at IS NULL AND s.reposted_at IS NULL")
+		clauses = append(clauses, "s.keyword=0 AND COALESCE(s.manual_decision,'')<>'promote' AND s.quoted_at IS NULL AND s.replied_at IS NULL AND s.reposted_at IS NULL")
 	}
 	switch f.State {
 	case "promoted", "demoted", "stored", "post":
@@ -795,7 +800,7 @@ func (s *Store) ListAdminXStatuses(ctx context.Context, f AdminXStatusFilter) (A
 	page = safePage(page, totalPages)
 	rows, err := s.db.QueryContext(ctx, `SELECT s.id,s.author_handle,s.author_name,s.text,s.published_at,s.url,
 		COALESCE(json_array_length(CASE WHEN json_valid(s.raw_json) THEN json_extract(s.raw_json,'$.mediaURLs') END),0),
-		s.keyword,s.manual_decision,s.manual_reason,s.manual_at,s.quoted_at,s.reposted_at,s.listed_at,s.first_seen_at,`+xStatusStateSQL+`
+		s.keyword,s.manual_decision,s.manual_reason,s.manual_at,s.quoted_at,s.replied_at,s.reposted_at,s.listed_at,s.first_seen_at,`+xStatusStateSQL+`
 		FROM x_statuses s LEFT JOIN posts p ON p.id=s.id WHERE `+where+`
 		ORDER BY length(s.id) DESC,s.id DESC LIMIT ? OFFSET ?`, append(args, pageSize, (page-1)*pageSize)...)
 	if err != nil {
@@ -804,16 +809,16 @@ func (s *Store) ListAdminXStatuses(ctx context.Context, f AdminXStatusFilter) (A
 	items := []AdminXStatus{}
 	for rows.Next() {
 		var item AdminXStatus
-		var name, published, decision, reason, decided, quoted, reposted, listed sql.NullString
+		var name, published, decision, reason, decided, quoted, replied, reposted, listed sql.NullString
 		var keyword bool
 		if err = rows.Scan(&item.ID, &item.AuthorHandle, &name, &item.Text, &published, &item.URL, &item.Images,
-			&keyword, &decision, &reason, &decided, &quoted, &reposted, &listed, &item.FirstSeenAt, &item.State); err != nil {
+			&keyword, &decision, &reason, &decided, &quoted, &replied, &reposted, &listed, &item.FirstSeenAt, &item.State); err != nil {
 			rows.Close()
 			return AdminPage[AdminXStatus]{}, dbErr(err)
 		}
 		item.AuthorName, item.PublishedAt = nullString(name), nullString(published)
 		item.Decision, item.DecisionReason, item.DecidedAt = nullString(decision), nullString(reason), nullString(decided)
-		item.QuotedAt, item.RepostedAt, item.ListedAt = nullString(quoted), nullString(reposted), nullString(listed)
+		item.QuotedAt, item.RepliedAt, item.RepostedAt, item.ListedAt = nullString(quoted), nullString(replied), nullString(reposted), nullString(listed)
 		item.Reasons = []string{}
 		if keyword {
 			item.Reasons = append(item.Reasons, "keyword")
@@ -824,13 +829,16 @@ func (s *Store) ListAdminXStatuses(ctx context.Context, f AdminXStatusFilter) (A
 		if quoted.Valid {
 			item.Reasons = append(item.Reasons, "quoted")
 		}
+		if replied.Valid {
+			item.Reasons = append(item.Reasons, "replied")
+		}
 		if reposted.Valid {
 			item.Reasons = append(item.Reasons, "reposted")
 		}
 		if len(item.Reasons) == 0 {
 			item.Reasons = append(item.Reasons, "none")
 		}
-		item.QuotedBy, item.RepostedBy = []string{}, []string{}
+		item.QuotedBy, item.RepliedBy, item.RepostedBy = []string{}, []string{}, []string{}
 		items = append(items, item)
 	}
 	if err = errors.Join(rows.Err(), rows.Close()); err != nil {
@@ -862,59 +870,6 @@ func (s *Store) ListAdminXStatuses(ctx context.Context, f AdminXStatusFilter) (A
 		}
 	}
 	return AdminPage[AdminXStatus]{Items: items, Page: page, PageSize: pageSize, Total: total, TotalPages: totalPages}, nil
-}
-
-// xStatusLinks fills, for a page of pooled statuses, the own posts that quote
-// each (newest first, at most five) and the own accounts that reposted it,
-// first sighting first. One scan of the posts' quotes serves the whole page.
-func (s *Store) xStatusLinks(ctx context.Context, items []AdminXStatus) error {
-	if len(items) == 0 {
-		return nil
-	}
-	index := make(map[string]*AdminXStatus, len(items))
-	ids := make([]string, 0, len(items))
-	for i := range items {
-		index[items[i].ID] = &items[i]
-		ids = append(ids, items[i].ID)
-	}
-	rows, err := s.db.QueryContext(ctx, `SELECT quoted, id FROM (
-		SELECT json_extract(quote_json,'$.id') AS quoted, id,
-			ROW_NUMBER() OVER (PARTITION BY json_extract(quote_json,'$.id') ORDER BY julianday(published_at) DESC,id) AS n
-		FROM posts WHERE source='x' AND promoted_at IS NULL AND deleted_at IS NULL AND json_valid(quote_json)
-			AND json_extract(quote_json,'$.id') IN (`+placeholders(len(ids))+`))
-		WHERE n<=5 ORDER BY quoted,n`, idArgs(ids)...)
-	if err != nil {
-		return dbErr(err)
-	}
-	for rows.Next() {
-		var quoted, id string
-		if err = rows.Scan(&quoted, &id); err != nil {
-			rows.Close()
-			return dbErr(err)
-		}
-		if item := index[quoted]; item != nil {
-			item.QuotedBy = append(item.QuotedBy, id)
-		}
-	}
-	if err = errors.Join(rows.Err(), rows.Close()); err != nil {
-		return dbErr(err)
-	}
-	rows, err = s.db.QueryContext(ctx, `SELECT status_id, account_handle FROM x_reposts
-		WHERE status_id IN (`+placeholders(len(ids))+`) ORDER BY status_id, julianday(first_seen_at), account_handle`, idArgs(ids)...)
-	if err != nil {
-		return dbErr(err)
-	}
-	for rows.Next() {
-		var status, account string
-		if err = rows.Scan(&status, &account); err != nil {
-			rows.Close()
-			return dbErr(err)
-		}
-		if item := index[status]; item != nil {
-			item.RepostedBy = append(item.RepostedBy, account)
-		}
-	}
-	return dbErr(errors.Join(rows.Err(), rows.Close()))
 }
 
 // XRelatedStatus is a related account's read as the Sources page shows it.

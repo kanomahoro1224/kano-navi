@@ -127,9 +127,14 @@ func (s *Store) WriteHistoryPage(ctx context.Context, page history.Page) (histor
 				out.Stored++
 				// A listed status exists: it is no longer deleted upstream,
 				// and the listing may tell what it is.
-				listed, clearErr := recordXUpstreamState(ctx, tx, page.Account, post.ID, post.Kind)
+				listed, clearErr := recordXUpstreamState(ctx, tx, page.Account, post.ID, post.Kind, post.ReplyToStatusID, post.ReplyToHandle, post.ConversationID)
 				if clearErr != nil {
 					return history.Written{}, ErrSourceWrite
+				}
+				if post.ReplyParent != nil {
+					if err = writeRepliedStatus(ctx, tx, post.ReplyParent, post.PublishedAt, now); err != nil {
+						return history.Written{}, ErrSourceWrite
+					}
 				}
 				changed = changed || listed
 				continue

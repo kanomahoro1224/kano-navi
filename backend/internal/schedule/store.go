@@ -511,7 +511,7 @@ func (e *Extractor) listCandidatePosts(ctx context.Context, keywords []string, d
 		FROM posts p LEFT JOIN post_llm_states s ON s.post_id = p.id
 		WHERE p.source IN ('x','bilibili') AND `+sqlite.PostVisibleSQL("p")+`
 			AND (? = '' OR julianday(p.published_at) >= julianday(?))
-		ORDER BY p.published_at DESC`, detectionType, extractorVersion, routeForDetectionType(detectionType), cutoff, cutoff)
+		ORDER BY julianday(p.published_at) DESC, p.id`, detectionType, extractorVersion, routeForDetectionType(detectionType), cutoff, cutoff)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -586,7 +586,7 @@ func (e *Extractor) listRequestedPosts(ctx context.Context, limit int) ([]post, 
 		schedule_media_json(p.raw_json), s.route, CASE WHEN p.quote_hidden_at IS NULL THEN p.quote_json END
 		FROM posts p LEFT JOIN post_llm_states s ON s.post_id = p.id
 		WHERE s.reprocess_requested = 1 AND `+sqlite.PostVisibleSQL("p")+`
-		ORDER BY p.published_at DESC LIMIT ?`, limit)
+		ORDER BY julianday(p.published_at) DESC, p.id LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}

@@ -133,8 +133,9 @@ X tab lists the
 X status pool, without Kano's own accounts' statuses, in the post list's
 feed layout:
 author, name and Japan time; the wording with its image count, links to the
-own posts that quote it (opening Posts searched for the post), the accounts
-that reposted it, a link to a promoted status's post in Posts and a locked
+own posts that quote it and that reply to it (opening Posts searched for the
+post), the accounts that reposted it, a link to a promoted status's post in
+Posts and a locked
 decision's reason; the translation summary of a status that has no post;
 badges for its state (On the board, Demoted, Stored only), a lock
 and its reasons; and icon actions to promote a related account's status or
@@ -183,8 +184,11 @@ and queues a refresh from the source for the selected posts in one request;
 a new filter, platform or page clears the selection. Beside the account,
 extraction, translation, public pages (Shown, Not shown) and date filters,
 Queued for keeps the posts with an open operator request: any, Extract
-again, Read again from X or AI translation. The account filter lists the X
-accounts and is absent on the Bilibili tab. A platform keeps the other
+again, Read again from X or AI translation. The account filter lists the
+synchronized X accounts, then the archive-only ones, and is absent on the
+Bilibili tab. The page header's Show posts deleted on X switch saves the
+[deleted posts setting](../admin-api/posts.md#post-settings) at once and
+reads the list again, so the posts' public state follows it. A platform keeps the other
 filters and starts the list again at its first page. A
 `#posts/queued-<kind>` link opens the list on one kind, after the platform
 when there is one (`#posts/x/queued-refresh`).

@@ -30,7 +30,7 @@ Source settings and outbound proxy routes.
 ```json
 {
   "schedules": [SourceSchedule],
-  "x":       {"skipped", "methods": [FetchMethod], "accounts": [{"account", "oldest"}]},
+  "x":       {"skipped", "methods": [FetchMethod], "accounts": [{"account", "oldest"}], "archiveAccounts": [handle]},
   "youtube": {"skipped", "methods": [FetchMethod], "oldest", "push": PushStatus, "liveProbe": LiveProbeStatus},
   "bilibili": {"available", "skipped", "methods": [FetchMethod], "oldest", "account", "videos", "signedIn", "login", "loginCheckedAt", "loginSource", "loginVia", "loginName", "loginStoredAt", "loginRefreshedAt", "loginRefreshCheckedAt", "loginRefreshError", "loginStorable", "loginUnreadable", "minIntervalMinutes", "lastAttemptAt", "lastSuccessAt", "blockedUntil", "lastError",
                "dynamics": {"posts", "methods": [FetchMethod], "oldest", "lastAttemptAt", "lastSuccessAt", "lastError", "skipped"},
@@ -39,6 +39,11 @@ Source settings and outbound proxy routes.
            "webBotAuth": WebBotAuthStatus}
 }
 ```
+
+`x.accounts` are the synchronized accounts (`X_HANDLES`) and
+`x.archiveAccounts` the archive-only ones, in stored order (see
+[Posts from the reference archive](../data-model/posts.md#posts-from-the-reference-archive)),
+which no fetch reads.
 
 `shop.status` counts the shop's visible sale entries and reports its read
 bookkeeping: `blockedUntil` is when a 429 answer's `Retry-After` passes.

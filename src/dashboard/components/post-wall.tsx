@@ -3,6 +3,8 @@ import type {
   MediaItem,
   Post,
   PostQuote,
+  PostReplyTo,
+  PostStatus,
   RichSegment,
   Translator,
 } from "@/types"
@@ -11,9 +13,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   ArrowUpRight,
   CornerDownRight,
-  Heart,
   History,
-  MessageCircle,
   MessageSquareOff,
   Repeat2,
   X,
@@ -28,34 +28,39 @@ import { EmptyNote, Placeholder, SectionTitle } from "@/site/site-shell"
 import { BilibiliLogo, ExternalLink, followCardLink } from "@/site/links"
 import { isMediaUrl, mediaSrcSet } from "@/lib/media"
 import {
-  formatCompact,
   formatJapanDay,
   formatJapanTime,
   formatRelative,
   formatStamp,
 } from "../format"
 import { isBriefWording } from "../post-rows"
+import { usePostWallLayout } from "./post-wall-layout"
+import { Engagement, PostOpenLink } from "./post-note-parts"
 import {
+  POST_MEDIA_SIZES,
   MediaGrid,
   MediaKindMark,
   isPlayable,
   linkedMedia,
   playLabel,
   postMedia,
-  POST_MEDIA_SIZES,
 } from "./post-media"
-import { usePostWallLayout } from "./post-wall-layout"
 import { SheetDialog } from "./sheet-dialog"
 
 export {
-  MediaKindMark,
-  PostMediaView,
   isPlayable,
   loneImageFrame,
+  MediaKindMark,
   playLabel,
+  PostMediaView,
   postMedia,
 } from "./post-media"
 
+/**
+ * The wording shown: a translation as text, or the original with its
+ * stickers inline at text height, each a cached local picture named by its
+ * caption, or the caption itself until the picture is cached.
+ */
 export function PostWording({
   wording,
   rich,
@@ -122,34 +127,6 @@ export function PostAccountLabel({ account }: { account: PostAccount }) {
     </>
   ) : (
     <>@{account.handle}</>
-  )
-}
-
-function Engagement({
-  post,
-  locale,
-  t,
-}: {
-  post: Post
-  locale: Locale
-  t: Translator
-}) {
-  const items = [
-    { icon: MessageCircle, value: post.replies, label: t("feed.replies") },
-    { icon: Repeat2, value: post.reposts, label: t("feed.reposts") },
-    { icon: Heart, value: post.likes, label: t("feed.likes") },
-  ].filter((item) => Number(item.value) > 0)
-  if (!items.length) return null
-  return (
-    <p className="post-engagement">
-      {items.map(({ icon: Icon, value, label }) => (
-        <span key={label} title={label}>
-          <Icon aria-hidden="true" />
-          <span className="sr-only">{label}</span>
-          {formatCompact(value, locale)}
-        </span>
-      ))}
-    </p>
   )
 }
 
@@ -351,7 +328,8 @@ function QuoteCard({
 
 /**
  * A board quote's first image beside its wording; "+N" counts the rest,
- * which the viewer reaches. A lone video or GIF plays on X.
+ * which the viewer reaches. A lone video or GIF without a cached file plays
+ * on X.
  */
 function QuoteThumb({
   media,
@@ -383,10 +361,10 @@ function QuoteThumb({
   )
   return (
     <div className="post-quote-media is-thumb">
-      {isPlayable(item) && !rest ? (
+      {item.href && isPlayable(item) && !rest ? (
         <ExternalLink
           className="media-opener is-playable"
-          href={item.href || ""}
+          href={item.href}
           aria-label={`${playLabel(item, t)} 1`}
         >
           {content}
@@ -416,7 +394,7 @@ export function repostingAccounts(accounts: string[], locale: Locale) {
  * or else the site portrait for an own post and none for a promoted one.
  */
 function postAvatar(
-  post: Post,
+  post: Omit<Post, "replyTo">,
   accountAvatars: AccountAvatars | undefined,
   fallbackAvatarUrl: string | null,
 ): string | null {
@@ -436,7 +414,9 @@ export function PostNote({
   t,
   onOpenMedia,
 }: {
-  post: Post
+  post: Omit<Post, "replyTo"> & {
+    replyTo?: PostReplyTo | PostStatus | null
+  }
   avatarUrl: string | null
   accountAvatars?: Record<string, string | null>
   /**
@@ -454,8 +434,12 @@ export function PostNote({
 }) {
   const repost = post.repost ?? null
   const originalHref = repost?.url || post.url
-  const media = linkedMedia(postMedia(post), originalHref)
   const bilibili = isBilibiliPost(post)
+  // A post X no longer has has no page to link: its head is marked instead
+  // and its videos and GIFs open in the viewer.
+  const postHref = !bilibili && post.deletedOnX ? null : post.url
+  const mediaHref = repost ? originalHref : postHref
+  const media = linkedMedia(postMedia(post), mediaHref)
   const wording = useTranslatedText(
     post.text,
     post.translations,
@@ -533,18 +517,19 @@ export function PostNote({
         : t("feed.reposts")}
     </p>
   ) : null
+  const replyTo = post.replyTo as PostReplyTo | null | undefined
   const replyBanner =
     !repost && post.upstreamKind === "reply" ? (
       <p className="post-note-reply">
         <CornerDownRight aria-hidden="true" />
-        {post.replyTo?.handle ? (
+        {replyTo?.handle ? (
           <ExternalLink
             href={
-              post.replyTo.url ||
-              `https://x.com/${post.replyTo.handle}${post.replyTo.statusId ? `/status/${post.replyTo.statusId}` : ""}`
+              replyTo.url ||
+              `https://x.com/${replyTo.handle}${replyTo.statusId ? `/status/${replyTo.statusId}` : ""}`
             }
           >
-            {t("feed.replyingTo", { handle: post.replyTo.handle })}
+            {t("feed.replyingTo", { handle: replyTo.handle })}
           </ExternalLink>
         ) : (
           t("feed.replyingToPost")
@@ -606,21 +591,18 @@ export function PostNote({
             ? formatStamp(headTime)
             : formatRelative(headTime, locale, now)}
       </time>
-      <ExternalLink
-        className="post-note-open"
-        href={originalHref}
-        aria-label={originalLabel}
-        title={originalLabel}
-      >
-        <ArrowUpRight aria-hidden="true" />
-      </ExternalLink>
+      <PostOpenLink
+        href={repost ? originalHref : postHref}
+        label={originalLabel}
+        t={t}
+      />
       {close}
     </header>
   )
   const mediaGrid = (full: boolean) => (
     <MediaGrid
       media={media}
-      href={originalHref}
+      href={mediaHref}
       full={full}
       sizes={POST_MEDIA_SIZES}
       openLabel={t("feed.openMedia")}

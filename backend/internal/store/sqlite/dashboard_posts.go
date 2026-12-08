@@ -34,19 +34,22 @@ type postRow struct {
 	// when no original posts row exists.
 	mediaOwnerID string
 	poolRawJSON  sql.NullString
+	// deletedOnX marks an X post that X no longer has (upstream_deleted_at).
+	deletedOnX bool
 }
 
 // postColumns are a public post read's columns of the unaliased posts table,
 // in postRow's scan order (see scanPostRow).
 const postColumns = `id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,CASE WHEN quote_hidden_at IS NULL THEN quote_json END,promoted_at IS NOT NULL,
  CASE WHEN source='bilibili' AND instr(raw_json,'` + bilisource.EmojiNode + `')>0 THEN raw_json END,repost_json,upstream_kind,
- CASE WHEN source='x' AND COALESCE(upstream_kind,'') IN ('reply','self_reply') AND json_valid(raw_json) THEN json_object('handle',COALESCE(json_extract(raw_json,'$.replying_to.screen_name'),json_extract(raw_json,'$.replyingTo'),json_extract(raw_json,'$.in_reply_to_screen_name')),'statusId',COALESCE(json_extract(raw_json,'$.replying_to.post'),json_extract(raw_json,'$.replying_to.status'),json_extract(raw_json,'$.replyingToID'),json_extract(raw_json,'$.replying_to_status')),'url',json_extract(raw_json,'$.replying_to.url')) END`
+ CASE WHEN source='x' AND COALESCE(upstream_kind,'') IN ('reply','self_reply') AND json_valid(raw_json) THEN json_object('handle',COALESCE(json_extract(raw_json,'$.replying_to.screen_name'),json_extract(raw_json,'$.replyingTo'),json_extract(raw_json,'$.in_reply_to_screen_name')),'statusId',COALESCE(json_extract(raw_json,'$.replying_to.post'),json_extract(raw_json,'$.replying_to.status'),json_extract(raw_json,'$.replyingToID'),json_extract(raw_json,'$.replying_to_status')),'url',json_extract(raw_json,'$.replying_to.url')) END,
+ source='x' AND upstream_deleted_at IS NOT NULL`
 
 // scanPostRow reads one row of postColumns.
 func scanPostRow(row scanner) (postRow, error) {
 	var r postRow
 	var account, label, mu, ma sql.NullString
-	if err := row.Scan(&r.id, &r.source, &account, &r.typ, &label, &r.text, &r.publishedAt, &r.url, &r.likes, &r.reposts, &r.replies, &mu, &ma, &r.quoteJSON, &r.promoted, &r.stickerRaw, &r.repostJSON, &r.upstreamKind, &r.replyToJSON); err != nil {
+	if err := row.Scan(&r.id, &r.source, &account, &r.typ, &label, &r.text, &r.publishedAt, &r.url, &r.likes, &r.reposts, &r.replies, &mu, &ma, &r.quoteJSON, &r.promoted, &r.stickerRaw, &r.repostJSON, &r.upstreamKind, &r.replyToJSON, &r.deletedOnX); err != nil {
 		return r, err
 	}
 	r.accountHandle, r.hasAccount = account.String, account.Valid
@@ -190,7 +193,7 @@ func (s *Store) queryRecentVideoCount(ctx context.Context, now time.Time) (int64
 }
 
 func (s *Store) mapPost(ctx context.Context, r postRow) (Post, error) {
-	p := Post{ID: r.id, Source: r.source, Type: r.typ, Text: r.text, PublishedAt: r.publishedAt, URL: r.url, Likes: r.likes, Reposts: r.reposts, Replies: r.replies, Promoted: r.promoted, RepostedBy: []string{}}
+	p := Post{ID: r.id, Source: r.source, Type: r.typ, Text: r.text, PublishedAt: r.publishedAt, URL: r.url, Likes: r.likes, Reposts: r.reposts, Replies: r.replies, Promoted: r.promoted, DeletedOnX: r.deletedOnX, RepostedBy: []string{}}
 	if r.upstreamKind.Valid && r.upstreamKind.String != "" {
 		k := r.upstreamKind.String
 		p.UpstreamKind = &k
@@ -307,11 +310,11 @@ func (s *Store) resolvePoolMedia(ctx context.Context, rawJSON string) ([]PostMed
 // mapRepost reads a post's stored repost projection. A projection that is not
 // a repost of an x.com status is left out. The author's avatar comes from the
 // media cache; the stored source URL is never exposed.
-func (s *Store) mapRepost(ctx context.Context, postID string, stored sql.NullString) (*PostRepost, error) {
+func (s *Store) mapRepost(ctx context.Context, postID string, stored sql.NullString) (*PostBoardRepost, error) {
 	if !stored.Valid || stored.String == "" {
 		return nil, nil
 	}
-	var r PostRepost
+	var r PostBoardRepost
 	if json.Unmarshal([]byte(stored.String), &r) != nil || !quoteIDPattern.MatchString(r.ID) {
 		return nil, nil
 	}
@@ -449,14 +452,24 @@ func (s *Store) mapQuote(ctx context.Context, source, postID string, stored sql.
 }
 
 // postMediaColumns are scanPostMedia's columns of a media link joined with
-// its asset.
-const postMediaColumns = `ml.media_id,ml.position,ml.alt,ma.source_url,ma.cache_path,ma.mime_type,ma.byte_size,ma.sha256,NULLIF(ma.width,0),NULLIF(ma.height,0),ma.status,COALESCE(ml.kind,'photo')`
+// its asset (postMediaJoins), and of the video file a post-image or
+// quote-image at the same position plays.
+const postMediaColumns = `ml.media_id,ml.position,ml.alt,ma.source_url,ma.cache_path,ma.mime_type,ma.byte_size,ma.sha256,NULLIF(ma.width,0),NULLIF(ma.height,0),ma.status,COALESCE(ml.kind,'photo'),va.id,va.cache_path,va.sha256,va.status`
+
+// postMediaJoins join a media link ml to its asset ma and to the asset va
+// of the video file linked at its position, if any: a post's or quote's, or
+// a pooled status's (status-video, status-quote-video).
+const postMediaJoins = `FROM media_links ml LEFT JOIN media_assets ma ON ma.id=ml.media_id
+	LEFT JOIN media_links vl ON vl.owner_type=ml.owner_type AND vl.owner_id=ml.owner_id AND vl.position=ml.position
+		AND vl.role=CASE ml.role WHEN 'post-image' THEN '` + rolePostVideo + `' WHEN '` + roleQuoteImage + `' THEN '` + roleQuoteVideo + `'
+			WHEN '` + roleStatusImage + `' THEN '` + roleStatusVideo + `' WHEN '` + roleStatusQuoteImage + `' THEN '` + roleStatusQuoteVideo + `' END
+	LEFT JOIN media_assets va ON va.id=vl.media_id AND va.source='` + mediaSourceXVideo + `' AND va.status='ready'`
 
 func (s *Store) queryPostMedia(ctx context.Context, id, role string) ([]PostMedia, error) {
 	if memo := readMemoFrom(ctx); memo != nil && memo.postsLoaded[id] {
 		return append([]PostMedia{}, memo.postLinks[postLinkKey(id, role)]...), nil
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT `+postMediaColumns+` FROM media_links ml LEFT JOIN media_assets ma ON ma.id=ml.media_id WHERE ml.owner_type='post' AND ml.owner_id=? AND ml.role=? ORDER BY ml.position ASC`, id, role)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+postMediaColumns+` `+postMediaJoins+` WHERE ml.owner_type='post' AND ml.owner_id=? AND ml.role=? ORDER BY ml.position ASC`, id, role)
 	if err != nil {
 		return nil, dbErr(err)
 	}
@@ -483,7 +496,8 @@ func (s *Store) scanPostMedia(ctx context.Context, row scanner, lead ...any) (Po
 	var bs, w, h sql.NullInt64
 	var status sql.NullString
 	var kind string
-	if err := row.Scan(append(lead, &mid, &pos, &alt, &src, &cp, &mime, &bs, &sha, &w, &h, &status, &kind)...); err != nil {
+	var videoID, videoPath, videoHash, videoStatus sql.NullString
+	if err := row.Scan(append(lead, &mid, &pos, &alt, &src, &cp, &mime, &bs, &sha, &w, &h, &status, &kind, &videoID, &videoPath, &videoHash, &videoStatus)...); err != nil {
 		return PostMedia{}, false, dbErr(err)
 	}
 	if !src.Valid || !status.Valid {
@@ -516,5 +530,13 @@ func (s *Store) scanPostMedia(ctx context.Context, row scanner, lead ...any) (Po
 	if alt.Valid {
 		ap = &alt.String
 	}
-	return PostMedia{ID: ref.ID, URL: ref.PublicURL, Status: ref.Status, SourceURL: ref.SourceURL, Alt: ap, Position: pos, Width: ref.Width, Height: ref.Height, Kind: kind}, true, nil
+	media := PostMedia{ID: ref.ID, URL: ref.PublicURL, Status: ref.Status, SourceURL: ref.SourceURL, Alt: ap, Position: pos, Width: ref.Width, Height: ref.Height, Kind: kind}
+	// A video or GIF still carries the route of its ready video file.
+	if (kind == mediaKindVideo || kind == mediaKindGIF) && videoID.Valid && videoPath.Valid && videoHash.Valid {
+		video := s.mediaReference(ctx, mediaAsset{ID: videoID.String, Status: videoStatus.String, CachePath: &videoPath.String, SHA256: &videoHash.String})
+		if video != nil && video.Status == "ready" {
+			media.VideoURL = video.PublicURL
+		}
+	}
+	return media, true, nil
 }

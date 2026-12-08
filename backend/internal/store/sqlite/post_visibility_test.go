@@ -38,10 +38,13 @@ func queryIDs(t *testing.T, db *sql.DB, query string, args ...any) []string {
 
 // The public pages show a post by what X says about it and what the
 // operator decided: the operator's show outranks every automatic rule, the
-// operator's hide, a status X no longer has and a reply, another author's
-// status, a repost or an unlisted post hide it, an unknown kind shows, and a
-// promoted post follows the pool's demotion instead of its kind. Nothing
-// shows a soft-deleted post.
+// operator's hide and a reply, another author's status or a repost hide it,
+// an unlisted post X still has hides, an unknown kind shows, and a promoted
+// post follows the pool's demotion instead of its kind. A status X no
+// longer has shows while the operator's setting shows such posts (as it
+// does when unset), unless it is an unlisted post whose wording opens with
+// another account's handle; a promoted one never shows. Nothing shows a
+// soft-deleted post.
 func TestPostVisibilityFollowsUpstreamStateAndOperatorDecisions(t *testing.T) {
 	p := testutil.NewSnapshot(t)
 	s, err := OpenWorkflowCore(p, true)
@@ -51,60 +54,86 @@ func TestPostVisibilityFollowsUpstreamStateAndOperatorDecisions(t *testing.T) {
 	defer s.Close()
 	const at = "'2026-10-20T00:00:00.000Z'"
 	rows := []struct {
-		id, columns, values string
-		shown               bool
+		id, columns, values, text string
+		// shown is whether the public pages show the post while the
+		// operator leaves deleted posts out, withDeleted while they show.
+		shown, withDeleted bool
 	}{
-		{"own-unknown", "", "", true},
-		{"own-top", "upstream_kind", "'top_level'", true},
-		{"own-thread", "upstream_kind", "'self_reply'", true},
-		{"own-reply", "upstream_kind", "'reply'", false},
-		{"own-foreign", "upstream_kind", "'foreign'", false},
-		{"own-repost", "upstream_kind", "'repost'", false},
-		{"own-unlisted", "upstream_kind", "'unlisted'", false},
-		{"own-gone", "upstream_kind,upstream_deleted_at", "'top_level'," + at, false},
-		{"own-hidden", "upstream_kind,hidden_at", "'top_level'," + at, false},
-		{"shown-reply", "upstream_kind,shown_at", "'reply'," + at, true},
-		{"shown-gone", "upstream_kind,upstream_deleted_at,shown_at", "'unlisted'," + at + "," + at, true},
-		{"shown-deleted", "deleted_at,shown_at", at + "," + at, false},
-		{"promoted-reply", "upstream_kind,promoted_at", "'reply'," + at, true},
-		{"promoted-demoted", "promoted_at", at, false},
-		{"promoted-locked", "promoted_at", at, false},
-		{"promoted-demoted-shown", "promoted_at,shown_at", at + "," + at, true},
+		{"own-unknown", "", "", "", true, true},
+		{"own-top", "upstream_kind", "'top_level'", "", true, true},
+		{"own-thread", "upstream_kind", "'self_reply'", "", true, true},
+		{"own-reply", "upstream_kind", "'reply'", "", false, false},
+		{"own-foreign", "upstream_kind", "'foreign'", "", false, false},
+		{"own-repost", "upstream_kind", "'repost'", "", false, false},
+		{"own-unlisted", "upstream_kind", "'unlisted'", "", false, false},
+		{"own-unlisted-mention", "upstream_kind", "'unlisted'", "@fan_synthetic thanks", false, false},
+		{"own-gone", "upstream_kind,upstream_deleted_at", "'top_level'," + at, "", false, true},
+		{"own-gone-unknown", "upstream_deleted_at", at, "@fan_synthetic thanks", false, true},
+		{"own-gone-reply", "upstream_kind,upstream_deleted_at", "'reply'," + at, "", false, false},
+		{"own-gone-repost", "upstream_kind,upstream_deleted_at", "'repost'," + at, "", false, false},
+		{"unlisted-gone", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, "", false, true},
+		{"unlisted-gone-at-reply", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, " .@fan_synthetic thanks", false, false},
+		{"unlisted-gone-wide-at", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, "＠fan_synthetic thanks", false, false},
+		{"unlisted-gone-self", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, "@KANO continued", false, true},
+		{"unlisted-gone-longer-handle", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, "@kano_fan thanks", false, false},
+		{"unlisted-gone-bare-at", "upstream_kind,upstream_deleted_at", "'unlisted'," + at, "@ the venue", false, true},
+		{"own-hidden", "upstream_kind,hidden_at", "'top_level'," + at, "", false, false},
+		{"gone-hidden", "upstream_kind,upstream_deleted_at,hidden_at", "'top_level'," + at + "," + at, "", false, false},
+		{"shown-reply", "upstream_kind,shown_at", "'reply'," + at, "", true, true},
+		{"shown-gone", "upstream_kind,upstream_deleted_at,shown_at", "'unlisted'," + at + "," + at, "", true, true},
+		{"shown-gone-at-reply", "upstream_kind,upstream_deleted_at,shown_at", "'unlisted'," + at + "," + at, "@fan_synthetic thanks", true, true},
+		{"shown-deleted", "deleted_at,shown_at", at + "," + at, "", false, false},
+		{"promoted-reply", "upstream_kind,promoted_at", "'reply'," + at, "", true, true},
+		{"promoted-gone", "upstream_deleted_at,promoted_at", at + "," + at, "", false, false},
+		{"promoted-demoted", "promoted_at", at, "", false, false},
+		{"promoted-locked", "promoted_at", at, "", false, false},
+		{"promoted-demoted-shown", "promoted_at,shown_at", at + "," + at, "", true, true},
 	}
 	for _, row := range rows {
-		columns, values := "id,source,account_handle,text,published_at,url", "?,'x','kano','wording',"+at+",'https://x.com/kano/status/1'"
+		text := row.text
+		if text == "" {
+			text = "wording"
+		}
+		columns, values := "id,source,account_handle,text,published_at,url", "?,'x','kano',?,"+at+",'https://x.com/kano/status/1'"
 		if row.columns != "" {
 			columns, values = columns+","+row.columns, values+","+row.values
 		}
-		testutil.Exec(t, p, `INSERT INTO posts(`+columns+`) VALUES(`+values+`)`, row.id)
+		testutil.Exec(t, p, `INSERT INTO posts(`+columns+`) VALUES(`+values+`)`, row.id, text)
 	}
 	testutil.Exec(t, p, `INSERT INTO posts(id,source,account_handle,text,published_at,url) VALUES('bilibili-1','bilibili','1','wording',`+at+`,'https://www.bilibili.com/opus/1')`)
-	for id, columns := range map[string]string{"promoted-reply": "NULL,NULL", "promoted-demoted": at + ",NULL", "promoted-locked": "NULL,'demote'", "promoted-demoted-shown": at + ",NULL"} {
+	for id, columns := range map[string]string{"promoted-reply": "NULL,NULL", "promoted-gone": "NULL,NULL", "promoted-demoted": at + ",NULL", "promoted-locked": "NULL,'demote'", "promoted-demoted-shown": at + ",NULL"} {
 		testutil.Exec(t, p, `INSERT INTO x_statuses(id,author_handle,text,url,demoted_at,manual_decision,first_seen_at,updated_at) VALUES(?,'agency_synthetic','wording','https://x.com/agency_synthetic/status/1',`+columns+`,`+at+`,`+at+`)`, id)
 	}
-	want := []string{"bilibili-1"}
-	for _, row := range rows {
-		if row.shown {
-			want = append(want, row.id)
+	for _, setting := range []string{"", "1", "0"} {
+		if setting != "" {
+			testutil.Exec(t, p, `INSERT INTO app_settings(key,value,updated_at) VALUES(?,?,`+at+`) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, PostsShowDeletedSetting, setting)
 		}
-	}
-	slices.Sort(want)
-	if got := queryIDs(t, s.db, `SELECT id FROM posts p WHERE `+PostVisibleSQL("p")); !slices.Equal(got, want) {
-		t.Fatalf("visible %v, want %v", got, want)
-	}
-	if got := queryIDs(t, s.db, `SELECT id FROM posts WHERE `+publicPostSQL); !slices.Equal(got, want) {
-		t.Fatalf("unaliased %v, want %v", got, want)
-	}
-	// The index-backed own-post rule agrees with the general one.
-	own := queryIDs(t, s.db, `SELECT id FROM posts p WHERE p.promoted_at IS NULL AND `+PostVisibleSQL("p"))
-	if got := queryIDs(t, s.db, `SELECT id FROM posts WHERE `+ownPublicPostSQL); !slices.Equal(got, own) {
-		t.Fatalf("own rule %v, general %v", got, own)
+		want := []string{"bilibili-1"}
+		for _, row := range rows {
+			if (setting != "1" && row.shown) || (setting == "1" && row.withDeleted) {
+				want = append(want, row.id)
+			}
+		}
+		slices.Sort(want)
+		if got := queryIDs(t, s.db, `SELECT id FROM posts p WHERE `+PostVisibleSQL("p")); !slices.Equal(got, want) {
+			t.Fatalf("setting %q: visible %v, want %v", setting, got, want)
+		}
+		if got := queryIDs(t, s.db, `SELECT id FROM posts WHERE `+publicPostSQL); !slices.Equal(got, want) {
+			t.Fatalf("setting %q: unaliased %v, want %v", setting, got, want)
+		}
+		// The index-backed own-post rule agrees with the general one.
+		own := queryIDs(t, s.db, `SELECT id FROM posts p WHERE p.promoted_at IS NULL AND `+PostVisibleSQL("p"))
+		if got := queryIDs(t, s.db, `SELECT id FROM posts WHERE `+ownPublicPostSQL); !slices.Equal(got, own) {
+			t.Fatalf("setting %q: own rule %v, general %v", setting, got, own)
+		}
 	}
 }
 
 // A post the public pages leave out is not translated, unless a post quotes
-// it: the quote card shares the quoted post's translations, so the quoted
-// post stays a translation candidate and its request counts as queued.
+// it or the post archive lists it as an own reply: the quote card shares the
+// quoted post's translations, so the quoted post stays a translation
+// candidate and its request counts as queued. A reply the operator hides is
+// not translated.
 func TestQuotedPostsOffThePublicPagesStayTranslated(t *testing.T) {
 	p := testutil.NewSnapshot(t)
 	s, err := OpenWorkflowCore(p, true)
@@ -118,11 +147,13 @@ func TestQuotedPostsOffThePublicPagesStayTranslated(t *testing.T) {
 		t.Helper()
 		testutil.Exec(t, p, `INSERT INTO posts(id,source,account_handle,text,published_at,url`+columns+`) VALUES(?,'x','kano','ことば '||?,?,'https://x.com/kano/status/'||?`+values+`)`, id, id, at, id)
 	}
-	insert("quoting", ",quote_json", `,'{"id":"quoted-reply","text":"ことば quoted-reply"}'`)
-	insert("quoted-reply", ",upstream_kind", ",'reply'")
+	insert("quoting", ",quote_json", `,'{"id":"quoted-foreign","text":"ことば quoted-foreign"}'`)
+	insert("quoted-foreign", ",upstream_kind", ",'foreign'")
+	insert("lone-foreign", ",upstream_kind", ",'foreign'")
+	insert("quoted-deleted", ",upstream_kind,deleted_at", ",'foreign','"+at+"'")
 	insert("lone-reply", ",upstream_kind", ",'reply'")
-	insert("quoted-deleted", ",upstream_kind,deleted_at", ",'reply','"+at+"'")
-	for _, id := range []string{"quoted-reply", "quoted-deleted"} {
+	insert("hidden-reply", ",upstream_kind,hidden_at", ",'reply','"+at+"'")
+	for _, id := range []string{"quoted-foreign", "quoted-deleted"} {
 		testutil.Exec(t, p, `INSERT INTO x_statuses(id,author_handle,text,url,quoted_at,first_seen_at,updated_at) VALUES(?,'kano','ことば','https://x.com/kano/status/1',?,?,?)`, id, at, at, at)
 	}
 	candidates, err := s.ListTranslationCandidates(ctx, time.Time{}, 50)
@@ -136,21 +167,22 @@ func TestQuotedPostsOffThePublicPagesStayTranslated(t *testing.T) {
 		}
 	}
 	slices.Sort(got)
-	if strings.Join(got, ",") != "quoted-reply,quoting" {
+	if strings.Join(got, ",") != "lone-reply,quoted-foreign,quoting" {
 		t.Fatalf("translated posts %v", got)
 	}
-	for _, id := range []string{"quoted-reply", "lone-reply"} {
+	for _, id := range []string{"quoted-foreign", "lone-foreign", "hidden-reply"} {
 		testutil.Exec(t, p, `INSERT INTO translation_states(owner_type,owner_id,field,source_hash,status,requested,updated_at) VALUES('post',?,'text','','pending',1,?)`, id, at)
 	}
 	queued, err := s.ListAdminPosts(ctx, AdminPostFilter{Queued: "translation"})
-	if err != nil || queued.Total != 1 || queued.Items[0].ID != "quoted-reply" {
+	if err != nil || queued.Total != 1 || queued.Items[0].ID != "quoted-foreign" {
 		t.Fatalf("queued translations=%+v err=%v", queued, err)
 	}
 }
 
 // Every answer records what it says a post is, and an answer that cannot
 // tell keeps the stored kind. A reply then stays off the board, the
-// archive, translation and its events, while the console lists it with its
+// archive's default posts and its events, while translation takes it, as
+// the archive lists it among the replies, and the console lists it with its
 // kind; an operator's show brings it back.
 func TestSyncRecordsWhatAnAnswerSaysAPostIs(t *testing.T) {
 	p := testutil.NewSnapshot(t)
@@ -190,7 +222,7 @@ func TestSyncRecordsWhatAnAnswerSaysAPostIs(t *testing.T) {
 		for _, item := range dashboard.Posts {
 			board = append(board, item.ID)
 		}
-		page, archiveErr := s.GetPostTimeline(ctx, "", "", 1, 50)
+		page, archiveErr := s.GetPostTimeline(ctx, "", "", "", 1, 50)
 		if archiveErr != nil {
 			t.Fatal(archiveErr)
 		}
@@ -210,7 +242,7 @@ func TestSyncRecordsWhatAnAnswerSaysAPostIs(t *testing.T) {
 		return board, archive, translated
 	}
 	board, archive, translated := public()
-	if strings.Join(board, ",") != top.ID+","+unknown.ID || strings.Join(archive, ",") != top.ID+","+unknown.ID || strings.Join(translated, ",") != top.ID+","+unknown.ID {
+	if strings.Join(board, ",") != top.ID+","+unknown.ID || strings.Join(archive, ",") != top.ID+","+unknown.ID || strings.Join(translated, ",") != top.ID+","+reply.ID+","+unknown.ID {
 		t.Fatalf("board=%v archive=%v translated=%v", board, archive, translated)
 	}
 	testutil.Exec(t, p, `INSERT INTO events(id,source,source_item_id,title,starts_on,created_at,updated_at) VALUES('reply-event','x',?,'synthetic','2026-10-21','','')`, reply.ID)
@@ -354,6 +386,11 @@ func TestStandaloneConvertsAutomaticHidesIntoUpstreamState(t *testing.T) {
 		}
 	}
 	before := queryIDs(t, db, `SELECT id FROM posts WHERE deleted_at IS NULL AND hidden_at IS NULL AND upstream_deleted_at IS NULL`)
+	// The conversion keeps the old rule's visibility, which left the posts X
+	// no longer has out, as the setting does.
+	if _, err = db.Exec(`INSERT INTO app_settings(key,value,updated_at) VALUES(?,'0',?)`, PostsShowDeletedSetting, operator); err != nil {
+		t.Fatal(err)
+	}
 
 	state := func() map[string]string {
 		t.Helper()

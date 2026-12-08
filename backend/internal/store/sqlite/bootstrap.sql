@@ -259,7 +259,10 @@ CREATE TABLE posts (
     deleted_at TEXT,
     upstream_deleted_at TEXT,
     upstream_kind TEXT,
-    shown_at TEXT
+    shown_at TEXT,
+    reply_to_status_id TEXT,
+    reply_to_handle TEXT,
+    conversation_id TEXT
   );
 
 CREATE TABLE profile_media (
@@ -581,6 +584,7 @@ CREATE TABLE x_reposts (
     author_handle TEXT,
     first_seen_at TEXT NOT NULL,
     retweet_id TEXT,
+    reposted_at TEXT,
     PRIMARY KEY (status_id, account_handle)
   );
 
@@ -594,6 +598,8 @@ CREATE TABLE x_statuses (
     raw_json TEXT,
     quoted_at TEXT,
     reposted_at TEXT,
+    replied_at TEXT,
+    quote_json TEXT,
     listed_at TEXT,
     keyword INTEGER NOT NULL DEFAULT 0,
     manual_decision TEXT,
@@ -640,13 +646,11 @@ CREATE UNIQUE INDEX media_links_owner_position_idx ON media_links (owner_type, o
 CREATE INDEX post_llm_states_status_idx
     ON post_llm_states (status, reprocess_requested, updated_at DESC);
 
-CREATE INDEX posts_account_handle_idx ON posts (account_handle, published_at DESC);
-
 CREATE INDEX posts_account_instant_idx
     ON posts (lower(COALESCE(account_handle, '')), julianday(published_at) DESC, id)
     WHERE deleted_at IS NULL AND promoted_at IS NULL
-      AND (shown_at IS NOT NULL OR (hidden_at IS NULL AND upstream_deleted_at IS NULL
-        AND COALESCE(upstream_kind, '') NOT IN ('reply', 'foreign', 'repost', 'unlisted')));
+      AND (shown_at IS NOT NULL OR (hidden_at IS NULL
+        AND COALESCE(upstream_kind, '') NOT IN ('reply', 'foreign', 'repost')));
 
 CREATE INDEX posts_bilibili_account_idx ON posts (account_handle) WHERE source = 'bilibili';
 
@@ -654,7 +658,9 @@ CREATE INDEX posts_deleted_idx ON posts (id) WHERE deleted_at IS NOT NULL;
 
 CREATE INDEX posts_instant_idx ON posts (julianday(published_at) DESC, id);
 
-CREATE INDEX posts_published_at_idx ON posts (published_at DESC);
+CREATE INDEX posts_reply_to_idx
+    ON posts (reply_to_status_id)
+    WHERE reply_to_status_id IS NOT NULL;
 
 CREATE INDEX posts_url_published_at_idx ON posts (url, published_at DESC);
 

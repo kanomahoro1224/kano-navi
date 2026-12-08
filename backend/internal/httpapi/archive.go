@@ -53,10 +53,11 @@ func archivePayload[T any](page *sqlite.ArchivePage[T], project func(T) map[stri
 	}
 }
 
-// posts serves the post archive, newest first, optionally for one account:
-// with from and to, the stored posts of that inclusive Japan-date range;
-// without them, the timeline of every dated post, or of those on or before
-// the inclusive Japan date until. Its pages are kept per revision.
+// posts serves the post archive of a kind (post by default, reply, repost or
+// all), newest first, optionally for one account: with from and to, the
+// items of that inclusive Japan-date range; without them, the timeline of
+// every dated item, or of those on or before the inclusive Japan date until.
+// Its pages are kept per revision.
 func (h *Handler) posts(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	pageNumber, pageSize := archiveNumber(r, "page", 1), archiveNumber(r, "pageSize", archivePageSize)
@@ -68,38 +69,34 @@ func (h *Handler) posts(w http.ResponseWriter, r *http.Request) {
 		ranged, query.Get("from"), query.Get("to"), query.Has("until"), query.Get("until"),
 		strings.ToLower(query.Get("account")), kind, pageNumber, pageSize)
 	h.servePostRead(w, r, request, func(ctx context.Context) (map[string]any, error) {
-		var page *sqlite.ArchivePage[sqlite.Post]
+		var page *sqlite.ArchivePage[sqlite.PostItem]
 		var err error
 		switch {
 		case ranged && query.Has("until"):
 			err = sqlite.ErrInvalidCalendarRange
 		case ranged:
-			page, err = h.store.GetPostArchiveWithKind(ctx, query.Get("from"), query.Get("to"), query.Get("account"), kind, pageNumber, pageSize)
+			page, err = h.store.GetPostArchive(ctx, query.Get("from"), query.Get("to"), query.Get("account"), kind, pageNumber, pageSize)
 		default:
-			page, err = h.store.GetPostTimelineWithKind(ctx, query.Get("until"), query.Get("account"), kind, pageNumber, pageSize)
+			page, err = h.store.GetPostTimeline(ctx, query.Get("until"), query.Get("account"), kind, pageNumber, pageSize)
 		}
 		if err != nil {
 			return nil, err
 		}
-		payload := h.public(archivePayload(page, publicview.PublicPost))
+		payload := h.public(archivePayload(page, publicview.PublicPostItem))
 		payload["accountCounts"] = page.AccountCounts
 		payload["accountAvatars"] = h.public(publicview.PublicAccountAvatars(page.AccountAvatars))
 		return payload, nil
 	})
 }
 
-// postMonths serves the post archive's month index: every Japan month that
-// holds a shown post, oldest first, with its per-account counts.
-// It also names the accounts the archive filters by, with their avatars, and
-// is kept per revision.
+// postMonths serves the post archive's month index of a kind: every Japan
+// month that holds an item of it, oldest first, with its per-account
+// counts. It also names the accounts the archive filters by, with their
+// avatars, and is kept per revision.
 func (h *Handler) postMonths(w http.ResponseWriter, r *http.Request) {
 	kind := r.URL.Query().Get("kind")
-	cacheKey := "post months"
-	if kind != "" {
-		cacheKey = "post months:" + kind
-	}
-	h.servePostRead(w, r, cacheKey, func(ctx context.Context) (map[string]any, error) {
-		months, revision, err := h.store.GetPostMonthsWithKind(ctx, kind)
+	h.servePostRead(w, r, fmt.Sprintf("post months kind=%q", kind), func(ctx context.Context) (map[string]any, error) {
+		months, revision, err := h.store.GetPostMonths(ctx, kind)
 		if err != nil {
 			return nil, err
 		}

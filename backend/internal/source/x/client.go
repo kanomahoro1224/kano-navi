@@ -63,7 +63,7 @@ func (e *Error) Unwrap() error {
 }
 
 // Client only permits the public profile, FxTwitter timeline and vxtwitter
-// detail hosts.
+// detail and feed hosts.
 type Client struct{ HTTP *http.Client }
 
 func NewClient(httpClient *http.Client) *Client {
@@ -126,11 +126,11 @@ func (c *Client) Profile(ctx context.Context, account string) ([]byte, error) {
 // count of them up to TimelinePageSize; FxTwitter answers with its fixed page
 // either way. An empty cursor requests the first page.
 func (c *Client) Timeline(ctx context.Context, account, cursor string, count int) ([]byte, error) {
-	return c.TimelineWithReplies(ctx, account, cursor, count, false)
+	return c.TimelineWithReplies(ctx, account, cursor, count, true)
 }
 
-// TimelineWithReplies is Timeline, optionally including the account's replies
-// (with_replies=true) when withReplies is set.
+// TimelineWithReplies reads one newest-first page of the account's statuses,
+// passing with_replies=true when withReplies is set.
 func (c *Client) TimelineWithReplies(ctx context.Context, account, cursor string, count int, withReplies bool) ([]byte, error) {
 	query := url.Values{"count": {strconv.Itoa(min(max(count, 1), TimelinePageSize))}}
 	if withReplies {
@@ -143,6 +143,13 @@ func (c *Client) TimelineWithReplies(ctx context.Context, account, cursor string
 }
 func (c *Client) Detail(ctx context.Context, account, id string) ([]byte, error) {
 	return c.request(ctx, detailHost, "/"+url.PathEscape(account)+"/status/"+url.PathEscape(id), nil)
+}
+
+// Feed reads the account's vxtwitter profile with its newest statuses
+// (with_tweets): one page of about 20, replies and reposts included, without
+// a continuation.
+func (c *Client) Feed(ctx context.Context, account string) ([]byte, error) {
+	return c.request(ctx, detailHost, "/"+url.PathEscape(account), url.Values{"with_tweets": {"true"}})
 }
 
 type Options struct {
@@ -183,13 +190,26 @@ type Options struct {
 	// GapCeilings holds the oldest stored status above each gap floor, which
 	// bounds the API read that closes a gap stored without its own Ceiling.
 	GapCeilings map[string]string
-	// WithReplies asks FxTwitter timeline reads to include the account's
-	// replies alongside its posts and reposts.
-	WithReplies bool
+	// ExcludeReplies omits with_replies on FxTwitter timeline reads (used by
+	// related accounts whose timelines only scan top-level announcements).
+	ExcludeReplies bool
+	// RepostFeed reads the account's vxtwitter feed when the listing carries
+	// a repost without its own ID that SettledReposts does not hold, to give
+	// it that ID and time (see dateFeedReposts).
+	RepostFeed bool
+	// SettledReposts holds the reposted status IDs whose stored repost of the
+	// account needs no feed read: its own ID is known, it was first seen more
+	// than RepostFeedDays ago, or a successful feed read already left it
+	// undated.
+	SettledReposts map[string]bool
 }
 
+// RepostFeedDays is how long after a repost is first seen a run still reads
+// the vxtwitter feed for its own ID.
+const RepostFeedDays = 3
+
 func DefaultOptions() Options {
-	return Options{BootstrapDays: 7, DiscoveryLimit: 50, MaxDetailRequests: 12, RefreshKnown: 1, WithReplies: true, ScheduleKeywords: []string{"schedule", "スケジュール", "配信予定", "週間予定", "今週の予定"}}
+	return Options{BootstrapDays: 7, DiscoveryLimit: 50, MaxDetailRequests: 12, RefreshKnown: 1, ScheduleKeywords: []string{"schedule", "スケジュール", "配信予定", "週間予定", "今週の予定"}}
 }
 
 // OptionsFromEnv reads the accounts from X_HANDLES. The read bounds are the
@@ -252,7 +272,10 @@ type Post struct {
 	MediaURLs                                              []string
 	// MediaKinds holds each own image's kind (MediaPhoto, MediaVideo or
 	// MediaGIF), in MediaURLs order.
-	MediaKinds       []string
+	MediaKinds []string
+	// MediaVideoURLs holds the MP4 file each own video or GIF thumbnail
+	// plays, in MediaURLs order: "" for a photo or a file no source names.
+	MediaVideoURLs   []string
 	MediaAlt         string
 	AuthorScreenName string
 	AuthorAvatarURL  string
@@ -262,7 +285,14 @@ type Post struct {
 	// Kind is what the answer says the status is for the account it is
 	// stored under (StatusKind), "" when the answer cannot tell.
 	Kind string
-	Raw  map[string]any
+	// ReplyToStatusID, ReplyToHandle and ConversationID record structured reply
+	// metadata when the status replies to another status.
+	ReplyToStatusID, ReplyToHandle, ConversationID string
+	// ReplyParent is the replied-to parent status when the upstream listing
+	// already carried it (an X API expansion, or another author's status a
+	// timeline page lists beside the reply), nil otherwise.
+	ReplyParent *Quote
+	Raw         map[string]any
 }
 type ScheduleCandidate struct{ PostID, SourceURL, MediaURL, AccountHandle string }
 type Result struct {
@@ -306,6 +336,14 @@ type Result struct {
 	RefreshOnly bool
 	// Reposts are the account's reposts the listing pages carried.
 	Reposts []Repost
+	// RepostsDated counts the reposts the vxtwitter feed gave their own ID
+	// and time; RepostFeedError is the controlled code of a failed feed read,
+	// which leaves the reposts as the listing dated them. RepostFeedRead
+	// reports a successful feed read: the reposts it left undated need no
+	// other (see SettledReposts).
+	RepostsDated    int
+	RepostFeedError string
+	RepostFeedRead  bool
 	// AccountAvatars maps lowercase handle (own, reposted, or quoted) to its
 	// normalized avatar URL discovered during the run.
 	AccountAvatars map[string]string
@@ -367,6 +405,8 @@ func (a *Adapter) FetchRecent(ctx context.Context, account string, opts Options)
 		result.RefreshOnly = true
 	} else if found, err = a.discover(ctx, account, opts, cutoff, &result); err != nil {
 		return result, err
+	} else if opts.RepostFeed {
+		a.dateFeedReposts(ctx, account, opts, &result)
 	}
 	ids := found.ids
 	if !cutoff.IsZero() {
@@ -381,8 +421,9 @@ func (a *Adapter) FetchRecent(ctx context.Context, account string, opts Options)
 		ids = filtered
 	}
 	result.DiscoveredCount = len(ids)
-	// An API read newer than the cursor may rightly find nothing.
-	if len(ids) == 0 && len(opts.PendingIDs) == 0 && len(opts.RefreshIDs) == 0 && result.Discovery != DiscoveryAPI {
+	// An API read newer than the cursor may rightly find nothing, and a
+	// timeline page with only the account's reposts still has reposts to store.
+	if len(ids) == 0 && len(result.Reposts) == 0 && len(opts.PendingIDs) == 0 && len(opts.RefreshIDs) == 0 && result.Discovery != DiscoveryAPI {
 		return result, &Error{Code: ErrInvalidResponse, Err: errors.New("no status ids")}
 	}
 	queue := []string{}
@@ -447,9 +488,12 @@ func (a *Adapter) FetchRecent(ctx context.Context, account string, opts Options)
 		if post.Quote != nil {
 			recordDiscoveredAvatar(result.AccountAvatars, post.Quote.AuthorHandle, post.Quote.AuthorAvatarURL)
 		}
+		if post.ReplyParent != nil {
+			recordDiscoveredAvatar(result.AccountAvatars, post.ReplyParent.AuthorHandle, post.ReplyParent.AuthorAvatarURL)
+		}
 		result.Posts = append(result.Posts, *post)
 		successful[post.ID] = true
-		if len(post.MediaURLs) > 0 && isSchedule(post.Text, opts.ScheduleKeywords) {
+		if post.Kind != StatusReply && len(post.MediaURLs) > 0 && isSchedule(post.Text, opts.ScheduleKeywords) {
 			result.ScheduleCandidates = append(result.ScheduleCandidates, ScheduleCandidate{PostID: post.ID, SourceURL: post.URL, MediaURL: post.MediaURLs[0], AccountHandle: account})
 		}
 		return true
@@ -572,18 +616,48 @@ func (a *Adapter) FetchRecent(ctx context.Context, account string, opts Options)
 		}
 	}
 	result.PendingIDs = append(result.PendingIDs, failed...)
-	if len(result.Posts) > 0 {
-		newest := result.Posts[0]
-		for _, p := range result.Posts[1:] {
-			pt, _ := time.Parse(time.RFC3339Nano, p.PublishedAt)
-			nt, _ := time.Parse(time.RFC3339Nano, newest.PublishedAt)
-			if pt.After(nt) {
-				newest = p
+	newestID, newestAt := "", ""
+	var newestTime time.Time
+	considerCursor := func(id, at string) {
+		if !statusIDPattern.MatchString(id) {
+			return
+		}
+		if at == "" {
+			at = SnowflakeTime(id)
+		}
+		t, ok := time.Parse(time.RFC3339Nano, at)
+		if newestID == "" {
+			newestID, newestAt = id, at
+			if ok == nil {
+				newestTime = t
+			}
+			return
+		}
+		if ok == nil && !newestTime.IsZero() {
+			if t.After(newestTime) || (t.Equal(newestTime) && idAfter(id, newestID)) {
+				newestID, newestAt, newestTime = id, at, t
+			}
+			return
+		}
+		if idAfter(id, newestID) {
+			newestID, newestAt = id, at
+			if ok == nil {
+				newestTime = t
 			}
 		}
-		result.NextCursor = result.NewestID(newest)
-		result.NextCursorTime = newest.PublishedAt
 	}
+	for _, p := range result.Posts {
+		considerCursor(result.NewestID(p), p.PublishedAt)
+	}
+	// An account's own repost ID (from X API or detail) lives in the same
+	// timeline ID space, so a repost-only page still advances the cursor.
+	for _, r := range result.Reposts {
+		if r.RetweetID != "" {
+			considerCursor(r.RetweetID, r.RepostedAt)
+		}
+	}
+	result.NextCursor = newestID
+	result.NextCursorTime = newestAt
 	// Requests answered only with other accounts' statuses or reposts, or
 	// failed optional refreshes of stored statuses, fail nothing: the listing
 	// served.
@@ -633,6 +707,19 @@ func parseDate(v any) string {
 		}
 	}
 	return ""
+}
+
+// SnowflakeTime decodes an X Snowflake status ID into a UTC RFC3339Nano
+// timestamp, or "" when id is not a 15+ digit Snowflake.
+func SnowflakeTime(id string) string {
+	if len(id) < 15 {
+		return ""
+	}
+	t := snowflakeTime(id)
+	if t.IsZero() {
+		return ""
+	}
+	return t.Format(time.RFC3339Nano)
 }
 
 func snowflakeTime(id string) time.Time {

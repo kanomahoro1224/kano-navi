@@ -79,6 +79,6 @@ assets. Packaged Journey, LINE BLOG and Works media follow
 - Proxies and request signing:
   [Outbound proxies](../docs/architecture/outbound-proxy.md),
   [Web Bot Auth](../docs/architecture/web-bot-auth.md)
-- Upgrades, backups, account exports:
+- Upgrades, backups, the X reference archive:
   [Database](../docs/operations/database.md)
 - Tests: [Test scope](../docs/development/testing/test-scope.md)

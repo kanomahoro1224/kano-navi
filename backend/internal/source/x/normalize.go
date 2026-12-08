@@ -67,15 +67,23 @@ func Normalize(payload map[string]any, fallbackID, account string) *Post {
 	}
 	u = normalizePostURL(u, account, id)
 	avatarURL := extractAuthorAvatarURL(author, payload)
-	p := &Post{ID: id, AccountHandle: account, Type: "daily", Label: LabelDaily, Text: text, PublishedAt: published, URL: u, Likes: number(first(payload, "likes", "likeCount")), Reposts: number(first(payload, "retweets", "reposts", "retweetCount")), Replies: number(first(payload, "replies", "replyCount")), MediaURLs: media, MediaKinds: itemKinds(items), AuthorScreenName: screen, AuthorAvatarURL: avatarURL, Quote: quote, Kind: StatusKind(payload, account), Raw: payload}
-	if strings.Contains(strings.ToLower(text), "schedule") || strings.Contains(text, "スケジュール") || strings.Contains(text, "配信予定") || strings.Contains(text, "週間予定") || strings.Contains(text, "今週の予定") {
-		p.Type = "notice"
-		p.Label = LabelSchedule
-	} else if strings.Contains(text, "お知らせ") || strings.Contains(strings.ToLower(text), "official") || strings.Contains(text, "発売") || strings.Contains(text, "告知") {
-		p.Type = "notice"
-		p.Label = LabelAnnouncement
-	}
+	replyToID, replyToHandle, conversationID := ReplyTarget(payload)
+	p := &Post{ID: id, AccountHandle: account, Text: text, PublishedAt: published, URL: u, Likes: number(first(payload, "likes", "likeCount")), Reposts: number(first(payload, "retweets", "reposts", "retweetCount")), Replies: number(first(payload, "replies", "replyCount")), MediaURLs: media, MediaKinds: itemKinds(items), MediaVideoURLs: itemVideos(items), AuthorScreenName: screen, AuthorAvatarURL: avatarURL, Quote: quote, Kind: StatusKind(payload, account), ReplyToStatusID: replyToID, ReplyToHandle: replyToHandle, ConversationID: conversationID, Raw: payload}
+	p.Type, p.Label = Classify(text)
 	return p
+}
+
+// Classify is the type and label a post's wording gives it: a schedule or an
+// announcement is a notice, anything else a daily post.
+func Classify(text string) (typ, label string) {
+	lower := strings.ToLower(text)
+	if strings.Contains(lower, "schedule") || strings.Contains(text, "スケジュール") || strings.Contains(text, "配信予定") || strings.Contains(text, "週間予定") || strings.Contains(text, "今週の予定") {
+		return "notice", LabelSchedule
+	}
+	if strings.Contains(text, "お知らせ") || strings.Contains(lower, "official") || strings.Contains(text, "発売") || strings.Contains(text, "告知") {
+		return "notice", LabelAnnouncement
+	}
+	return "daily", LabelDaily
 }
 
 // NormalizeAvatarURL normalizes an X profile avatar URL to HTTPS without
@@ -194,7 +202,8 @@ func number(v any) int {
 }
 
 // Media kinds: what one of a status's images shows. A video's or GIF's image
-// is its thumbnail; the file itself is never read.
+// is its thumbnail; the MP4 file it plays is recorded beside it (see
+// videoFileURL) and never replaces it.
 const (
 	MediaPhoto = "photo"
 	MediaVideo = "video"
@@ -216,8 +225,9 @@ func mediaKind(kind string) string {
 	return ""
 }
 
-// mediaItem is one of a status's images and its kind.
-type mediaItem struct{ url, kind string }
+// mediaItem is one of a status's images and its kind, with the MP4 file a
+// video or GIF plays (video), or "" for a photo or when no source names one.
+type mediaItem struct{ url, kind, video string }
 
 func itemURLs(items []mediaItem) []string {
 	out := make([]string, 0, len(items))
@@ -235,13 +245,56 @@ func itemKinds(items []mediaItem) []string {
 	return out
 }
 
+// itemVideos lists each image's MP4 file in image order, "" for one without.
+func itemVideos(items []mediaItem) []string {
+	out := make([]string, 0, len(items))
+	for _, m := range items {
+		out = append(out, m.video)
+	}
+	return out
+}
+
+// videoFileURL is a video's or GIF's MP4 file on X's video CDN
+// (https://video.twimg.com/...mp4) without its query, which only tags the
+// variant, or "" for any other address: a playlist (.m3u8), another host or
+// scheme, or one with credentials.
+func videoFileURL(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme != "https" || strings.ToLower(u.Host) != "video.twimg.com" || u.User != nil ||
+		u.Opaque != "" || !strings.HasPrefix(u.Path, "/") || strings.ToLower(path.Ext(u.Path)) != ".mp4" {
+		return ""
+	}
+	return "https://video.twimg.com" + u.EscapedPath()
+}
+
+// bestVideoVariant is the MP4 file of the highest bit rate among a video's
+// or GIF's variants (FxTwitter's and the account export's bitrate, the X
+// API's bit_rate), the first on a tie, or "" when none is an MP4 file.
+func bestVideoVariant(variants []any) string {
+	best, rate := "", -1
+	for _, item := range variants {
+		v := object(item)
+		if kind := firstString(v, "content_type", "contentType"); kind != "" && !strings.EqualFold(kind, "video/mp4") {
+			continue
+		}
+		u := videoFileURL(stringValue(v["url"]))
+		if u == "" {
+			continue
+		}
+		if r := number(first(v, "bitrate", "bit_rate")); r > rate {
+			best, rate = u, r
+		}
+	}
+	return best
+}
+
 // mediaItems lists a status's own images with their kinds, never those of a
 // status it quotes. An image listed twice keeps its first place and the
 // first kind a source names; an image no source types is a photo.
 func mediaItems(payload map[string]any) []mediaItem {
 	out := []mediaItem{}
 	index := map[string]int{}
-	add := func(u, kind string) {
+	add := func(u, kind, video string) {
 		if u == "" {
 			return
 		}
@@ -249,41 +302,52 @@ func mediaItems(payload map[string]any) []mediaItem {
 			if out[i].kind == "" {
 				out[i].kind = kind
 			}
+			if out[i].video == "" {
+				out[i].video = video
+			}
 			return
 		}
 		index[u] = len(out)
-		out = append(out, mediaItem{url: u, kind: kind})
+		out = append(out, mediaItem{url: u, kind: kind, video: video})
 	}
 	// vxtwitter builds mediaURLs from media_extended, which also names a
-	// video's thumbnail; the list is read only without it, with the kinds a
-	// stored payload lists beside it in mediaKinds.
+	// video's thumbnail; the list is read only without it, with the kinds
+	// and video files a stored payload lists beside it in mediaKinds and
+	// mediaVideos.
 	if own := extendedMedia(payload); own != nil {
 		for _, m := range own {
-			add(m.url, m.kind)
+			add(m.url, m.kind, m.video)
 		}
 	} else {
-		kinds := list(payload["mediaKinds"])
+		kinds, videos := list(payload["mediaKinds"]), list(payload["mediaVideos"])
 		for _, k := range []string{"mediaURLs", "media_urls"} {
 			if vals, ok := payload[k].([]any); ok {
 				for i, v := range vals {
-					kind := ""
+					kind, video := "", ""
 					if i < len(kinds) {
 						kind = mediaKind(stringValue(kinds[i]))
 					}
-					add(stringValue(v), kind)
+					if i < len(videos) {
+						video = videoFileURL(stringValue(videos[i]))
+					}
+					add(stringValue(v), kind, video)
 				}
 			}
 			if s, ok := payload[k].(string); ok {
-				add(s, "")
+				add(s, "", "")
 			}
 		}
 	}
 	for _, m := range fxMedia(object(payload["media"])) {
-		add(m.url, m.kind)
+		add(m.url, m.kind, m.video)
 	}
 	for i := range out {
 		if out[i].kind == "" {
 			out[i].kind = MediaPhoto
+		}
+		// A photo plays nothing, whatever a stored list says beside it.
+		if out[i].kind == MediaPhoto {
+			out[i].video = ""
 		}
 	}
 	return out
@@ -293,8 +357,8 @@ func mediaItems(payload map[string]any) []mediaItem {
 func mediaURLs(payload map[string]any) []string { return itemURLs(mediaItems(payload)) }
 
 // extendedMedia reads vxtwitter's media_extended in post order: an image's
-// URL, or a video's or GIF's thumbnail, with its kind. It is nil without
-// such a list.
+// URL, or a video's or GIF's thumbnail and its MP4 file (url), with its
+// kind. It is nil without such a list.
 func extendedMedia(payload map[string]any) []mediaItem {
 	items, _ := payload["media_extended"].([]any)
 	if len(items) == 0 {
@@ -304,12 +368,12 @@ func extendedMedia(payload map[string]any) []mediaItem {
 	for _, item := range items {
 		m := object(item)
 		kind := mediaKind(stringValue(m["type"]))
-		u := firstString(m, "url", "media_url")
+		u, video := firstString(m, "url", "media_url"), ""
 		if kind == MediaVideo || kind == MediaGIF {
-			u = stringValue(m["thumbnail_url"])
+			u, video = stringValue(m["thumbnail_url"]), videoFileURL(stringValue(m["url"]))
 		}
 		if u != "" {
-			out = append(out, mediaItem{url: u, kind: kind})
+			out = append(out, mediaItem{url: u, kind: kind, video: video})
 		}
 	}
 	return out
@@ -331,7 +395,8 @@ func extendedMediaURLs(payload map[string]any) []any {
 
 // fxMedia reads FxTwitter's media object in post order: a photo's image, or
 // a video's or GIF's thumbnail, which is the image the board can show, with
-// its kind.
+// its kind and its MP4 file: the best of its variants, or the url FxTwitter
+// picked when it lists none.
 func fxMedia(media map[string]any) []mediaItem {
 	items, _ := media["all"].([]any)
 	if items == nil {
@@ -346,7 +411,11 @@ func fxMedia(media map[string]any) []mediaItem {
 		case MediaPhoto:
 			out = append(out, mediaItem{url: detailPhotoURL(stringValue(m["url"])), kind: kind})
 		case MediaVideo, MediaGIF:
-			out = append(out, mediaItem{url: stringValue(m["thumbnail_url"]), kind: kind})
+			video := bestVideoVariant(list(m["variants"]))
+			if video == "" {
+				video = videoFileURL(stringValue(m["url"]))
+			}
+			out = append(out, mediaItem{url: stringValue(m["thumbnail_url"]), kind: kind, video: video})
 		}
 	}
 	return out
@@ -361,6 +430,10 @@ func OwnMedia(payload map[string]any) (urls, kinds []string) {
 	items := mediaItems(payload)
 	return itemURLs(items), itemKinds(items)
 }
+
+// OwnVideos lists the MP4 file of each of a stored payload's own images as
+// Normalize reads them, "" for an image without one.
+func OwnVideos(payload map[string]any) []string { return itemVideos(mediaItems(payload)) }
 
 // detailPhotoURL drops the size FxTwitter appends to a photo
 // (".../media/<id>.jpg?name=orig"), which vxtwitter's detail answer leaves

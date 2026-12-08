@@ -16,6 +16,8 @@ import (
 	"github.com/yexca/kano-navi/backend/internal/variants"
 )
 
+// MaxBytes is the default download size limit, the operator's
+// mediaMaxMegabytes before any change (see Bounds.MaxBytes).
 const MaxBytes = 10 * 1024 * 1024
 
 type Error struct{ Code string }
@@ -30,6 +32,13 @@ type Download struct {
 }
 type Client struct {
 	http *http.Client
+	// videoHTTP requests video files: the same transport without the
+	// whole-request timeout, which a large file would outlast.
+	videoHTTP *http.Client
+	// videoIdleTimeout overrides the video idle timeout when set.
+	videoIdleTimeout time.Duration
+	// maxBytes is this call's download size limit; zero is MaxBytes.
+	maxBytes int64
 	// now reads the clock for the step's time budget.
 	now func() time.Time
 }
@@ -41,7 +50,9 @@ func NewClient(client *http.Client) *Client {
 	copy := *client
 	copy.Timeout = 10 * time.Second
 	copy.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &Client{http: &copy, now: time.Now}
+	video := copy
+	video.Timeout = 0
+	return &Client{http: &copy, videoHTTP: &video, now: time.Now}
 }
 func AllowedURL(raw string) bool {
 	u, err := url.Parse(raw)
@@ -124,14 +135,15 @@ func (c *Client) fetch(ctx context.Context, raw, etag, lastModified string) (Dow
 		if resp.StatusCode != 200 {
 			return out, &Error{"media_http_error"}
 		}
-		if resp.ContentLength > MaxBytes {
+		limit := c.limit()
+		if resp.ContentLength > limit {
 			return out, &Error{"media_response_oversized"}
 		}
-		content, e := io.ReadAll(io.LimitReader(resp.Body, MaxBytes+1))
+		content, e := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 		if e != nil {
 			return out, &Error{"media_body_unavailable"}
 		}
-		if len(content) > MaxBytes {
+		if int64(len(content)) > limit {
 			return out, &Error{"media_response_oversized"}
 		}
 		actual := mediaformat.Sniff(content)
@@ -142,6 +154,14 @@ func (c *Client) fetch(ctx context.Context, raw, etag, lastModified string) (Dow
 		return Download{Content: content, MIME: actual, ETag: resp.Header.Get("ETag"), LastModified: resp.Header.Get("Last-Modified")}, nil
 	}
 	return out, &Error{"media_redirect_rejected"}
+}
+
+// limit is the largest response body the client reads.
+func (c *Client) limit() int64 {
+	if c.maxBytes > 0 {
+		return c.maxBytes
+	}
+	return MaxBytes
 }
 
 // thumbnailPath matches YouTube's fixed-size thumbnail files.
@@ -291,10 +311,12 @@ type Summary struct {
 // Bounds limit one media step: Batch assets are claimed per queue read, at
 // most Files are attempted, and no new file starts after Budget. Then at most
 // Variants ready images get their smaller copies, none started after
-// VariantBudget; zero Variants makes none.
+// VariantBudget; zero Variants makes none. MaxBytes is the largest file
+// downloaded, the operator's setting; zero is MaxBytes.
 type Bounds struct {
 	Batch, Files, Variants int
 	Budget, VariantBudget  time.Duration
+	MaxBytes               int64
 }
 
 // StepBounds drain a large backlog, such as a history window's images, over a
@@ -319,8 +341,13 @@ const measureBatch = 50
 // rest of the batch against a rate limit.
 func (c *Client) DownloadPending(ctx context.Context, store *sqlite.Store, bounds Bounds) (Summary, error) {
 	out := Summary{}
-	if bounds.Batch < 1 || bounds.Files < 1 {
+	if bounds.Batch < 1 || bounds.Files < 1 || bounds.MaxBytes < 0 {
 		return out, errors.New("media_bounds_invalid")
+	}
+	if bounds.MaxBytes > 0 {
+		run := *c
+		run.maxBytes = bounds.MaxBytes
+		c = &run
 	}
 	deadline := c.now().Add(bounds.Budget)
 	tried := map[string]bool{}

@@ -1,4 +1,4 @@
-import { postMessages } from "@/dashboard/post-i18n"
+import { postMessages } from "../dashboard/post-i18n.ts"
 
 // The page reuses the board's post wording (filters, cards, the viewer), not
 // the rest of the board's copy, and adds its own heading and link preview.
@@ -19,6 +19,17 @@ const pageMessages = {
     "posts.newer": "更新的动态",
     "posts.loadMore": "加载更早的动态",
     "posts.empty": "没有已保存的动态",
+    "posts.emptyReplies": "没有已保存的回复",
+    "posts.emptyReposts": "没有已保存的转发",
+    "posts.kinds": "动态类型",
+    "posts.replyingTo": ({ handle }: { handle: any }) => `回复 ${handle}`,
+    "posts.replyingToPost": "回复一条动态",
+    "posts.reposted": ({ account }: { account: any }) => `${account} 转发了`,
+    "posts.repostedCount": ({ account, count }: { account: any; count: any }) =>
+      `${account} 转发了 ${count} 条`,
+    "posts.showMore": ({ count }: { count: any }) => `再显示 ${count} 条`,
+    "posts.showFewer": "收起",
+    "posts.openStatus": ({ name }: { name: any }) => `在 X 打开 ${name} 的动态`,
   },
   ja: {
     "posts.metaTitle": "ポスト · 鹿乃ちゃん何してるか",
@@ -36,6 +47,19 @@ const pageMessages = {
     "posts.newer": "新しいポスト",
     "posts.loadMore": "以前のポストを読み込む",
     "posts.empty": "保存されたポストはありません",
+    "posts.emptyReplies": "保存された返信はありません",
+    "posts.emptyReposts": "保存されたリポストはありません",
+    "posts.kinds": "ポストの種類",
+    "posts.replyingTo": ({ handle }: { handle: any }) => `${handle} への返信`,
+    "posts.replyingToPost": "ポストへの返信",
+    "posts.reposted": ({ account }: { account: any }) =>
+      `${account} がリポスト`,
+    "posts.repostedCount": ({ account, count }: { account: any; count: any }) =>
+      `${account} が ${count} 件リポスト`,
+    "posts.showMore": ({ count }: { count: any }) => `さらに ${count} 件表示`,
+    "posts.showFewer": "折りたたむ",
+    "posts.openStatus": ({ name }: { name: any }) =>
+      `${name} のポストを X で開く`,
   },
   en: {
     "posts.metaTitle": "Posts · What’s Kano Up To?",
@@ -53,6 +77,18 @@ const pageMessages = {
     "posts.newer": "Newer posts",
     "posts.loadMore": "Load earlier posts",
     "posts.empty": "No stored posts",
+    "posts.emptyReplies": "No stored replies",
+    "posts.emptyReposts": "No stored reposts",
+    "posts.kinds": "Post types",
+    "posts.replyingTo": ({ handle }: { handle: any }) =>
+      `Replying to ${handle}`,
+    "posts.replyingToPost": "Replying to a post",
+    "posts.reposted": ({ account }: { account: any }) => `${account} reposted`,
+    "posts.repostedCount": ({ account, count }: { account: any; count: any }) =>
+      `${account} reposted ${count} posts`,
+    "posts.showMore": ({ count }: { count: any }) => `Show ${count} more`,
+    "posts.showFewer": "Show fewer",
+    "posts.openStatus": ({ name }: { name: any }) => `Open ${name}’s post on X`,
   },
 }
 

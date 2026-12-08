@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -199,6 +200,49 @@ func TestTranslationTakesPooledQuotesAfterPosts(t *testing.T) {
 	}
 }
 
+func TestTranslationTakesRepliedStatusesWithinTheLookback(t *testing.T) {
+	s, err := OpenStandalone(filepath.Join(t.TempDir(), "database", "kano.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	now := time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC)
+	status := func(id, quoted, replied string) string {
+		value := func(at string) string {
+			if at == "" {
+				return "NULL"
+			}
+			return "'" + at + "'"
+		}
+		return `INSERT INTO x_statuses(id,author_handle,text,published_at,url,quoted_at,replied_at,first_seen_at,updated_at) VALUES('` + id + `','fan_synthetic','返信先` + id[len(id)-1:] + `','2026-01-01T00:00:00.000Z','https://x.com/fan_synthetic/status/` + id + `',` + value(quoted) + `,` + value(replied) + `,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')`
+	}
+	for _, statement := range []string{
+		// Replied to within the lookback, though published long before it.
+		status("1900000000000000211", "", "2026-10-19T12:00:00.000Z"),
+		// Replied to only before the lookback.
+		status("1900000000000000212", "", "2026-10-01T00:00:00.000Z"),
+		// Quoted before the lookback and replied to within it.
+		status("1900000000000000213", "2026-09-01T00:00:00.000Z", "2026-10-18T00:00:00.000Z"),
+		// Replied to before the lookback and quoted within it.
+		status("1900000000000000214", "2026-10-19T00:00:00.000Z", "2026-10-01T00:00:00.000Z"),
+	} {
+		if _, err = s.DB().Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	candidates, err := s.ListTranslationCandidates(context.Background(), now.AddDate(0, 0, -7), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for _, c := range candidates {
+		got = append(got, c.OwnerType+":"+c.OwnerID)
+	}
+	if want := []string{"x_status:1900000000000000211", "x_status:1900000000000000214", "x_status:1900000000000000213"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("candidates=%v want %v", got, want)
+	}
+}
+
 func TestQuoteCardsResolvePooledTranslationsWithoutThePool(t *testing.T) {
 	path := testutil.NewSnapshot(t)
 	quote := func(text string) string {
@@ -253,5 +297,161 @@ func TestFetchPagesRecordRepostsAndQuotedStatuses(t *testing.T) {
 	}
 	if got := query(`SELECT (SELECT text FROM x_statuses WHERE id='` + agencyID + `')||'/'||(SELECT account_handle||':'||author_handle FROM x_reposts)`); got != "告知/synthetic:agency_synthetic" {
 		t.Fatalf("pool and reposts=%s", got)
+	}
+}
+
+func TestRepliesAndRepostsStoreMetadataParentAndCacheMedia(t *testing.T) {
+	p := testutil.NewSnapshot(t)
+	s, err := OpenWorkflowCore(p, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	ctx := context.Background()
+
+	parentID := "1900000000000000800"
+	replyID := "1900000000000000801"
+	repostOrigID := "1900000000000000802"
+	repostRetweetID := "1900000000000000803"
+	nestedQuoteID := "1900000000000000804"
+
+	replyPost := xsource.Post{
+		ID: replyID, AccountHandle: "kano", Type: "daily", Label: xsource.LabelDaily,
+		Text: "@fan_synthetic ありがとう！", PublishedAt: "2026-10-12T01:00:00Z",
+		URL: "https://x.com/kano/status/" + replyID, Kind: xsource.StatusReply,
+		ReplyToStatusID: parentID, ReplyToHandle: "fan_synthetic", ConversationID: parentID,
+		MediaURLs:      []string{twimg("reply-thumb")},
+		MediaKinds:     []string{xsource.MediaVideo},
+		MediaVideoURLs: []string{"https://video.twimg.com/ext_tw_video/801/pu/vid/reply.mp4"},
+		ReplyParent: &xsource.Quote{
+			ID: parentID, AuthorHandle: "fan_synthetic", AuthorName: "Fan",
+			Text: "応援してます", PublishedAt: "2026-10-12T00:30:00Z",
+			URL:            "https://x.com/fan_synthetic/status/" + parentID,
+			MediaURLs:      []string{twimg("parent-photo"), twimg("parent-thumb")},
+			MediaKinds:     []string{xsource.MediaPhoto, xsource.MediaVideo},
+			MediaVideoURLs: []string{"", "https://video.twimg.com/ext_tw_video/800/pu/vid/parent.mp4"},
+		},
+		Raw: map[string]any{"id": replyID},
+	}
+	repostStatus := &xsource.Quote{
+		ID: repostOrigID, AuthorHandle: "agency_synthetic", AuthorName: "Agency",
+		Text: "コラボ告知", PublishedAt: "2026-10-11T12:00:00Z",
+		URL:            "https://x.com/agency_synthetic/status/" + repostOrigID,
+		MediaURLs:      []string{twimg("repost-thumb")},
+		MediaKinds:     []string{xsource.MediaVideo},
+		MediaVideoURLs: []string{"https://video.twimg.com/ext_tw_video/802/pu/vid/repost.mp4"},
+		NestedQuote: &xsource.Quote{
+			ID: nestedQuoteID, AuthorHandle: "collab_synthetic", AuthorName: "Collab",
+			Text: "詳細はこちら", PublishedAt: "2026-10-11T10:00:00Z",
+			URL:            "https://x.com/collab_synthetic/status/" + nestedQuoteID,
+			MediaURLs:      []string{twimg("nested-thumb")},
+			MediaKinds:     []string{xsource.MediaGIF},
+			MediaVideoURLs: []string{"https://video.twimg.com/tweet_video/nested.mp4"},
+		},
+	}
+	res := xsource.Result{
+		Account: "kano",
+		Posts:   []xsource.Post{replyPost},
+		Reposts: []xsource.Repost{{
+			ID: repostOrigID, Author: "agency_synthetic",
+			RetweetID: repostRetweetID, RepostedAt: "2026-10-12T02:00:00Z",
+			Status: repostStatus,
+		}},
+	}
+	if err = s.WriteXRecent(ctx, "kano", res, true); err != nil {
+		t.Fatal(err)
+	}
+	db := s.DB()
+	// Reply structured fields and parent status are stored.
+	var gotReply string
+	if err = db.QueryRow(`SELECT COALESCE(upstream_kind,'')||'|'||COALESCE(reply_to_status_id,'')||'|'||COALESCE(reply_to_handle,'')||'|'||COALESCE(conversation_id,'') FROM posts WHERE id=?`, replyID).Scan(&gotReply); err != nil {
+		t.Fatal(err)
+	}
+	if gotReply != "reply|"+parentID+"|fan_synthetic|"+parentID {
+		t.Fatalf("reply columns=%q", gotReply)
+	}
+	var parentRepliedAt string
+	if err = db.QueryRow(`SELECT COALESCE(replied_at,'') FROM x_statuses WHERE id=?`, parentID).Scan(&parentRepliedAt); err != nil || parentRepliedAt != replyPost.PublishedAt {
+		t.Fatalf("parent replied_at=%q err=%v", parentRepliedAt, err)
+	}
+	// Repost timestamp and nested quote projection are stored.
+	var gotRepostedAt, gotNestedID string
+	if err = db.QueryRow(`SELECT COALESCE(reposted_at,'') FROM x_reposts WHERE status_id=? AND account_handle='kano'`, repostOrigID).Scan(&gotRepostedAt); err != nil || gotRepostedAt != "2026-10-12T02:00:00Z" {
+		t.Fatalf("x_reposts.reposted_at=%q err=%v", gotRepostedAt, err)
+	}
+	if err = db.QueryRow(`SELECT COALESCE(json_extract(quote_json,'$.id'),'') FROM x_statuses WHERE id=?`, repostOrigID).Scan(&gotNestedID); err != nil || gotNestedID != nestedQuoteID {
+		t.Fatalf("x_statuses.quote_json id=%q err=%v", gotNestedID, err)
+	}
+	// Reply stays hidden from public reads.
+	pub, err := OpenReadOnly(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pub.Close()
+	dash, err := pub.GetDashboard(ctx, 30, time.Date(2026, 10, 13, 0, 0, 0, 0, time.UTC))
+	if err != nil || len(dash.Posts) != 0 {
+		t.Fatalf("public posts=%+v err=%v", dash.Posts, err)
+	}
+	// The parent's images are linked to it; its video file is not.
+	var parentLinks string
+	if err = db.QueryRow(`SELECT group_concat(role||':'||position,',') FROM (SELECT role,position FROM media_links WHERE owner_type='x_status' AND owner_id=? ORDER BY role,position)`, parentID).Scan(&parentLinks); err != nil || parentLinks != "status-image:0,status-image:1" {
+		t.Fatalf("parent links=%q err=%v", parentLinks, err)
+	}
+	// Reply, parent and repost (plus nested quote) images and the reply and
+	// repost videos are claimed by media downloaders.
+	pendingImages, err := s.PendingMedia(ctx, 20)
+	if err != nil || len(pendingImages) != 5 {
+		t.Fatalf("pending images=%+v err=%v", pendingImages, err)
+	}
+	pendingVideos, err := s.PendingVideos(ctx, 20)
+	if err != nil || len(pendingVideos) != 3 {
+		t.Fatalf("pending videos=%+v err=%v", pendingVideos, err)
+	}
+	remainingVideos, err := s.RemainingVideos(ctx)
+	if err != nil || remainingVideos != 3 {
+		t.Fatalf("remaining videos=%d err=%v", remainingVideos, err)
+	}
+}
+
+func TestStartupBackfillsRepliesRepostTimestampsAndMedia(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "database", "kano.sqlite")
+	s, err := OpenStandalone(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const stamp = "2026-10-10T00:00:00Z"
+	const snowflakeRetweet = "1900000000000000900"
+	for _, stmt := range []string{
+		`DELETE FROM app_settings WHERE key IN ('x_reply_fields_backfilled','x_repost_media_backfilled')`,
+		`INSERT INTO posts(id,source,account_handle,text,published_at,url,raw_json,upstream_kind) VALUES('1900000000000000901','x','kano','@fan hi','` + stamp + `','https://x.com/kano/status/1900000000000000901','{"replying_to":{"screen_name":"fan","post":"1900000000000000890"},"conversation_id":"1900000000000000880"}','reply')`,
+		`INSERT INTO x_reposts(status_id,account_handle,author_handle,retweet_id,first_seen_at,reposted_at) VALUES('1900000000000000902','kano','agency','` + snowflakeRetweet + `','` + stamp + `',NULL)`,
+		`INSERT INTO x_reposts(status_id,account_handle,author_handle,retweet_id,first_seen_at,reposted_at) VALUES('1900000000000000903','kano','agency',NULL,'` + stamp + `',NULL)`,
+		`INSERT INTO x_statuses(id,author_handle,text,published_at,url,raw_json,reposted_at,first_seen_at,updated_at) VALUES('1900000000000000902','agency','clip','` + stamp + `','https://x.com/agency/status/1900000000000000902','{"mediaURLs":["` + twimg("backfill-thumb") + `"],"mediaKinds":["video"],"mediaVideos":["https://video.twimg.com/ext_tw_video/902/pu/vid/a.mp4"]}','` + stamp + `','` + stamp + `','` + stamp + `')`,
+	} {
+		if _, err = s.DB().Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.Close()
+
+	s, err = OpenStandalone(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var replyFields string
+	if err = s.DB().QueryRow(`SELECT COALESCE(reply_to_status_id,'')||'|'||COALESCE(reply_to_handle,'')||'|'||COALESCE(conversation_id,'') FROM posts WHERE id='1900000000000000901'`).Scan(&replyFields); err != nil || replyFields != "1900000000000000890|fan|1900000000000000880" {
+		t.Fatalf("backfilled reply fields=%q err=%v", replyFields, err)
+	}
+	var withSnowflake, withoutSnowflake string
+	if err = s.DB().QueryRow(`SELECT COALESCE(reposted_at,'') FROM x_reposts WHERE status_id='1900000000000000902'`).Scan(&withSnowflake); err != nil || withSnowflake != xsource.SnowflakeTime(snowflakeRetweet) {
+		t.Fatalf("snowflake reposted_at=%q want=%q err=%v", withSnowflake, xsource.SnowflakeTime(snowflakeRetweet), err)
+	}
+	if err = s.DB().QueryRow(`SELECT COALESCE(reposted_at,'') FROM x_reposts WHERE status_id='1900000000000000903'`).Scan(&withoutSnowflake); err != nil || withoutSnowflake != stamp {
+		t.Fatalf("fallback reposted_at=%q want=%q err=%v", withoutSnowflake, stamp, err)
+	}
+	var statusLinks int
+	if err = s.DB().QueryRow(`SELECT COUNT(*) FROM media_links WHERE owner_type='x_status' AND owner_id='1900000000000000902'`).Scan(&statusLinks); err != nil || statusLinks != 2 {
+		t.Fatalf("backfilled repost media links=%d err=%v", statusLinks, err)
 	}
 }

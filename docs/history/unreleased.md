@@ -11,6 +11,7 @@
 - The post archive offers an archive-only account only while it lists
   something of the account's, so an account whose posts X no longer has gets
   no empty card while those posts are hidden.
+- The All view's Shorts rail on phones holds four cards instead of six.
 
 </details>
 

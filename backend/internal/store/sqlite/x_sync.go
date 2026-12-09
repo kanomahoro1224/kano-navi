@@ -77,12 +77,13 @@ func (s *Store) WriteXRecentReport(ctx context.Context, account string, result x
 				if clearErr != nil {
 					return out, ErrSourceWrite
 				}
+				revived := false
 				if p.ReplyParent != nil {
-					if err = writeRepliedStatus(ctx, tx, p.ReplyParent, p.PublishedAt, now); err != nil {
+					if revived, err = writeRepliedStatus(ctx, tx, p.ReplyParent, p.PublishedAt, now); err != nil {
 						return out, ErrSourceWrite
 					}
 				}
-				changed = changed || listed
+				changed = changed || listed || revived
 				continue
 			}
 			if !errors.Is(lookupErr, sql.ErrNoRows) {
@@ -328,7 +329,8 @@ func writeXPostAs(ctx context.Context, tx *sql.Tx, account string, p xsource.Pos
 		}
 	}
 	if own && p.ReplyParent != nil {
-		if err = writeRepliedStatus(ctx, tx, p.ReplyParent, p.PublishedAt, now); err != nil {
+		// The written post already counts as a change.
+		if _, err = writeRepliedStatus(ctx, tx, p.ReplyParent, p.PublishedAt, now); err != nil {
 			return false, err
 		}
 	}

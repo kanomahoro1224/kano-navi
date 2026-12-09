@@ -293,6 +293,9 @@ func publicQuote(q *sqlite.PostQuote) any {
 	if rich := publicRich(q.Rich); rich != nil {
 		out["rich"] = rich
 	}
+	if q.DeletedOnX {
+		out["deletedOnX"] = true
+	}
 	return out
 }
 func publicVideo(v sqlite.Video) map[string]any {

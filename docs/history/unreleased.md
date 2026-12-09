@@ -11,7 +11,9 @@
 - Public post items, in the post archive and MCP, add `deletedOnX: true` to
   a repost item, its `status`, a `replyTo` parent and an `ownReposts` entry
   X no longer has. Reposts X no longer has, or of a status it no longer has,
-  follow `posts_show_deleted`.
+  follow `posts_show_deleted`. A post's `quote`, on the board, the archive
+  and MCP, and a reposted status's `quote` add `deletedOnX: true` for a
+  status X no longer has.
 
 </details>
 
@@ -22,7 +24,7 @@
   other post.
 - Reposts undone on X, from deleted accounts or of deleted posts stay out of
   Posts unless the site shows deleted posts; then they carry the **Deleted**
-  mark. A deleted post a reply answers carries the mark too, and a deleted
-  post no longer links to X.
+  mark. A deleted post a reply answers or a post quotes carries the mark
+  too, and a deleted post no longer links to X.
 
 </details>

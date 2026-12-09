@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -436,5 +437,51 @@ func TestHiddenPostSurvivesRewritesAndStaysOffPublicPages(t *testing.T) {
 	admin, err := s.ListAdminPosts(ctx, AdminPostFilter{})
 	if err != nil || len(admin.Items) != 2 || admin.Items[0].ID != hiddenID || stringValue(admin.Items[0].HiddenAt) != "2026-10-12T00:00:00.000Z" || admin.Items[0].Text != "hide me again" {
 		t.Fatalf("admin=%+v err=%v", admin, err)
+	}
+}
+
+// A quote of a status X no longer has, a pooled status or a stored post with
+// upstream_deleted_at, carries DeletedOnX on a post and on a reposted status;
+// a quote X still has does not.
+func TestQuotesOfStatusesXNoLongerHasAreMarked(t *testing.T) {
+	path := testutil.NewSnapshot(t)
+	const live, gone, goneOwn, reposted = "1900000000000000241", "1900000000000000242", "1900000000000000243", "1900000000000000244"
+	quote := func(id, handle string) string {
+		return `{"id":"` + id + `","authorHandle":"` + handle + `","text":"quoted","url":"https://x.com/` + handle + `/status/` + id + `"}`
+	}
+	testutil.Exec(t, path, `INSERT INTO app_settings(key,value,updated_at) VALUES('x_accounts','["kano"]','')`)
+	testutil.Exec(t, path, `INSERT INTO posts(id,source,account_handle,type,text,published_at,url,quote_json,upstream_deleted_at) VALUES
+		('1900000000000000245','x','kano','daily','quotes live','2026-10-03T00:00:00Z','https://x.com/kano/status/1900000000000000245',?,NULL),
+		('1900000000000000246','x','kano','daily','quotes gone','2026-10-04T00:00:00Z','https://x.com/kano/status/1900000000000000246',?,NULL),
+		('1900000000000000247','x','kano','daily','quotes own gone','2026-10-05T00:00:00Z','https://x.com/kano/status/1900000000000000247',?,NULL),
+		(?,'x','kano','daily','own gone','2026-10-01T00:00:00Z','https://x.com/kano/status/`+goneOwn+`',NULL,'2026-12-01T00:00:00Z')`,
+		quote(live, "agency_synthetic"), quote(gone, "agency_synthetic"), quote(goneOwn, "kano"), goneOwn)
+	testutil.Exec(t, path, `INSERT INTO x_statuses(id,author_handle,text,url,quote_json,upstream_deleted_at,first_seen_at,updated_at) VALUES
+		(?,'agency_synthetic','live','https://x.com/agency_synthetic/status/`+live+`',NULL,NULL,'2026-10-01T00:00:00Z','2026-10-01T00:00:00Z'),
+		(?,'agency_synthetic','gone','https://x.com/agency_synthetic/status/`+gone+`',NULL,'2026-12-01T00:00:00Z','2026-10-01T00:00:00Z','2026-10-01T00:00:00Z'),
+		(?,'agency_synthetic','reposted','https://x.com/agency_synthetic/status/`+reposted+`',?,NULL,'2026-10-01T00:00:00Z','2026-10-01T00:00:00Z')`,
+		live, gone, reposted, quote(gone, "agency_synthetic"))
+	testutil.Exec(t, path, `INSERT INTO x_reposts(status_id,account_handle,author_handle,first_seen_at,reposted_at) VALUES(?,'kano','agency_synthetic','2026-10-06T00:00:00Z','2026-10-06T00:00:00Z')`, reposted)
+	store, err := OpenReadOnly(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	page, err := store.GetPostTimeline(context.Background(), "", "", PostKindAll, 1, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, item := range page.Items {
+		switch {
+		case item.Repost != nil && item.Repost.Status.Quote != nil:
+			got["repost:"+item.Repost.Status.Quote.ID] = item.Repost.Status.Quote.DeletedOnX
+		case item.Repost == nil && item.Quote != nil:
+			got[item.Quote.ID] = item.Quote.DeletedOnX
+		}
+	}
+	want := map[string]bool{live: false, gone: true, goneOwn: true, "repost:" + gone: true}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("quote marks %v, want %v", got, want)
 	}
 }

@@ -5,13 +5,13 @@ import {
   TranslationToggle,
   useTranslatedText,
 } from "@/components/translated-text"
+import { DeletedMark } from "@/dashboard/components/post-note-parts"
 import { ExternalLink, followCardLink } from "@/site/links"
 import { PostNote } from "@/dashboard/components/post-wall"
 import { dateKey } from "@/dashboard/format"
 import { shownPost } from "./blocks"
 import {
   StatusAvatar,
-  StatusDeletedMark,
   StatusLink,
   StatusThumbs,
   StatusTime,
@@ -76,7 +76,7 @@ function ReplyParent({
           />
           <TranslationToggle state={wording} t={t} />
           {status.deletedOnX ? (
-            <StatusDeletedMark title={t("feed.deletedOnX")} t={t} />
+            <DeletedMark title={t("feed.deletedOnX")} t={t} />
           ) : null}
         </p>
         {wording.text ? (
@@ -130,7 +130,7 @@ function OwnReposts({
             t={t}
           />
           {repost.deletedOnX ? (
-            <StatusDeletedMark title={t("posts.repostDeletedOnX")} t={t} />
+            <DeletedMark title={t("posts.repostDeletedOnX")} t={t} />
           ) : null}
         </li>
       ))}

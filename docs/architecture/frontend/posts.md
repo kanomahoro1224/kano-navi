@@ -232,7 +232,10 @@ forwarded dynamic's author by display name after the bilibili mark, never by
 `@` or mid. Read more also appears when the clamp hides quoted wording; the
 full post dialog and the archive show the whole quote. An unavailable quote
 shows a localized "Quoted post unavailable" placeholder linking to the
-quote's `url`. Quoted wording follows the content language like the
+quote's `url`. A quote of a status X no longer has (`quote.deletedOnX`) links
+nowhere: its card and author name are plain, its videos open the image
+viewer, and it carries the **Deleted** pill at the end of its head, or after
+the placeholder of an unavailable one. Quoted wording follows the content language like the
 post's own: the quote's `translations` (its stored post's for a self-quote,
 otherwise the quoted status's own) show with their own translation switch,
 and a quote without one shows its wording as written.

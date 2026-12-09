@@ -68,9 +68,6 @@ func publicStatus(s *sqlite.PostStatus) any {
 		return nil
 	}
 	out["authorAvatarUrl"] = value(s.AvatarURL)
-	if s.DeletedOnX {
-		out["deletedOnX"] = true
-	}
 	out["quote"] = publicQuote(s.Quote)
 	return out
 }

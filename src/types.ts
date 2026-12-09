@@ -138,8 +138,6 @@ export type PostArchiveKind = "post" | "reply" | "repost" | "all"
  */
 export interface PostStatus extends PostQuote {
   authorAvatarUrl: string | null
-  /** An X status that X no longer has; absent for every other status. */
-  deletedOnX?: boolean
   /** The status a reposted status quotes; always null on a reply's parent. */
   quote: PostQuote | null
 }
@@ -175,6 +173,8 @@ export interface PostQuote {
   publishedAt: string | null
   url: string
   unavailable: boolean
+  /** An X status that X no longer has; absent for every other status. */
+  deletedOnX?: boolean
   media: MediaItem[]
   translations?: Translations
   sourceLanguage?: string | null

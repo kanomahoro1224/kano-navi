@@ -315,7 +315,8 @@ func validQuote(source, postID string, q PostQuote) bool {
 
 // mapQuote reads a post's stored quote. A projection that is not a valid
 // quote for the post (see validQuote) is left out; its images are the post's
-// quote-image links whose cached files are ready.
+// quote-image links whose cached files are ready, and an X quote X no longer
+// has is marked DeletedOnX (markQuoteDeletions).
 func (s *Store) mapQuote(ctx context.Context, source, postID string, stored sql.NullString) (*PostQuote, error) {
 	if !stored.Valid || stored.String == "" {
 		return nil, nil
@@ -325,6 +326,11 @@ func (s *Store) mapQuote(ctx context.Context, source, postID string, stored sql.
 		return nil, nil
 	}
 	q.Media = []PostMedia{}
+	if source == "x" {
+		if err := s.markQuoteDeletions(ctx, &q); err != nil {
+			return nil, err
+		}
+	}
 	if q.Unavailable {
 		q.AuthorHandle, q.AuthorName, q.Text, q.PublishedAt = "", "", "", ""
 		return &q, nil

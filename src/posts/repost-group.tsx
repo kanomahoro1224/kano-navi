@@ -6,11 +6,11 @@ import {
   TranslationToggle,
   useTranslatedText,
 } from "@/components/translated-text"
+import { DeletedMark } from "@/dashboard/components/post-note-parts"
 import { followCardLink } from "@/site/links"
 import { formatJapanTime } from "@/dashboard/format"
 import {
   StatusAvatar,
-  StatusDeletedMark,
   StatusLink,
   StatusThumbs,
   StatusTime,
@@ -69,9 +69,7 @@ function RepostRow({
             t={t}
           />
           <TranslationToggle state={wording} t={t} />
-          {deletedTitle ? (
-            <StatusDeletedMark title={deletedTitle} t={t} />
-          ) : null}
+          {deletedTitle ? <DeletedMark title={deletedTitle} t={t} /> : null}
         </p>
         {wording.text ? (
           <p className="posts-status-text" lang={wording.lang}>

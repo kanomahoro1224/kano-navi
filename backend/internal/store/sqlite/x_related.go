@@ -347,17 +347,23 @@ func (s *Store) WriteXRelated(ctx context.Context, account string, result xsourc
 		return out, ErrSourceWrite
 	}
 	ids := []string{}
+	revivedAny := false
 	for _, p := range result.Posts {
 		if p.AuthorScreenName != "" && !strings.EqualFold(p.AuthorScreenName, account) {
 			continue
 		}
+		revived, reviveErr := clearStatusDeletion(ctx, tx, p.ID)
+		if reviveErr != nil {
+			return out, ErrSourceWrite
+		}
+		revivedAny = revivedAny || revived
 		raw, _ := json.Marshal(p.Raw)
 		name, _ := objectValue(p.Raw["author"])["name"].(string)
 		if _, err = tx.ExecContext(ctx, `INSERT INTO x_statuses(id,author_handle,author_name,text,published_at,url,raw_json,listed_at,first_seen_at,updated_at)
 			VALUES(?,?,?,?,?,?,?,?,?,?)
 			ON CONFLICT(id) DO UPDATE SET author_handle=excluded.author_handle,author_name=excluded.author_name,text=excluded.text,
 				published_at=excluded.published_at,url=excluded.url,raw_json=excluded.raw_json,
-				listed_at=COALESCE(x_statuses.listed_at,excluded.listed_at),upstream_deleted_at=NULL,updated_at=excluded.updated_at`,
+				listed_at=COALESCE(x_statuses.listed_at,excluded.listed_at),updated_at=excluded.updated_at`,
 			p.ID, account, nullable(name), p.Text, nullable(p.PublishedAt), p.URL, string(raw), now, now, now); err != nil {
 			return out, ErrSourceWrite
 		}
@@ -377,7 +383,7 @@ func (s *Store) WriteXRelated(ctx context.Context, account string, result xsourc
 		out.Promoted, out.Demoted = changes.promoted, changes.demoted
 		reconciledAny = changes.any()
 	}
-	if reconciledAny || avatarBumped {
+	if reconciledAny || avatarBumped || revivedAny {
 		if err = bumpRevision(ctx, tx, now); err != nil {
 			return out, ErrSourceWrite
 		}

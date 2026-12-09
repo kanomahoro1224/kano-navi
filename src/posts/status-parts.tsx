@@ -1,5 +1,4 @@
 import type { Locale, MediaItem, PostStatus, Translator } from "@/types"
-import { Link2Off } from "lucide-react"
 
 import { ExternalLink } from "@/site/links"
 import { mediaSrcSet } from "@/lib/media"
@@ -151,21 +150,5 @@ export function StatusLink({
     >
       {name}
     </ExternalLink>
-  )
-}
-
-/** A quiet Deleted mark for a repost or status X no longer has. */
-export function StatusDeletedMark({
-  title,
-  t,
-}: {
-  title: string
-  t: Translator
-}) {
-  return (
-    <span className="post-note-deleted" title={title}>
-      <Link2Off aria-hidden="true" />
-      {t("feed.deleted")}
-    </span>
   )
 }

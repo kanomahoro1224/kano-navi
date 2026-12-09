@@ -21,7 +21,9 @@ The public dashboard, the post archive and MCP add `quote` to each post:
 `{id, authorHandle, authorName, text, publishedAt, url, unavailable, media,
 translations, sourceLanguage}`, where empty fields are `null` and `media` has
 the shape of the post's own `media` but lists only ready, contained opaque-ID
-images ([Translations](translations.md) describes the last two). The read path
+images ([Translations](translations.md) describes the last two). An X quote
+of a status X no longer has, one whose pooled status or stored post carries
+`upstream_deleted_at`, adds `deletedOnX: true`. The read path
 accepts a projection only for its post's source. On an X post, it drops one
 whose ID is not a status ID or whose URL is not that status's x.com address.
 On a Bilibili post, it drops one whose ID is not `bilibili-<digits>` or
@@ -269,11 +271,13 @@ an own account's repost (undone, or its account gone). Only the
 them, on a status or repost without one; a status takes the time of the
 archive's check that found it gone. Any later answer that carries the status
 or the repost clears its mark: a timeline, manual fetch or detail answer that
-quotes, answers, reposts or lists the status, or lists the repost. The
+quotes, answers, reposts or lists the status, or lists the repost. Clearing a
+mark bumps the snapshot revision, like any change the public reads show. The
 startup fill of the pool from stored quotes asks X nothing and keeps the
 mark. Public reads leave out a repost with a mark, or of a status with one,
 unless `posts_show_deleted` shows deleted posts, and then mark it with
 `deletedOnX` (see
 [Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds));
 the board's reposting accounts of a post leave out a marked repost the same
-way. A reply's parent with a mark is shown with `deletedOnX` either way.
+way. A reply's parent with a mark is shown with `deletedOnX` either way, and
+so is a quote of a status with one (see [Quoted posts](#quoted-posts)).

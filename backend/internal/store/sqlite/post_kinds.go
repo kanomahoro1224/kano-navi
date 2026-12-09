@@ -71,13 +71,12 @@ type PostOwnRepost struct {
 // PostStatus is an X status shown with an archive item: the status a reply
 // answers or a reposted one, from the status pool, or a reposted own post.
 // Its fields follow a quote's (an unavailable status has only its ID, author
-// handle and URL); AvatarURL is its author's ready account avatar, DeletedOnX
-// marks a status X no longer has, and Quote the status it quotes.
+// handle and URL); AvatarURL is its author's ready account avatar, and Quote
+// the status it quotes.
 type PostStatus struct {
 	PostQuote
-	AvatarURL  *string
-	DeletedOnX bool
-	Quote      *PostQuote
+	AvatarURL *string
+	Quote     *PostQuote
 }
 
 // PostRepost is an own account's repost of a pooled status, dated by the

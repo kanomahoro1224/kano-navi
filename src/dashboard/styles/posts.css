@@ -468,7 +468,7 @@
   grid-column: 1 / -1;
 }
 
-.post-quote:hover {
+.post-quote.link-card:hover {
   border-color: color-mix(in oklab, var(--berry) 45%, transparent);
 }
 
@@ -503,7 +503,7 @@
   text-overflow: ellipsis;
 }
 
-.post-quote:hover .post-quote-name {
+.post-quote.link-card:hover .post-quote-name {
   color: var(--berry);
 }
 
@@ -532,6 +532,16 @@
 .post-quote-head .translation-mark {
   align-self: center;
   margin: 0 0 0 auto;
+}
+
+.post-quote .post-note-deleted {
+  padding: 1px 7px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.post-quote-head .translation-mark + .post-note-deleted {
+  margin-left: 0;
 }
 
 .post-quote-text {
@@ -618,17 +628,17 @@
   font-size: 12.5px;
 }
 
-.post-quote.is-unavailable svg {
+.post-quote.is-unavailable > svg {
   width: 15px;
   height: 15px;
   flex: none;
 }
 
-.post-quote.is-unavailable svg:last-child {
+.post-quote.is-unavailable > svg:last-child {
   margin-left: auto;
 }
 
-.post-quote.is-unavailable:hover {
+a.post-quote.is-unavailable:hover {
   color: var(--berry);
 }
 

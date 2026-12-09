@@ -27,8 +27,7 @@ func TestPublicPostItemMarksDeletedRepostsAndStatuses(t *testing.T) {
 			ID: "repost-kano-1900000000000000362", Account: "kano", AccountURL: "https://x.com/kano",
 			RepostedAt: "2026-10-05T12:00:00Z", DeletedOnX: true,
 			Status: sqlite.PostStatus{
-				PostQuote:  sqlite.PostQuote{ID: "1900000000000000362", AuthorHandle: "artist", Text: "gone", URL: "https://x.com/artist/status/1900000000000000362"},
-				DeletedOnX: true,
+				PostQuote: sqlite.PostQuote{ID: "1900000000000000362", AuthorHandle: "artist", Text: "gone", URL: "https://x.com/artist/status/1900000000000000362", DeletedOnX: true},
 			},
 		},
 	})
@@ -59,8 +58,7 @@ func TestPublicPostItemMarksDeletedRepostsAndStatuses(t *testing.T) {
 		Post: sqlite.Post{ID: "1900000000000000364", Source: "x"},
 		Kind: sqlite.PostKindReply,
 		ReplyTo: &sqlite.PostStatus{
-			PostQuote:  sqlite.PostQuote{ID: "1900000000000000365", AuthorHandle: "other", Text: "gone parent", URL: "https://x.com/other/status/1900000000000000365"},
-			DeletedOnX: true,
+			PostQuote: sqlite.PostQuote{ID: "1900000000000000365", AuthorHandle: "other", Text: "gone parent", URL: "https://x.com/other/status/1900000000000000365", DeletedOnX: true},
 		},
 		OwnReposts: []sqlite.PostOwnRepost{
 			{Account: "kano", RepostedAt: "2026-10-06T00:00:00Z", DeletedOnX: true},

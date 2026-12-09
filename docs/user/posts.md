@@ -28,7 +28,8 @@ Phones list the newest three. A long post shows its first lines and
   playing when the site saved them. Deleted replies to other people stay
   left out like any reply.
 - A post that quotes another one shows the quoted post as a nested card that
-  links to it on X, with its author's portrait when the board has one. On
+  links to it on X, with its author's portrait when the board has one. A
+  quoted post deleted from X carries the **Deleted** mark and links nowhere. On
   the board the quoted post's first image sits beside its words and counts
   the others; the full post and the Posts page show them all. A bilibili post that forwards another one shows the
   forwarded post the same way, with its author's name after the bilibili

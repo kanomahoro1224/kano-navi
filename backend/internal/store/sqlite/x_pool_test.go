@@ -504,3 +504,61 @@ func TestStartupBackfillsRepliesRepostTimestampsAndMedia(t *testing.T) {
 		t.Fatalf("backfilled repost media links=%d err=%v", statusLinks, err)
 	}
 }
+
+// A listing that shows X has a repost, or a status, the archive marked gone
+// clears the mark and bumps the revision even when nothing else changes, so
+// the public pages cached for the old revision list it again.
+func TestClearingADeletionMarkBumpsTheRevision(t *testing.T) {
+	s, query := openHistoryStore(t)
+	ctx := context.Background()
+	const reposted, parent, reply = "1900000000000000231", "1900000000000000232", "1900000000000000233"
+	for _, statement := range []string{
+		`INSERT INTO x_statuses(id,author_handle,text,url,upstream_deleted_at,first_seen_at,updated_at) VALUES
+			('` + reposted + `','agency_synthetic','reposted','https://x.com/agency_synthetic/status/` + reposted + `','2026-12-01T00:00:00Z','2026-10-01T00:00:00Z','2026-10-01T00:00:00Z'),
+			('` + parent + `','agency_synthetic','parent','https://x.com/agency_synthetic/status/` + parent + `','2026-12-01T00:00:00Z','2026-10-01T00:00:00Z','2026-10-01T00:00:00Z')`,
+		`INSERT INTO x_reposts(status_id,account_handle,author_handle,first_seen_at,reposted_at,upstream_deleted_at) VALUES
+			('` + reposted + `','synthetic_handle','agency_synthetic','2026-10-01T00:00:00Z','2026-10-01T00:00:00Z','2026-12-01T00:00:00Z')`,
+		`INSERT INTO posts(id,source,account_handle,type,text,published_at,url,raw_json,upstream_kind,reply_to_status_id,reply_to_handle) VALUES
+			('` + reply + `','x','synthetic_handle','daily','reply','2026-10-02T00:00:00Z','https://x.com/synthetic_handle/status/` + reply + `','{}','reply','` + parent + `','agency_synthetic')`,
+	} {
+		if _, err := s.db.Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	revision := func() string { return query(`SELECT value FROM app_settings WHERE key='dashboard_revision'`) }
+	status := func(id, text string) *xsource.Quote {
+		return &xsource.Quote{ID: id, AuthorHandle: "agency_synthetic", Text: text, URL: "https://x.com/agency_synthetic/status/" + id}
+	}
+	repostPage := history.Page{Source: history.SourceX, Account: "synthetic_handle", KeepStored: true,
+		Reposts: []xsource.Repost{{ID: reposted, Author: "agency_synthetic", RepostedAt: "2026-10-01T00:00:00Z", Status: status(reposted, "reposted")}}}
+	before := revision()
+	if _, err := s.WriteHistoryPage(ctx, repostPage); err != nil {
+		t.Fatal(err)
+	}
+	if revision() == before {
+		t.Fatal("a repost seen again kept the revision")
+	}
+	if got := query(`SELECT COALESCE((SELECT upstream_deleted_at FROM x_reposts WHERE status_id=?),'')||'/'||COALESCE((SELECT upstream_deleted_at FROM x_statuses WHERE id=?),'')`, reposted, reposted); got != "/" {
+		t.Fatalf("marks after the repost listing = %q", got)
+	}
+	// The same listing again changes nothing.
+	before = revision()
+	if _, err := s.WriteHistoryPage(ctx, repostPage); err != nil {
+		t.Fatal(err)
+	}
+	if revision() != before {
+		t.Fatal("a listing that changed nothing bumped the revision")
+	}
+
+	// A stored reply listed again with its parent clears the parent's mark.
+	listed := xsource.Post{ID: reply, AccountHandle: "synthetic_handle", Type: "daily", Text: "reply", PublishedAt: "2026-10-02T00:00:00Z",
+		URL: "https://x.com/synthetic_handle/status/" + reply, Kind: "reply", ReplyToStatusID: parent, ReplyToHandle: "agency_synthetic",
+		ReplyParent: status(parent, "parent"), Raw: map[string]any{}}
+	before = revision()
+	if _, err := s.WriteHistoryPage(ctx, history.Page{Source: history.SourceX, Account: "synthetic_handle", KeepStored: true, Posts: []xsource.Post{listed}}); err != nil {
+		t.Fatal(err)
+	}
+	if revision() == before || query(`SELECT COALESCE(upstream_deleted_at,'') FROM x_statuses WHERE id=?`, parent) != "" {
+		t.Fatalf("parent seen again: revision %s -> %s, mark %q", before, revision(), query(`SELECT upstream_deleted_at FROM x_statuses WHERE id=?`, parent))
+	}
+}

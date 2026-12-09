@@ -82,12 +82,17 @@ func writeQuotedStatus(ctx context.Context, tx *sql.Tx, q *xsource.Quote, quoted
 
 // writeRepliedStatus stores the parent status an own post replies to in the
 // pool when the upstream response already carried it, recording replied_at as
-// the newest replying post's publication time, and links its own images.
-func writeRepliedStatus(ctx context.Context, tx *sql.Tx, q *xsource.Quote, repliedAt, now string) error {
+// the newest replying post's publication time, and links its own images. The
+// answer carried the status, so it clears the status's upstream_deleted_at;
+// revived reports whether it had one.
+func writeRepliedStatus(ctx context.Context, tx *sql.Tx, q *xsource.Quote, repliedAt, now string) (revived bool, err error) {
 	if q == nil || q.Unavailable || q.ID == "" || q.AuthorHandle == "" {
-		return nil
+		return false, nil
 	}
-	_, err := tx.ExecContext(ctx, `INSERT INTO x_statuses(id,author_handle,author_name,text,published_at,url,raw_json,replied_at,quote_json,first_seen_at,updated_at)
+	if revived, err = clearStatusDeletion(ctx, tx, q.ID); err != nil {
+		return false, err
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO x_statuses(id,author_handle,author_name,text,published_at,url,raw_json,replied_at,quote_json,first_seen_at,updated_at)
 		VALUES(?,?,?,?,?,?,?,?,?,?,?)
 		ON CONFLICT(id) DO UPDATE SET author_handle=excluded.author_handle,
 			author_name=CASE WHEN x_statuses.listed_at IS NULL THEN excluded.author_name ELSE x_statuses.author_name END,
@@ -96,13 +101,19 @@ func writeRepliedStatus(ctx context.Context, tx *sql.Tx, q *xsource.Quote, repli
 			raw_json=CASE WHEN x_statuses.listed_at IS NULL THEN excluded.raw_json ELSE x_statuses.raw_json END,
 			quote_json=COALESCE(excluded.quote_json,x_statuses.quote_json),
 			replied_at=CASE WHEN x_statuses.replied_at IS NULL OR julianday(excluded.replied_at)>julianday(x_statuses.replied_at) THEN excluded.replied_at ELSE x_statuses.replied_at END,
-			upstream_deleted_at=NULL,
 			updated_at=excluded.updated_at`,
 		q.ID, q.AuthorHandle, nullable(q.AuthorName), q.Text, nullable(q.PublishedAt), q.URL, poolRaw(q), repliedAt, quoteJSON(q.NestedQuote), now, now)
 	if err != nil {
-		return err
+		return false, err
 	}
-	return writeStatusImages(ctx, tx, q, now)
+	return revived, writeStatusImages(ctx, tx, q, now)
+}
+
+// clearStatusDeletion clears a pooled status's upstream_deleted_at once an
+// answer from X carries the status, and reports whether it had one: the
+// public reads that follow the mark change, so the caller bumps the revision.
+func clearStatusDeletion(ctx context.Context, tx *sql.Tx, id string) (bool, error) {
+	return execChanged(ctx, tx, `UPDATE x_statuses SET upstream_deleted_at=NULL WHERE id=? AND upstream_deleted_at IS NOT NULL`, id)
 }
 
 // writeStatusImages links a pooled status's own images as status-image under
@@ -181,7 +192,7 @@ func writeRepostStatusMedia(ctx context.Context, tx *sql.Tx, q *xsource.Quote, n
 // board shows a reposted status only once it is promoted. Every distinct own
 // ID stays in x_repost_ids, even when the account reposts the same original
 // again. It reports whether a post changed, a new account reposting a promoted
-// post included.
+// post included, or a repost or reposted status lost its upstream_deleted_at.
 func writeXReposts(ctx context.Context, tx *sql.Tx, account string, reposts []xsource.Repost, now string) (bool, error) {
 	if len(reposts) == 0 {
 		return false, nil
@@ -223,11 +234,16 @@ func writeXReposts(ctx context.Context, tx *sql.Tx, account string, reposts []xs
 		if _, err = tx.ExecContext(ctx, `INSERT INTO x_reposts(status_id,account_handle,author_handle,retweet_id,first_seen_at,reposted_at) VALUES(?,?,?,?,?,?)
 			ON CONFLICT(status_id,account_handle) DO UPDATE SET author_handle=COALESCE(x_reposts.author_handle,excluded.author_handle),
 				retweet_id=COALESCE(x_reposts.retweet_id,excluded.retweet_id),
-				reposted_at=CASE WHEN x_reposts.reposted_at IS NULL THEN excluded.reposted_at WHEN excluded.retweet_id IS NOT NULL AND x_reposts.retweet_id IS NULL THEN excluded.reposted_at ELSE x_reposts.reposted_at END,
-				upstream_deleted_at=NULL`,
+				reposted_at=CASE WHEN x_reposts.reposted_at IS NULL THEN excluded.reposted_at WHEN excluded.retweet_id IS NOT NULL AND x_reposts.retweet_id IS NULL THEN excluded.reposted_at ELSE x_reposts.reposted_at END`,
 			r.ID, strings.ToLower(account), nullable(r.Author), nullable(retweet), now, repostedAt); err != nil {
 			return false, err
 		}
+		// The listing shows X has the repost again.
+		revived, reviveErr := execChanged(ctx, tx, `UPDATE x_reposts SET upstream_deleted_at=NULL WHERE status_id=? AND account_handle=? AND upstream_deleted_at IS NOT NULL`, r.ID, strings.ToLower(account))
+		if reviveErr != nil {
+			return false, reviveErr
+		}
+		changed = changed || revived
 		if retweet != "" {
 			if _, err = tx.ExecContext(ctx, `INSERT INTO x_repost_ids(retweet_id,status_id,account_handle,first_seen_at) VALUES(?,?,?,?)
 				ON CONFLICT(retweet_id) DO NOTHING`, retweet, r.ID, strings.ToLower(account), now); err != nil {
@@ -240,10 +256,15 @@ func writeXReposts(ctx context.Context, tx *sql.Tx, account string, reposts []xs
 			changed = changed || removed
 		}
 		if q := r.Status; q != nil && !q.Unavailable && q.ID == r.ID && q.AuthorHandle != "" {
+			revived, reviveErr := clearStatusDeletion(ctx, tx, q.ID)
+			if reviveErr != nil {
+				return false, reviveErr
+			}
+			changed = changed || revived
 			_, err = tx.ExecContext(ctx, `INSERT INTO x_statuses(id,author_handle,author_name,text,published_at,url,raw_json,reposted_at,quote_json,first_seen_at,updated_at)
 				VALUES(?,?,?,?,?,?,?,?,?,?,?)
 				ON CONFLICT(id) DO UPDATE SET reposted_at=COALESCE(x_statuses.reposted_at,excluded.reposted_at),
-					quote_json=COALESCE(excluded.quote_json,x_statuses.quote_json),upstream_deleted_at=NULL,updated_at=excluded.updated_at`,
+					quote_json=COALESCE(excluded.quote_json,x_statuses.quote_json),updated_at=excluded.updated_at`,
 				q.ID, q.AuthorHandle, nullable(q.AuthorName), q.Text, nullable(q.PublishedAt), q.URL, poolRaw(q), repostedAt, quoteJSON(q.NestedQuote), now, now)
 			if err != nil {
 				return false, err

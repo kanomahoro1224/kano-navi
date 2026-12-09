@@ -99,7 +99,7 @@ func (h *Handler) postMonths(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		accounts, err := h.store.GetPostArchiveAccounts(ctx)
+		accounts, err := h.store.GetPostArchiveFilterAccounts(ctx)
 		if err != nil {
 			return nil, err
 		}

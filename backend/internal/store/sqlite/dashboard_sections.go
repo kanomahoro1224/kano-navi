@@ -267,15 +267,17 @@ func (s *Store) XArchiveAccounts(ctx context.Context) ([]string, error) {
 	return s.accountListSetting(ctx, XArchiveAccountsSetting)
 }
 
-// PostArchiveAccounts are the accounts the post archive filters by: the
-// board's X accounts followed by the archive-only ones, and the Bilibili
-// accounts of shown posts.
+// PostArchiveAccounts are the post archive's accounts: the board's X
+// accounts followed by the archive-only ones, and the Bilibili accounts of
+// shown posts.
 type PostArchiveAccounts struct {
 	X        []string
 	Bilibili []string
 }
 
-// GetPostArchiveAccounts lists the post archive's filter accounts.
+// GetPostArchiveAccounts lists every configured post archive account, which
+// spells the handles of the archive's items. The archive page offers
+// GetPostArchiveFilterAccounts.
 func (s *Store) GetPostArchiveAccounts(ctx context.Context) (PostArchiveAccounts, error) {
 	if s != nil && s.readDB != nil {
 		return s.publicReader().GetPostArchiveAccounts(ctx)
@@ -283,24 +285,95 @@ func (s *Store) GetPostArchiveAccounts(ctx context.Context) (PostArchiveAccounts
 	if s == nil || s.db == nil {
 		return PostArchiveAccounts{}, ErrUnavailable
 	}
-	x, err := s.getXAccounts(ctx)
+	board, archiveOnly, err := s.postArchiveXAccounts(ctx)
 	if err != nil {
 		return PostArchiveAccounts{}, err
+	}
+	return s.withBilibiliAccounts(ctx, append(board, archiveOnly...))
+}
+
+// GetPostArchiveFilterAccounts lists the accounts the post archive page
+// offers: GetPostArchiveAccounts without the archive-only X accounts that no
+// kind lists an item of, such as one not imported yet or one X emptied while
+// posts X no longer has stay hidden (posts_show_deleted). The board's
+// accounts stay either way.
+func (s *Store) GetPostArchiveFilterAccounts(ctx context.Context) (PostArchiveAccounts, error) {
+	if s != nil && s.readDB != nil {
+		return s.publicReader().GetPostArchiveFilterAccounts(ctx)
+	}
+	if s == nil || s.db == nil {
+		return PostArchiveAccounts{}, ErrUnavailable
+	}
+	board, archiveOnly, err := s.postArchiveXAccounts(ctx)
+	if err != nil {
+		return PostArchiveAccounts{}, err
+	}
+	listed, err := s.listedPostAccounts(ctx, archiveOnly)
+	if err != nil {
+		return PostArchiveAccounts{}, err
+	}
+	x := board
+	for _, account := range archiveOnly {
+		if listed[strings.ToLower(account)] {
+			x = append(x, account)
+		}
+	}
+	return s.withBilibiliAccounts(ctx, x)
+}
+
+// postArchiveXAccounts reads the board's X accounts and, in stored order, the
+// archive-only ones not already on the board, each once whatever its case.
+func (s *Store) postArchiveXAccounts(ctx context.Context) (board, archiveOnly []string, err error) {
+	if board, err = s.getXAccounts(ctx); err != nil {
+		return nil, nil, err
 	}
 	archived, err := s.XArchiveAccounts(ctx)
 	if err != nil {
-		return PostArchiveAccounts{}, err
+		return nil, nil, err
 	}
 	seen := map[string]bool{}
-	for _, account := range x {
+	for _, account := range board {
 		seen[strings.ToLower(account)] = true
 	}
 	for _, account := range archived {
 		if !seen[strings.ToLower(account)] {
 			seen[strings.ToLower(account)] = true
-			x = append(x, account)
+			archiveOnly = append(archiveOnly, account)
 		}
 	}
+	return board, archiveOnly, nil
+}
+
+// listedPostAccounts reads which of accounts some post archive kind lists an
+// item of, keyed by lowercase handle, in one pass over the items.
+func (s *Store) listedPostAccounts(ctx context.Context, accounts []string) (map[string]bool, error) {
+	listed := map[string]bool{}
+	if len(accounts) == 0 {
+		return listed, nil
+	}
+	handles := make([]string, len(accounts))
+	for i, account := range accounts {
+		handles[i] = strings.ToLower(account)
+	}
+	items, _ := postItemsSQL(PostKindAll)
+	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT account FROM `+items+` items WHERE account IN (`+placeholders(len(handles))+`)`, idArgs(handles)...)
+	if err != nil {
+		return nil, dbErr(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var account string
+		if err = rows.Scan(&account); err != nil {
+			return nil, dbErr(err)
+		}
+		listed[account] = true
+	}
+	return listed, dbErr(rows.Err())
+}
+
+// withBilibiliAccounts completes the post archive accounts x with the
+// Bilibili ones.
+func (s *Store) withBilibiliAccounts(ctx context.Context, x []string) (PostArchiveAccounts, error) {
 	bilibili, err := s.getBilibiliAccounts(ctx)
 	if err != nil {
 		return PostArchiveAccounts{}, err

@@ -72,7 +72,8 @@ from another page of the site returns to where you were reading.
   Kano's two current accounts and bilibili come first, then the accounts
   whose posts come from archives: MKLNtic, the unit account she shares, and
   her earlier accounts kano_hanayori and Kanolive_, whose posts are all
-  deleted from X and show only while the site shows deleted posts.
+  deleted from X: their posts and cards show only while the site shows
+  deleted posts.
 - Beside the posts, a map shows every year as a row of twelve months, darker
   where the chosen account posted more, with the year's total at the end;
   select a month to jump there. The month you are reading is outlined, and

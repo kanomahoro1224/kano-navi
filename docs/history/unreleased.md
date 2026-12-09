@@ -8,6 +8,9 @@
   A section's choices share one outlined track, and the Uploads narrowings
   (Not on an album, Members only, Deleted) sit below it as check boxes with
   a **Clear** that resets the filters and the search.
+- The post archive offers an archive-only account only while it lists
+  something of the account's, so an account whose posts X no longer has gets
+  no empty card while those posts are hidden.
 
 </details>
 

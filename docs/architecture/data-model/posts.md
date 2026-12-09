@@ -177,7 +177,9 @@ review never writes the operator's `hidden_at` or `shown_at`.
 
 The app setting `x_archive_accounts` (a JSON array, absent until the
 reference archive import adds an account) lists the X accounts whose posts
-come only from the archive: the post archive's account filter offers them after `x_accounts`,
+come only from the archive: the post archive's account filter offers the
+ones it lists an item of after `x_accounts` (see
+[Bounded public archives](../public-api/calendar-and-archives.md#bounded-public-archives)),
 and the console's account avatars list them as own accounts. They are not
 `X_HANDLES`, so no synchronization reads them. Their own posts stay off the
 board (its wall, window count and latest post, and MCP `dashboard_read` and

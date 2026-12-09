@@ -116,9 +116,11 @@ their ETags and negotiate gzip like the archive pages. The post index also
 names the accounts the archive filters by, `accounts: {x, bilibili}`: the
 board's X accounts (`meta.xAccounts`) followed by the archive-only accounts
 (`x_archive_accounts`, see
-[Reference archive](../sources/x-accounts.md#reference-archive)), and the mids of
-`meta.bilibiliAccounts`; and their `accountAvatars`, as the dashboard
-gives them.
+[Reference archive](../sources/x-accounts.md#reference-archive)) that some kind
+lists an item of, and the mids of `meta.bilibiliAccounts`; and their
+`accountAvatars`, as the dashboard gives them. An archive-only account whose
+posts and reposts X no longer has is named only while the operator shows
+those (`posts_show_deleted`).
 
 ## Post Archive Kinds
 

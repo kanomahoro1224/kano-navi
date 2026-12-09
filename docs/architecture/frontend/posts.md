@@ -21,8 +21,8 @@ it, and the newest month leaves the address without one.
 `usePostArchiveIndex` in `src/dashboard/post-archive.ts` reads the kind's
 [`/api/posts/months`](../public-api/calendar-and-archives.md#bounded-public-archives) once per visit and kind: the month
 index, the accounts the page offers (the X handles, the board's then the
-archive-only ones, and the Bilibili mids, the same for every kind) and their
-avatars. Until it arrives
+archive-only ones that hold an item of some kind, and the Bilibili mids, the
+same for every kind) and their avatars. Until it arrives
 the page shows the last index it knew for the kind; a failed read keeps that
 one, and without one offers a retry. While another kind's index loads, the
 rail keeps the one it showed, faded. The items read through `useArchive`

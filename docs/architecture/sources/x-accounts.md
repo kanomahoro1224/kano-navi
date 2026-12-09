@@ -148,13 +148,26 @@ SHA-256 and size.
   write, when its size and SHA-256 match the archive's record and it is an
   image the cache takes or an MP4 file. A missing or changed file is counted
   and left to the media step.
+- Translations: the machine rows of `post_translations` and
+  `referenced_tweet_translations` (`importArchiveTranslations` in
+  `backend/internal/store/sqlite/x_archive_translations.go`) become machine
+  translations of the post, or of the pooled status, with the archive's
+  provider, model and time. A row counts only when its `source_sha256` is the
+  `TranslationHash` of the board's current wording, so a translation of other
+  wording or of a record the board lacks is left out. A locale that already
+  has a usable translation of any origin keeps it; an outdated machine row is
+  replaced. Rows made by hand, and rows in a locale or of a length the board
+  does not take, are left out.
 
-Posts, edits and reposts are written in one transaction, posts first, so a
+Posts, edits, reposts and translations are written in one transaction, posts first, so a
 repost of an own post finds it stored. The import never writes the
 operator's `hidden_at`, `shown_at`, `deleted_at`, `promoted_at` or
 `quote_hidden_at`. A rerun rewrites the same posts, knows the reposts and
-copies only the files still waiting. `-dry-run` counts what the import would
-write and writes nothing.
+copies only the files still waiting. `-keep-stored` leaves the posts and
+reposts the board already stores as they are: only the posts and reposts it
+lacks are written, and the archive's deletion marks are still added where
+the board has none. `-dry-run` counts what the import would write and writes
+nothing.
 [Database operations](../../operations/database.md#x-reference-archive)
 gives the steps.
 

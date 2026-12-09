@@ -44,6 +44,9 @@ type XArchive struct {
 	Edits []XArchiveEdit
 	// Files are the archive's media files by the cache's asset ID.
 	Files map[string]XArchiveFile
+	// Translations are the archive's machine translations of its posts and
+	// of the statuses they reference.
+	Translations []XArchiveTranslation
 	// Skipped counts what reading left out, by reason.
 	Skipped map[string]int
 }
@@ -122,7 +125,7 @@ func ReadXArchive(ctx context.Context, dir string) (*XArchive, error) {
 	db.SetMaxOpenConns(1)
 	r := &archiveReader{ctx: ctx, db: db, out: &XArchive{Dir: abs, DeletedStatuses: map[string]string{}, Files: map[string]XArchiveFile{}, Skipped: map[string]int{}},
 		refs: map[string]archiveRef{}, media: map[string]map[string]map[int]*archiveSlot{}, authors: map[string]string{}}
-	for _, step := range []func() error{r.accounts, r.references, r.mediaSlots, r.postsAndEdits, r.reposts, r.files} {
+	for _, step := range []func() error{r.accounts, r.references, r.mediaSlots, r.postsAndEdits, r.reposts, r.files, r.translations} {
 		if err = step(); err != nil {
 			return nil, ErrXArchiveInvalid
 		}

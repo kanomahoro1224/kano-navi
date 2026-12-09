@@ -186,14 +186,14 @@ func TestImportXArchiveWritesTheArchive(t *testing.T) {
 	}
 	want := XArchiveResult{Added: 5, Updated: 2, Reassigned: 1, Kept: 1, MarkedDeleted: 1, RepostsAdded: 2, Retired: 1,
 		ArchiveAccounts: []string{"unit_synthetic"}, Files: 8, Skipped: archive.Skipped}
-	preview, err := s.ImportXArchive(ctx, archive, true)
+	preview, err := s.ImportXArchive(ctx, archive, XArchiveOptions{DryRun: true})
 	if err != nil || fmt.Sprint(preview) != fmt.Sprint(want) {
 		t.Fatalf("dry run %+v err=%v", preview, err)
 	}
 	if got := archiveRow(t, db, `SELECT count(*) FROM posts`); got != "5" {
 		t.Fatalf("the dry run wrote %s posts", got)
 	}
-	result, err := s.ImportXArchive(ctx, archive, false)
+	result, err := s.ImportXArchive(ctx, archive, XArchiveOptions{})
 	if err != nil || fmt.Sprint(result) != fmt.Sprint(want) {
 		t.Fatalf("import %+v err=%v", result, err)
 	}
@@ -284,7 +284,7 @@ func TestImportXArchiveWritesTheArchive(t *testing.T) {
 		t.Fatal("a changed file was stored")
 	}
 
-	again, err := s.ImportXArchive(ctx, archive, false)
+	again, err := s.ImportXArchive(ctx, archive, XArchiveOptions{})
 	if err != nil || again.Added != 0 || again.Updated != 7 || again.Reassigned != 0 || again.MarkedDeleted != 0 ||
 		again.RepostsAdded != 0 || again.RepostsKnown != 2 || again.Retired != 0 || len(again.ArchiveAccounts) != 0 || again.Files != 2 {
 		t.Fatalf("second run %+v err=%v", again, err)
@@ -301,7 +301,7 @@ func TestSelfRepostShowsTheOwnPost(t *testing.T) {
 	ctx := context.Background()
 	archive := &XArchive{Accounts: []string{"kano"}, Reposts: []XArchiveRepost{{Account: "kano",
 		Repost: xsource.Repost{ID: kindTopLevel, Author: "kano", RetweetID: arcSelfRT, RepostedAt: xsource.SnowflakeTime(arcSelfRT)}}}}
-	if _, err := s.ImportXArchive(ctx, archive, false); err != nil {
+	if _, err := s.ImportXArchive(ctx, archive, XArchiveOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	reposts, err := s.GetPostTimeline(ctx, "", "", "repost", 1, 50)
@@ -420,7 +420,7 @@ func TestImportXArchiveMarksDeletedRepostsAndStatuses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := s.ImportXArchive(ctx, archive, false)
+	res, err := s.ImportXArchive(ctx, archive, XArchiveOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -498,7 +498,7 @@ func TestImportXArchiveMarksDeletedRepostsAndStatuses(t *testing.T) {
 	}
 
 	// Re-importing is idempotent.
-	again, err := s.ImportXArchive(ctx, archive, false)
+	again, err := s.ImportXArchive(ctx, archive, XArchiveOptions{})
 	if err != nil || again.RepostsAdded != 0 || again.RepostsMarkedDeleted != 0 {
 		t.Fatalf("second import %+v err=%v", again, err)
 	}

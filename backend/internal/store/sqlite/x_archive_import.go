@@ -21,7 +21,8 @@ import (
 type XArchiveResult struct {
 	// Added posts were not stored; Updated ones were, Reassigned of them
 	// under another account. Kept ones stay as they are: deleted by the
-	// operator or as a repost, promoted, or a known repost's status ID.
+	// operator or as a repost, promoted, a known repost's status ID, or
+	// stored while KeepStored is set.
 	Added, Updated, Reassigned, Kept int
 	// MarkedDeleted posts the archive found gone took its mark, the board
 	// having none; an added post is counted here as well.
@@ -32,6 +33,11 @@ type XArchiveResult struct {
 	RepostsAdded, RepostsKnown, RepostsMarkedDeleted int
 	// Retired stored posts are earlier versions of edited posts.
 	Retired int
+	// TranslationsAdded are machine translations the board lacked;
+	// TranslationsKept the board already had a usable one of. Stale ones were
+	// made from other wording than the board's, Orphaned ones belong to a post
+	// or status the board does not hold.
+	TranslationsAdded, TranslationsKept, TranslationsStale, TranslationsOrphaned int
 	// ArchiveAccounts lists the accounts that joined x_archive_accounts.
 	ArchiveAccounts []string
 	// Files is how many media assets wait for a file the archive holds
@@ -41,15 +47,25 @@ type XArchiveResult struct {
 	Skipped map[string]int
 }
 
+// XArchiveOptions choose how an import writes.
+type XArchiveOptions struct {
+	// DryRun counts what the import would do and writes nothing.
+	DryRun bool
+	// KeepStored leaves the posts and reposts the board stores as they are:
+	// only what it lacks is added, and the archive's deletion marks are still
+	// recorded where the board has none.
+	KeepStored bool
+}
+
 // errXArchiveFile marks an archive file the cache cannot take.
 var errXArchiveFile = errors.New("x_archive_file_unusable")
 
 // ImportXArchive writes the archive's own posts, reposts and edits in one
 // transaction. Posts come first, so a self repost finds its post stored. An
 // archive account the synchronization does not read joins
-// x_archive_accounts. dryRun counts what the import would do and writes
-// nothing.
-func (s *Store) ImportXArchive(ctx context.Context, archive *XArchive, dryRun bool) (XArchiveResult, error) {
+// x_archive_accounts. The archive's machine translations fill the locales
+// the board has no usable translation of (see importArchiveTranslations).
+func (s *Store) ImportXArchive(ctx context.Context, archive *XArchive, opts XArchiveOptions) (XArchiveResult, error) {
 	out := XArchiveResult{Skipped: map[string]int{}}
 	if s == nil || s.db == nil || !s.workflowWritable || archive == nil {
 		return out, ErrSourceWrite
@@ -104,7 +120,7 @@ func (s *Store) ImportXArchive(ctx context.Context, archive *XArchive, dryRun bo
 		return XArchiveResult{}, ErrSourceWrite
 	}
 	for _, post := range archive.Posts {
-		if err = importArchivePost(ctx, tx, spell(post.Post.AccountHandle), post, now, &out); err != nil {
+		if err = importArchivePost(ctx, tx, spell(post.Post.AccountHandle), post, now, opts.KeepStored, &out); err != nil {
 			return XArchiveResult{}, ErrSourceWrite
 		}
 	}
@@ -145,6 +161,9 @@ func (s *Store) ImportXArchive(ctx context.Context, archive *XArchive, dryRun bo
 		}
 		if known {
 			out.RepostsKnown++
+			if opts.KeepStored {
+				continue
+			}
 		} else {
 			out.RepostsAdded++
 		}
@@ -184,6 +203,9 @@ func (s *Store) ImportXArchive(ctx context.Context, archive *XArchive, dryRun bo
 			return XArchiveResult{}, ErrSourceWrite
 		}
 	}
+	if err = importArchiveTranslations(ctx, tx, archive.Translations, now, &out); err != nil {
+		return XArchiveResult{}, ErrSourceWrite
+	}
 	if err = bumpRevision(ctx, tx, now); err != nil {
 		return XArchiveResult{}, ErrSourceWrite
 	}
@@ -192,7 +214,7 @@ func (s *Store) ImportXArchive(ctx context.Context, archive *XArchive, dryRun bo
 		return XArchiveResult{}, ErrSourceWrite
 	}
 	out.Files = len(waiting)
-	if dryRun {
+	if opts.DryRun {
 		return out, nil
 	}
 	if tx.Commit() != nil {
@@ -276,7 +298,7 @@ func readDeletedReposts(ctx context.Context, q xQueryer) (map[string]string, err
 // stored post the operator or a repost deleted, or a promoted one, keeps its
 // record. A deletion the board recorded stays; the archive's is added when
 // the board has none.
-func importArchivePost(ctx context.Context, tx *sql.Tx, account string, post XArchivePost, now string, out *XArchiveResult) error {
+func importArchivePost(ctx context.Context, tx *sql.Tx, account string, post XArchivePost, now string, keepStored bool, out *XArchiveResult) error {
 	p := post.Post
 	p.AccountHandle = account
 	var owner, deletedAt sql.NullString
@@ -288,6 +310,16 @@ func importArchivePost(ctx context.Context, tx *sql.Tx, account string, post XAr
 		return err
 	}
 	if exists && (removed || promoted) {
+		out.Kept++
+		return nil
+	}
+	if exists && keepStored {
+		if deletedAt.String == "" && post.DeletedAt != "" {
+			if _, err = tx.ExecContext(ctx, `UPDATE posts SET upstream_deleted_at=? WHERE id=?`, post.DeletedAt, p.ID); err != nil {
+				return err
+			}
+			out.MarkedDeleted++
+		}
 		out.Kept++
 		return nil
 	}

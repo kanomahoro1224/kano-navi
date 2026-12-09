@@ -4,7 +4,14 @@ import { ArrowUpRight, ListMusic, Users } from "lucide-react"
 import { useAppSettings } from "@/app-settings"
 import { ExternalLink } from "@/site/links"
 import data from "./participation.json" with { type: "json" }
-import { byDate, dayLabel, discsOf, groupByYear, matches } from "./content"
+import {
+  byDate,
+  dayLabel,
+  discsOf,
+  groupByYear,
+  matches,
+  narrowed,
+} from "./content"
 import type { OpenCovers } from "./personal-view"
 import type { ParticipationRelease, ParticipationTrack } from "./types"
 import {
@@ -183,27 +190,35 @@ export function ParticipationView({
   const [filter, setFilter] = useState<RoleFilter>("all")
   const [query, setQuery] = useState("")
   const [order, setOrder] = useState<Order>("newest")
-  const groups = useMemo(
-    () =>
-      groupByYear(
-        byDate(
-          releases.filter(
-            (release) =>
-              keep(release, filter) &&
-              matches(
-                query,
-                release.title,
-                release.label,
-                release.unit ?? "",
-                ...release.tracks
-                  .filter((track) => track.kano)
-                  .map((track) => `${track.title} ${track.credit}`),
-              ),
+  const narrowings = useMemo(
+    () => ({
+      role: {
+        on: true,
+        keep: (release: ParticipationRelease) => keep(release, filter),
+      },
+      query: {
+        on: Boolean(query.trim()),
+        keep: (release: ParticipationRelease) =>
+          matches(
+            query,
+            release.title,
+            release.label,
+            release.unit ?? "",
+            ...release.tracks
+              .filter((track) => track.kano)
+              .map((track) => `${track.title} ${track.credit}`),
           ),
-          order,
-        ),
-      ),
-    [filter, query, order],
+      },
+    }),
+    [filter, query],
+  )
+  const searched = useMemo(
+    () => narrowed(releases, narrowings, "role"),
+    [narrowings],
+  )
+  const groups = useMemo(
+    () => groupByYear(byDate(narrowed(releases, narrowings), order)),
+    [narrowings, order],
   )
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0)
   return (
@@ -216,20 +231,18 @@ export function ParticipationView({
           onChange={setFilter}
           name={(item) => `works.roles.${item}`}
           count={(item) =>
-            releases.filter((release) => keep(release, item)).length
+            searched.filter((release) => keep(release, item)).length
           }
           t={t}
         />
+        <SearchBox
+          value={query}
+          onChange={setQuery}
+          label={t("works.searchParticipation")}
+        />
         <OrderToggle order={order} onChange={setOrder} t={t} />
-        <div className="works-refine">
-          <SearchBox
-            value={query}
-            onChange={setQuery}
-            label={t("works.searchParticipation")}
-          />
-        </div>
       </div>
-      <p className="works-result-count" role="status">
+      <p className="sr-only" role="status">
         {t("works.releaseCount", { count: shown })}
       </p>
       {groups.length ? (

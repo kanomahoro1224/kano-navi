@@ -169,3 +169,22 @@ export function matches(query: string, ...fields: string[]) {
     field.normalize("NFKC").toLowerCase().includes(needle),
   )
 }
+
+/** A filter of a toolbar whose filters combine, and whether it is in use. */
+export type Narrowing<T> = { on: boolean; keep: (item: T) => boolean }
+
+/**
+ * The records every filter in use keeps. Leaving one filter out gives what a
+ * choice of that filter counts: the list it would show with every other
+ * filter as it is.
+ */
+export function narrowed<T, K extends string>(
+  items: T[],
+  narrowings: Record<K, Narrowing<T>>,
+  except?: K,
+) {
+  const used = (Object.keys(narrowings) as K[])
+    .filter((key) => key !== except && narrowings[key].on)
+    .map((key) => narrowings[key].keep)
+  return items.filter((item) => used.every((keep) => keep(item)))
+}

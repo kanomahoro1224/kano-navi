@@ -16,7 +16,9 @@ works are added when the collection is next updated.
 **Official discography**, beside the years at the top, opens the official
 site's list. Pick a section with
 the tabs below, each counting its works; the address remembers the section,
-so a link can open it directly.
+so a link can open it directly. Within a section, each filter choice counts
+what the list shows once it is picked, with the search and the other filters
+as they are.
 
 ## Own Releases
 
@@ -97,11 +99,13 @@ included has a disc at the end of its title, with their count when there
 are several; select it to list those albums. An upload that sings many
 songs in one video has a list mark there with the number of songs; select
 it to see them in order.
-**Not on an album** keeps only the uploads no album includes, **Members
-only** keeps the members-only posts, and **Deleted** keeps the entries whose
-every video is deleted. The list leaves those entries out, and the
-**Deleted** filter with them, unless the site shows them; an entry with a
-video left stays. Search by song, artist or partner.
+Filter by kind, or search by song, artist or partner. The check boxes under
+the filters narrow the list further and combine: **Not on an album** keeps
+only the uploads no album includes, **Members only** keeps the members-only
+posts, and **Deleted** keeps the entries whose every video is deleted. The
+list leaves those entries out, and the **Deleted** check box with them,
+unless the site shows them; an entry with a video left stays. **Clear**
+resets the kind, the check boxes and the search.
 
 The list runs to the date the page header names. Songs posted after it
 appear above the list under **Newer uploads**, newest first: song uploads

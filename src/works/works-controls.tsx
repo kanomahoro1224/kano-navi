@@ -1,5 +1,11 @@
 import type { Translator } from "@/types"
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Search } from "lucide-react"
+import type { ReactNode } from "react"
+import {
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  Check,
+  Search,
+} from "lucide-react"
 
 export type Order = "newest" | "oldest"
 
@@ -31,7 +37,10 @@ export function OrderToggle({
   )
 }
 
-/** A filter's choices, each with how many records it keeps. */
+/**
+ * A filter's choices as one track, each with how many records the list shows
+ * once it is picked; the chosen one is inked.
+ */
 export function FilterButtons<T extends string>({
   label,
   options,
@@ -64,6 +73,38 @@ export function FilterButtons<T extends string>({
         </button>
       ))}
     </div>
+  )
+}
+
+/**
+ * A narrowing that adds to the others, drawn as a check box so it does not
+ * read as one more choice of the filter track.
+ */
+export function FilterFlag({
+  on,
+  onChange,
+  count,
+  children,
+}: {
+  on: boolean
+  onChange: (on: boolean) => void
+  /** How many records the list shows with this flag on. */
+  count: number
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      className="works-flag"
+      aria-pressed={on}
+      onClick={() => onChange(!on)}
+    >
+      <span className="works-flag-box" aria-hidden="true">
+        <Check />
+      </span>
+      {children}
+      <small>{count}</small>
+    </button>
   )
 }
 

@@ -25,6 +25,7 @@ import {
   dayLabel,
   groupByYear,
   matches,
+  narrowed,
   uploadLinks,
   uploadTone,
 } from "./content"
@@ -46,6 +47,7 @@ import {
 } from "./use-works-uploads"
 import {
   FilterButtons,
+  FilterFlag,
   OrderToggle,
   SearchBox,
   type Order,
@@ -72,6 +74,8 @@ function keep(upload: Upload, filter: KindFilter) {
 }
 
 const isMembers = (upload: Upload) => upload.youtubeMembers.length > 0
+
+const isLoose = (upload: Upload) => !upload.albums.length
 
 function watchLabel(
   t: Translator,
@@ -391,30 +395,55 @@ export function UploadsView() {
   const showDeleted = showsDeleted(overlay)
   const onlyDeleted = showDeleted && deletedFilter
   const listed = useMemo(() => listedUploads(uploads, overlay), [overlay])
-  const groups = useMemo(
-    () =>
-      groupByYear(
-        byDate(
-          listed.filter(
-            (upload) =>
-              keep(upload, filter) &&
-              (!onlyLoose || !upload.albums.length) &&
-              (!onlyMembers || isMembers(upload)) &&
-              (!onlyDeleted || uploadDeleted(upload, stored?.[upload.id])) &&
-              matches(
-                query,
-                upload.song,
-                upload.originalArtist,
-                upload.with,
-                upload.bilibiliTitle,
-              ),
+  const narrowings = useMemo(
+    () => ({
+      kind: { on: true, keep: (upload: Upload) => keep(upload, filter) },
+      loose: { on: onlyLoose, keep: isLoose },
+      members: { on: onlyMembers, keep: isMembers },
+      deleted: {
+        on: onlyDeleted,
+        keep: (upload: Upload) => uploadDeleted(upload, stored?.[upload.id]),
+      },
+      query: {
+        on: Boolean(query.trim()),
+        keep: (upload: Upload) =>
+          matches(
+            query,
+            upload.song,
+            upload.originalArtist,
+            upload.with,
+            upload.bilibiliTitle,
           ),
-          order,
-        ),
-      ),
-    [listed, filter, onlyLoose, onlyMembers, onlyDeleted, stored, query, order],
+      },
+    }),
+    [filter, onlyLoose, onlyMembers, onlyDeleted, stored, query],
+  )
+  const groups = useMemo(
+    () => groupByYear(byDate(narrowed(listed, narrowings), order)),
+    [listed, narrowings, order],
   )
   const shown = groups.reduce((sum, group) => sum + group.items.length, 0)
+  /** What the list would show with this flag turned on. */
+  const flagCount = (flag: "loose" | "members" | "deleted") =>
+    narrowed(listed, narrowings, flag).filter(narrowings[flag].keep).length
+  const kindCounts = useMemo(() => {
+    const rest = narrowed(listed, narrowings, "kind")
+    return (item: KindFilter) =>
+      rest.filter((upload) => keep(upload, item)).length
+  }, [listed, narrowings])
+  const filtering =
+    filter !== "all" ||
+    onlyLoose ||
+    onlyMembers ||
+    onlyDeleted ||
+    Boolean(query.trim())
+  const clear = () => {
+    setFilter("all")
+    setOnlyLoose(false)
+    setOnlyMembers(false)
+    setDeletedFilter(false)
+    setQuery("")
+  }
   return (
     <>
       {overlay ? (
@@ -431,60 +460,51 @@ export function UploadsView() {
           value={filter}
           onChange={setFilter}
           name={(item) => `works.kinds.${item}`}
-          count={(item) => listed.filter((upload) => keep(upload, item)).length}
+          count={kindCounts}
           t={t}
         />
+        <SearchBox
+          value={query}
+          onChange={setQuery}
+          label={t("works.searchUploads")}
+        />
         <OrderToggle order={order} onChange={setOrder} t={t} />
-        <div className="works-refine">
-          <SearchBox
-            value={query}
-            onChange={setQuery}
-            label={t("works.searchUploads")}
-          />
-          <button
-            type="button"
-            className="pill-button works-toggle"
-            aria-pressed={onlyLoose}
-            onClick={() => setOnlyLoose((value) => !value)}
-          >
-            {t("works.notOnAlbum")}
-            <small>
-              {listed.filter((upload) => !upload.albums.length).length}
-            </small>
-          </button>
-          <button
-            type="button"
-            className="pill-button works-toggle"
-            aria-pressed={onlyMembers}
-            onClick={() => setOnlyMembers((value) => !value)}
-          >
-            <YouTubeMembersMark
-              className="works-members-mark"
-              aria-hidden="true"
-            />
-            {t("works.membersOnly")}
-            <small>{listed.filter(isMembers).length}</small>
-          </button>
-          {showDeleted ? (
-            <button
-              type="button"
-              className="pill-button works-toggle"
-              aria-pressed={onlyDeleted}
-              onClick={() => setDeletedFilter((value) => !value)}
-            >
-              {t("works.deleted")}
-              <small>
-                {
-                  listed.filter((upload) =>
-                    uploadDeleted(upload, stored?.[upload.id]),
-                  ).length
-                }
-              </small>
-            </button>
-          ) : null}
-        </div>
       </div>
-      <p className="works-result-count" role="status">
+      <div className="works-flags">
+        <FilterFlag
+          on={onlyLoose}
+          onChange={setOnlyLoose}
+          count={flagCount("loose")}
+        >
+          {t("works.notOnAlbum")}
+        </FilterFlag>
+        <FilterFlag
+          on={onlyMembers}
+          onChange={setOnlyMembers}
+          count={flagCount("members")}
+        >
+          <YouTubeMembersMark
+            className="works-members-mark"
+            aria-hidden="true"
+          />
+          {t("works.membersOnly")}
+        </FilterFlag>
+        {showDeleted ? (
+          <FilterFlag
+            on={onlyDeleted}
+            onChange={setDeletedFilter}
+            count={flagCount("deleted")}
+          >
+            {t("works.deleted")}
+          </FilterFlag>
+        ) : null}
+        {filtering ? (
+          <button type="button" className="works-clear" onClick={clear}>
+            {t("works.clearFilters")}
+          </button>
+        ) : null}
+      </div>
+      <p className="sr-only" role="status">
         {t("works.uploadCount", { count: shown })}
       </p>
       {groups.length ? (

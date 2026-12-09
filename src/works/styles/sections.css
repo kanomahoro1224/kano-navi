@@ -95,12 +95,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 12px;
-  margin-bottom: 12px;
+  margin-bottom: 28px;
 }
 
-/* The filters take the row's free space, so the order icon ends it. */
+/* The filter track starts the row; search and the order icon end it. */
 .works-toolbar > .segmented:first-child {
-  flex: 1 1 auto;
+  margin-right: auto;
 }
 
 .works-order {
@@ -110,50 +110,124 @@
   background: transparent;
 }
 
-/*
- * Search and any narrowing toggles sit on a row of their own below, except
- * on a screen wide enough for one row: filters, toggles, search, order.
- */
-.works-refine {
-  display: flex;
-  flex: 1 0 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 8px;
-}
-
-.works-refine .works-search {
-  margin-right: 8px;
-}
-
-/* From here the toolbar is wide enough (about 1,160px) for the upload toggles. */
-@media (min-width: 1240px) {
-  .works-refine {
-    display: contents;
-  }
-
-  .works-refine .works-search {
-    flex: 0 1 260px;
-    order: 1;
-    margin: 0 4px 0 6px;
-  }
-
-  .works-toolbar > .works-order {
-    order: 2;
-  }
-}
-
-/* Filters read as outlined chips; the chosen one is inked. */
+/* A section's filter choices share one outlined track; the chosen is inked. */
 .works .segmented {
-  gap: 6px;
-  padding: 0;
-  border-radius: 0;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
   background: transparent;
 }
 
-.works .segmented button,
-.works-chip,
-.works-toggle.pill-button {
+.works .segmented button {
+  display: inline-flex;
+  min-height: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background 200ms ease,
+    color 200ms ease;
+}
+
+.works .segmented button:hover:not([aria-pressed="true"]) {
+  color: var(--ink);
+}
+
+.works .segmented button[aria-pressed="true"] {
+  background: var(--ink);
+  box-shadow: none;
+  color: hsl(var(--background));
+}
+
+/*
+ * Narrowings that add to the filter track sit below it as check boxes, so
+ * they read as switches rather than more choices of the track.
+ */
+.works-toolbar:has(+ .works-flags) {
+  margin-bottom: 14px;
+}
+
+.works-flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  margin-bottom: 28px;
+}
+
+.works-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  transition: color 200ms ease;
+}
+
+.works-flag:hover,
+.works-flag[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.works-flag-box {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  transition:
+    background 200ms ease,
+    border-color 200ms ease;
+}
+
+.works-flag:hover .works-flag-box {
+  border-color: var(--ink);
+}
+
+.works-flag-box svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+  opacity: 0;
+}
+
+.works-flag[aria-pressed="true"] .works-flag-box {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: hsl(var(--background));
+}
+
+.works-flag[aria-pressed="true"] .works-flag-box svg {
+  opacity: 1;
+}
+
+.works-clear {
+  padding: 4px 0;
+  background: transparent;
+  color: var(--works-clay);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.works-clear:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.works-chip {
   display: inline-flex;
   min-height: 0;
   align-items: center;
@@ -172,23 +246,13 @@
     border-color 200ms ease;
 }
 
-.works .segmented button:hover,
-.works-chip:hover,
-.works-toggle.pill-button:hover:not(:disabled, [aria-pressed="true"]) {
+.works-chip:hover {
   border-color: var(--ink);
   color: var(--ink);
 }
 
-.works .segmented button[aria-pressed="true"],
-.works-toggle.pill-button[aria-pressed="true"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  box-shadow: none;
-  color: hsl(var(--background));
-}
-
 .works .segmented small,
-.works-toggle small {
+.works-flag small {
   margin-left: 2px;
   color: inherit;
   font-family: var(--font-mono);
@@ -196,9 +260,10 @@
   opacity: 0.6;
 }
 
-.works-toggle .works-members-mark {
+.works-flag .works-members-mark {
   width: 12px;
   height: 12px;
+  margin-right: -2px;
 }
 
 .works-chip svg {
@@ -208,9 +273,8 @@
 
 .works-search {
   display: flex;
-  flex: 1 1 220px;
-  min-width: 0;
-  max-width: 340px;
+  flex: 0 1 260px;
+  min-width: 180px;
   height: 34px;
   align-items: center;
   gap: 8px;
@@ -244,15 +308,6 @@
   color: var(--ink);
   font-size: 14px;
   outline: none;
-}
-
-.works-result-count {
-  margin: 0;
-  color: var(--soft);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .works-years {
@@ -329,8 +384,9 @@
 
 /*
  * On a phone the filter chips run in one row that scrolls sideways from the
- * screen's left edge, the order is one icon at that row's right end, the other
- * controls take the rows below, and the type steps down with the hero's.
+ * screen's left edge, the order is one icon at that row's right end, search
+ * and the check boxes take the rows below, and the type steps down with the
+ * hero's.
  */
 @media (max-width: 480px) {
   .works-sections {
@@ -358,6 +414,7 @@
     order: 2;
   }
 
+  /* The track loses its outline here: a scroller would cut it at the edges. */
   .works-toolbar > .segmented:first-child {
     order: 0;
     flex: 1 1 calc(100% - 42px);
@@ -366,6 +423,8 @@
     /* Room for the focus outline, which the scroller would clip. */
     padding: 3px 4px 3px 16px;
     margin: -3px 0 -3px -16px;
+    border: 0;
+    border-radius: 0;
     overflow-x: auto;
     scrollbar-width: none;
     mask-image: linear-gradient(
@@ -385,9 +444,16 @@
     display: none;
   }
 
+  .works-toolbar > .works-search {
+    flex: 1 1 100%;
+  }
+
+  .works-flags {
+    gap: 4px 16px;
+  }
+
   .works .segmented button,
-  .works-chip,
-  .works-toggle.pill-button {
+  .works-chip {
     flex: none;
     gap: 5px;
     padding: 5px 12px;

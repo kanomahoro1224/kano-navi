@@ -99,8 +99,10 @@ its `posts/` directory. Back up `data/` first, then import it with
 `kano-go x-archive import -from <kano_official>/posts`, first with
 `-dry-run`, which counts what the import would write: posts added and
 updated, posts kept as stored, deletions the archive adds, reposts, earlier
-versions of edited posts retired, archive-only accounts added, records left
-out and the media assets waiting for a file the archive holds. The real run
+versions of edited posts retired, archive-only accounts added, translations
+added or kept, records left out and the media assets waiting for a file the
+archive holds. Add `-keep-stored` to leave the posts and reposts the board
+already stores untouched, for a board that keeps synchronizing. The real run
 then copies those files into `data/x/sha256/`. An interrupted copy resumes
 on a rerun, and a rerun of a finished import changes nothing more.
 [Reference archive](../architecture/sources/x-accounts.md#reference-archive)

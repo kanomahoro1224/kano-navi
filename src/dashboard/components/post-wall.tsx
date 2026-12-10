@@ -8,13 +8,7 @@ import type {
 } from "@/types"
 import type { ReactNode, RefObject } from "react"
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
-import {
-  ArrowUpRight,
-  History,
-  MessageSquareOff,
-  Repeat2,
-  X,
-} from "lucide-react"
+import { History, Repeat2, X } from "lucide-react"
 
 import type { TranslatedTextState } from "@/components/translated-text"
 import {
@@ -30,9 +24,13 @@ import {
   formatRelative,
   formatStamp,
 } from "../format"
-import { isBriefWording } from "../post-rows"
 import { usePostWallLayout } from "./post-wall-layout"
-import { Engagement, PostOpenLink } from "./post-note-parts"
+import {
+  DeletedMark,
+  Engagement,
+  PostOpenLink,
+  UnavailableQuote,
+} from "./post-note-parts"
 import {
   POST_MEDIA_SIZES,
   MediaGrid,
@@ -201,7 +199,8 @@ export function AccountAvatar({
  * Bilibili page), while its images and translation switch keep their own
  * actions. A quote of a tracked account's post shows that post's
  * translation. An X author shows a cached avatar beside the name; a forwarded
- * dynamic's author shows by name beside the bilibili mark, never by mid.
+ * dynamic's author shows by name beside the bilibili mark, never by mid. A
+ * quoted status X no longer has links nowhere and carries the Deleted mark.
  */
 function QuoteCard({
   quote,
@@ -232,18 +231,11 @@ function QuoteCard({
   t: Translator
   onOpenMedia: (media: MediaItem[], index: number) => void
 }) {
-  if (quote.unavailable) {
-    return (
-      <ExternalLink className="post-quote is-unavailable" href={quote.url}>
-        <MessageSquareOff aria-hidden="true" />
-        <span>{t("feed.quoteUnavailable")}</span>
-        <ArrowUpRight aria-hidden="true" />
-      </ExternalLink>
-    )
-  }
+  const href = quote.deletedOnX ? null : quote.url
+  if (quote.unavailable) return <UnavailableQuote href={href} t={t} />
   const media = linkedMedia(
     quote.media.filter((item) => item.url),
-    quote.url,
+    href,
   )
   const hasText = Boolean(quote.text) || hasWording(wording, quote.rich)
   const thumb = clamp && hasText && media.length > 0
@@ -252,8 +244,8 @@ function QuoteCard({
     : quote.authorName || (quote.authorHandle ? `@${quote.authorHandle}` : "X")
   return (
     <div
-      className={`post-quote link-card${clamp ? "" : " is-full"}${thumb ? " has-thumb" : ""}`}
-      onClick={followCardLink}
+      className={`post-quote${href ? " link-card" : ""}${clamp ? "" : " is-full"}${thumb ? " has-thumb" : ""}`}
+      onClick={href ? followCardLink : undefined}
     >
       <p className="post-quote-head">
         {bilibili ? (
@@ -267,18 +259,22 @@ function QuoteCard({
             initial={false}
           />
         ) : null}
-        <ExternalLink
-          className="card-link post-quote-name"
-          href={quote.url}
-          aria-label={t(
-            bilibili ? "feed.openQuoteBilibili" : "feed.openQuote",
-            {
-              name,
-            },
-          )}
-        >
-          {name}
-        </ExternalLink>
+        {href ? (
+          <ExternalLink
+            className="card-link post-quote-name"
+            href={href}
+            aria-label={t(
+              bilibili ? "feed.openQuoteBilibili" : "feed.openQuote",
+              {
+                name,
+              },
+            )}
+          >
+            {name}
+          </ExternalLink>
+        ) : (
+          <span className="post-quote-name">{name}</span>
+        )}
         {!bilibili && quote.authorName && quote.authorHandle ? (
           <span className="post-quote-handle">@{quote.authorHandle}</span>
         ) : null}
@@ -296,6 +292,7 @@ function QuoteCard({
           </>
         ) : null}
         <TranslationToggle state={wording} t={t} />
+        {href ? null : <DeletedMark title={t("feed.deletedOnX")} t={t} />}
       </p>
       {hasText ? (
         <p
@@ -311,7 +308,7 @@ function QuoteCard({
       ) : (
         <MediaGrid
           media={media}
-          href={quote.url}
+          href={href}
           full={false}
           sizes={POST_MEDIA_SIZES}
           openLabel={t("feed.openQuoteMedia")}
@@ -552,12 +549,8 @@ export function PostNote({
     />
   )
 
-  // A short post of wording alone takes larger type on the board.
-  const brief =
-    clamp && !media.length && !post.quote && isBriefWording(wording.text)
-
   return (
-    <article className={`post-note${brief ? " is-brief" : ""}`}>
+    <article className="post-note">
       {reposted}
       {head()}
       {hasWording(wording, post.rich) ? (

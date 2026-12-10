@@ -28,7 +28,8 @@ Phones list the newest three. A long post shows its first lines and
   playing when the site saved them. Deleted replies to other people stay
   left out like any reply.
 - A post that quotes another one shows the quoted post as a nested card that
-  links to it on X, with its author's portrait when the board has one. On
+  links to it on X, with its author's portrait when the board has one. A
+  quoted post deleted from X carries the **Deleted** mark and links nowhere. On
   the board the quoted post's first image sits beside its words and counts
   the others; the full post and the Posts page show them all. A bilibili post that forwards another one shows the
   forwarded post the same way, with its author's name after the bilibili
@@ -71,7 +72,8 @@ from another page of the site returns to where you were reading.
   Kano's two current accounts and bilibili come first, then the accounts
   whose posts come from archives: MKLNtic, the unit account she shares, and
   her earlier accounts kano_hanayori and Kanolive_, whose posts are all
-  deleted from X and show only while the site shows deleted posts.
+  deleted from X: their posts and cards show only while the site shows
+  deleted posts.
 - Beside the posts, a map shows every year as a row of twelve months, darker
   where the chosen account posted more, with the year's total at the end;
   select a month to jump there. The month you are reading is outlined, and
@@ -101,7 +103,10 @@ from another page of the site returns to where you were reading.
   a row on one day gather under one line naming the account, how many and
   when; each reposted post is a compact row with its author, its own date,
   two lines of its words and its first picture, and links to it on X. The
-  first two show, and **Show more** opens the rest.
+  first two show, and **Show more** opens the rest. Reposts that were undone
+  on X, came from deleted accounts or point to deleted posts stay out unless
+  the site shows deleted posts, where each carries the **Deleted** mark and
+  a deleted reposted post drops its link to X.
 - When Kano reposted one of her own posts, the repost shows in **Reposts**
   and **All** at the time she reposted it, and the post itself names each
   repost under it, with the account and when.

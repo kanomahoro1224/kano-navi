@@ -388,7 +388,7 @@ func (s *Store) mapRepost(ctx context.Context, postID string, stored sql.NullStr
 func (s *Store) queryRepostedBy(ctx context.Context, id string) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT COALESCE((SELECT o.account_handle FROM posts o
 			WHERE o.source='x' AND o.promoted_at IS NULL AND lower(o.account_handle)=r.account_handle LIMIT 1), r.account_handle)
-		FROM x_reposts r WHERE r.status_id=? ORDER BY julianday(r.first_seen_at), r.account_handle`, id)
+		FROM x_reposts r WHERE r.status_id=? AND (r.upstream_deleted_at IS NULL OR `+showDeletedSQL+`) ORDER BY julianday(r.first_seen_at), r.account_handle`, id)
 	if err != nil {
 		return nil, dbErr(err)
 	}
@@ -457,7 +457,8 @@ func validQuote(source, postID string, q PostQuote) bool {
 
 // mapQuote reads a post's stored quote. A projection that is not a valid
 // quote for the post (see validQuote) is left out; its images are the post's
-// quote-image links whose cached files are ready.
+// quote-image links whose cached files are ready, and an X quote X no longer
+// has is marked DeletedOnX (markQuoteDeletions).
 func (s *Store) mapQuote(ctx context.Context, source, postID string, stored sql.NullString) (*PostQuote, error) {
 	if !stored.Valid || stored.String == "" {
 		return nil, nil
@@ -467,6 +468,11 @@ func (s *Store) mapQuote(ctx context.Context, source, postID string, stored sql.
 		return nil, nil
 	}
 	q.Media = []PostMedia{}
+	if source == "x" {
+		if err := s.markQuoteDeletions(ctx, &q); err != nil {
+			return nil, err
+		}
+	}
 	if q.Unavailable {
 		q.AuthorHandle, q.AuthorName, q.Text, q.PublishedAt = "", "", "", ""
 		return &q, nil

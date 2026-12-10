@@ -41,6 +41,7 @@ import {
   firstEdition,
   groupByYear,
   matches,
+  narrowed,
   uploadLinks,
 } from "../src/works/content.ts"
 import {
@@ -1399,6 +1400,35 @@ test("works views sort, group and search records", () => {
   assert.ok(matches("ＳＴＥＬＬＡ", "Stella-rium"))
   assert.ok(matches("  ", "anything"))
   assert.ok(!matches("nowhere", "rye", "HOPE"))
+})
+
+test("a filter's counts follow every other filter in use", () => {
+  const songs = [
+    { kind: "cover", album: false, title: "rain one" },
+    { kind: "cover", album: true, title: "rain two" },
+    { kind: "original", album: false, title: "sun" },
+    { kind: "mv", album: false, title: "rain three" },
+  ]
+  type Song = (typeof songs)[number]
+  const filters = {
+    kind: { on: true, keep: (song: Song) => song.kind === "cover" },
+    loose: { on: true, keep: (song: Song) => !song.album },
+    query: { on: true, keep: (song: Song) => song.title.includes("rain") },
+    members: { on: false, keep: () => false },
+  }
+  assert.deepEqual(
+    narrowed(songs, filters).map((song) => song.title),
+    ["rain one"],
+  )
+  // Leaving the kind out counts every kind against the rest.
+  assert.deepEqual(
+    narrowed(songs, filters, "kind").map((song) => song.title),
+    ["rain one", "rain three"],
+  )
+  assert.equal(
+    narrowed(songs, filters, "members").filter(filters.members.keep).length,
+    0,
+  )
 })
 
 test("an upload links each platform it was posted to", () => {

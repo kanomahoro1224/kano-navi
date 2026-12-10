@@ -5,6 +5,7 @@ import {
   TranslationToggle,
   useTranslatedText,
 } from "@/components/translated-text"
+import { DeletedMark } from "@/dashboard/components/post-note-parts"
 import { ExternalLink, followCardLink } from "@/site/links"
 import { PostNote } from "@/dashboard/components/post-wall"
 import { dateKey } from "@/dashboard/format"
@@ -53,8 +54,12 @@ function ReplyParent({
         </ExternalLink>
       </p>
     )
+  const linked = !status.deletedOnX
   return (
-    <div className="posts-parent link-card" onClick={followCardLink}>
+    <div
+      className={`posts-parent${linked ? " link-card" : ""}`}
+      onClick={linked ? followCardLink : undefined}
+    >
       <StatusAvatar status={status} />
       <div className="posts-parent-body">
         <p className="posts-status-head">
@@ -70,6 +75,9 @@ function ReplyParent({
             t={t}
           />
           <TranslationToggle state={wording} t={t} />
+          {status.deletedOnX ? (
+            <DeletedMark title={t("feed.deletedOnX")} t={t} />
+          ) : null}
         </p>
         {wording.text ? (
           <p className="posts-status-text" lang={wording.lang}>
@@ -121,6 +129,9 @@ function OwnReposts({
             locale={locale}
             t={t}
           />
+          {repost.deletedOnX ? (
+            <DeletedMark title={t("posts.repostDeletedOnX")} t={t} />
+          ) : null}
         </li>
       ))}
     </ul>

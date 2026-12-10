@@ -16,13 +16,15 @@ import {
 
 /**
  * A status's media for the viewer: a video or GIF without a cached file
- * links to the status, where it plays.
+ * links to the status, where it plays, unless X no longer has that status.
  */
 export function statusMedia(status: PostStatus): MediaItem[] {
   return status.media
     .filter((item) => item.url)
     .map((item) =>
-      isPlayable(item) && !item.videoUrl ? { ...item, href: status.url } : item,
+      isPlayable(item) && !item.videoUrl && !status.deletedOnX
+        ? { ...item, href: status.url }
+        : item,
     )
 }
 
@@ -125,7 +127,10 @@ export function StatusThumbs({
   )
 }
 
-/** A link to a status's page, named for screen readers by its author. */
+/**
+ * A link to a status's page, named for screen readers by its author, or plain
+ * text when X no longer has the status.
+ */
 export function StatusLink({
   status,
   className,
@@ -136,6 +141,7 @@ export function StatusLink({
   t: Translator
 }) {
   const name = statusName(status)
+  if (status.deletedOnX) return <span className={className}>{name}</span>
   return (
     <ExternalLink
       className={`card-link ${className}`}

@@ -131,6 +131,8 @@ export interface Post {
 export interface PostOwnRepost {
   accountHandle: string
   repostedAt: string
+  /** A repost X no longer has; absent for every other repost. */
+  deletedOnX?: boolean
 }
 
 /** What the post archive lists: posts (the default), replies, reposts or all. */
@@ -177,6 +179,8 @@ export interface PostRepost {
   accountHandle: string | null
   accountUrl: string
   repostedAt: string
+  /** A repost X no longer has; absent for every other repost. */
+  deletedOnX?: boolean
   status: PostStatus
 }
 
@@ -199,6 +203,8 @@ export interface PostQuote {
   publishedAt: string | null
   url: string
   unavailable: boolean
+  /** An X status that X no longer has; absent for every other status. */
+  deletedOnX?: boolean
   media: MediaItem[]
   translations?: Translations
   sourceLanguage?: string | null

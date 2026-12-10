@@ -4,6 +4,7 @@ import {
   Heart,
   Link2Off,
   MessageCircle,
+  MessageSquareOff,
   Repeat2,
 } from "lucide-react"
 
@@ -23,13 +24,7 @@ export function PostOpenLink({
   label: string
   t: Translator
 }) {
-  if (!href)
-    return (
-      <span className="post-note-deleted" title={t("feed.deletedOnX")}>
-        <Link2Off aria-hidden="true" />
-        {t("feed.deleted")}
-      </span>
-    )
+  if (!href) return <DeletedMark title={t("feed.deletedOnX")} t={t} />
   return (
     <ExternalLink
       className="post-note-open"
@@ -37,6 +32,48 @@ export function PostOpenLink({
       aria-label={label}
       title={label}
     >
+      <ArrowUpRight aria-hidden="true" />
+    </ExternalLink>
+  )
+}
+
+/** The quiet Deleted mark of a post, quote or repost X no longer has. */
+export function DeletedMark({ title, t }: { title: string; t: Translator }) {
+  return (
+    <span className="post-note-deleted" title={title}>
+      <Link2Off aria-hidden="true" />
+      {t("feed.deleted")}
+    </span>
+  )
+}
+
+/**
+ * A quoted post the source names but does not carry: a placeholder that
+ * links to its page, or, when X no longer has it (no href), the Deleted mark.
+ */
+export function UnavailableQuote({
+  href,
+  t,
+}: {
+  href: string | null
+  t: Translator
+}) {
+  const content = (
+    <>
+      <MessageSquareOff aria-hidden="true" />
+      <span>{t("feed.quoteUnavailable")}</span>
+    </>
+  )
+  if (!href)
+    return (
+      <p className="post-quote is-unavailable">
+        {content}
+        <DeletedMark title={t("feed.deletedOnX")} t={t} />
+      </p>
+    )
+  return (
+    <ExternalLink className="post-quote is-unavailable" href={href}>
+      {content}
       <ArrowUpRight aria-hidden="true" />
     </ExternalLink>
   )

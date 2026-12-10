@@ -26,11 +26,12 @@ import (
 
 const xArchiveUsage = `Usage: kano-go x-archive <import|check|apply> [flags]
 
-  import  -from <directory> [-dry-run]
+  import  -from <directory> [-keep-stored] [-dry-run]
           Imports the reference archive in the directory (posts.sqlite and
           media/): the own accounts' posts, their media files, quotes and
-          reply targets, the reposts, and the earlier versions of edited
-          posts, which it retires.
+          reply targets, the reposts, the earlier versions of edited posts,
+          which it retires, and the machine translations the board lacks.
+          -keep-stored adds only the posts and reposts the board lacks.
   check   -out <decisions.jsonl> [-capture <directory>] [-limit <n>] [-interval <d>] [-min-interval <d>] [-max-interval <d>]
           Reads each unlisted post once from the X detail source and appends
           what it is; run it against a copy of the database. The earlier
@@ -71,6 +72,7 @@ func runXArchiveImport(ctx context.Context, args []string) int {
 	database := flags.String("database", config.DefaultDatabasePath, "path to the SQLite snapshot")
 	from := flags.String("from", "", "the reference archive's directory, holding posts.sqlite and media/")
 	dryRun := flags.Bool("dry-run", false, "count what importing would do and write nothing")
+	keepStored := flags.Bool("keep-stored", false, "leave the stored posts and reposts as they are")
 	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || *from == "" {
 		return fail("invalid arguments for x-archive import", 2)
 	}
@@ -83,14 +85,16 @@ func runXArchiveImport(ctx context.Context, args []string) int {
 		return fail("database unavailable", 1)
 	}
 	defer store.Close()
-	result, err := store.ImportXArchive(ctx, archive, *dryRun)
+	result, err := store.ImportXArchive(ctx, archive, sqlite.XArchiveOptions{DryRun: *dryRun, KeepStored: *keepStored})
 	if err != nil {
 		return fail("archive could not be imported", 1)
 	}
 	fmt.Printf("%d posts read: %d added, %d updated (%d moved to their account), %d kept as stored, %d newly marked deleted upstream\n",
 		len(archive.Posts), result.Added, result.Updated, result.Reassigned, result.Kept, result.MarkedDeleted)
-	fmt.Printf("%d reposts read: %d added, %d already known; %d earlier versions of edited posts retired\n",
-		len(archive.Reposts), result.RepostsAdded, result.RepostsKnown, result.Retired)
+	fmt.Printf("%d reposts read: %d added, %d already known, %d newly marked deleted upstream; %d earlier versions of edited posts retired\n",
+		len(archive.Reposts), result.RepostsAdded, result.RepostsKnown, result.RepostsMarkedDeleted, result.Retired)
+	fmt.Printf("%d translations read: %d added, %d kept (the board has one), %d of other wording, %d of posts or statuses the board lacks\n",
+		len(archive.Translations), result.TranslationsAdded, result.TranslationsKept, result.TranslationsStale, result.TranslationsOrphaned)
 	if len(result.ArchiveAccounts) > 0 {
 		fmt.Printf("archive-only accounts added: %s\n", strings.Join(result.ArchiveAccounts, ", "))
 	}

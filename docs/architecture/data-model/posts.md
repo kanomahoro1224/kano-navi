@@ -47,7 +47,9 @@ The public dashboard, the post archive and MCP add `quote` to each post:
 `{id, authorHandle, authorName, text, publishedAt, url, unavailable, media,
 translations, sourceLanguage}`, where empty fields are `null` and `media` has
 the shape of the post's own `media` but lists only ready, contained opaque-ID
-images ([Translations](translations.md) describes the last two). The read path
+images ([Translations](translations.md) describes the last two). An X quote
+of a status X no longer has, one whose pooled status or stored post carries
+`upstream_deleted_at`, adds `deletedOnX: true`. The read path
 accepts a projection only for its post's source. On an X post, it drops one
 whose ID is not a status ID or whose URL is not that status's x.com address.
 On a Bilibili post, it drops one whose ID is not `bilibili-<digits>` or
@@ -201,7 +203,9 @@ review never writes the operator's `hidden_at` or `shown_at`.
 
 The app setting `x_archive_accounts` (a JSON array, absent until the
 reference archive import adds an account) lists the X accounts whose posts
-come only from the archive: the post archive's account filter offers them after `x_accounts`,
+come only from the archive: the post archive's account filter offers the
+ones it lists an item of after `x_accounts` (see
+[Bounded public archives](../public-api/calendar-and-archives.md#bounded-public-archives)),
 and the console's account avatars list them as own accounts. They are not
 `X_HANDLES`, so no synchronization reads them. Their own posts stay off the
 board (its wall, window count and latest post, and MCP `dashboard_read` and
@@ -286,3 +290,22 @@ detail answer, a timeline or X API page listing the stored post, a manual
 fetch, or a review that read the status after the mark was set. Another
 account's run, a promoted post and a post already deleted (`deleted_at`) are
 never marked.
+
+Pooled statuses and the own accounts' reposts carry the same kind of mark:
+`x_statuses.upstream_deleted_at` is when X was found no longer to have a
+status of the pool, and `x_reposts.upstream_deleted_at` when it no longer had
+an own account's repost (undone, or its account gone). Only the
+[reference archive](../sources/x-accounts.md#reference-archive) import sets
+them, on a status or repost without one; a status takes the time of the
+archive's check that found it gone. Any later answer that carries the status
+or the repost clears its mark: a timeline, manual fetch or detail answer that
+quotes, answers, reposts or lists the status, or lists the repost. Clearing a
+mark bumps the snapshot revision, like any change the public reads show. The
+startup fill of the pool from stored quotes asks X nothing and keeps the
+mark. Public reads leave out a repost with a mark, or of a status with one,
+unless `posts_show_deleted` shows deleted posts, and then mark it with
+`deletedOnX` (see
+[Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds));
+the board's reposting accounts of a post leave out a marked repost the same
+way. A reply's parent with a mark is shown with `deletedOnX` either way, and
+so is a quote of a status with one (see [Quoted posts](#quoted-posts)).

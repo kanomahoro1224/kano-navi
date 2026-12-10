@@ -485,5 +485,6 @@ func writeBambinoReplyParent(ctx context.Context, tx *sql.Tx, p BambinoPost, now
 		MediaURLs:       nonEmptyURLs(parent.MediaURLs),
 		AuthorAvatarURL: validRepostAvatar(parent.AuthorAvatar),
 	}
-	return writeRepliedStatus(ctx, tx, q, p.PublishedAt, now)
+	_, err := writeRepliedStatus(ctx, tx, q, p.PublishedAt, now)
+	return err
 }

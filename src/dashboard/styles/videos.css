@@ -721,8 +721,11 @@
     scroll-snap-align: start;
   }
 
-  /* The rail scrolls, so a Shorts row shows every card again. */
-  .video-grid.is-row > :nth-child(n) {
+  /*
+   * The rail scrolls, so a Shorts row shows one more card than the narrowest
+   * grid: two and a bit in view, one short swipe for the rest.
+   */
+  .video-grid.is-row > :nth-child(-n + 4) {
     display: grid;
   }
 

@@ -131,12 +131,13 @@ func (s *Store) WriteHistoryPage(ctx context.Context, page history.Page) (histor
 				if clearErr != nil {
 					return history.Written{}, ErrSourceWrite
 				}
+				revived := false
 				if post.ReplyParent != nil {
-					if err = writeRepliedStatus(ctx, tx, post.ReplyParent, post.PublishedAt, now); err != nil {
+					if revived, err = writeRepliedStatus(ctx, tx, post.ReplyParent, post.PublishedAt, now); err != nil {
 						return history.Written{}, ErrSourceWrite
 					}
 				}
-				changed = changed || listed
+				changed = changed || listed || revived
 				continue
 			}
 			// A post already owned by another account keeps its owner.

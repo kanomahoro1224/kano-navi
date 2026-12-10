@@ -347,10 +347,16 @@ func (s *Store) WriteXRelated(ctx context.Context, account string, result xsourc
 		return out, ErrSourceWrite
 	}
 	ids := []string{}
+	revivedAny := false
 	for _, p := range result.Posts {
 		if p.AuthorScreenName != "" && !strings.EqualFold(p.AuthorScreenName, account) {
 			continue
 		}
+		revived, reviveErr := clearStatusDeletion(ctx, tx, p.ID)
+		if reviveErr != nil {
+			return out, ErrSourceWrite
+		}
+		revivedAny = revivedAny || revived
 		raw, _ := json.Marshal(p.Raw)
 		name, _ := objectValue(p.Raw["author"])["name"].(string)
 		if _, err = tx.ExecContext(ctx, `INSERT INTO x_statuses(id,author_handle,author_name,text,published_at,url,raw_json,listed_at,first_seen_at,updated_at)
@@ -377,7 +383,7 @@ func (s *Store) WriteXRelated(ctx context.Context, account string, result xsourc
 		out.Promoted, out.Demoted = changes.promoted, changes.demoted
 		reconciledAny = changes.any()
 	}
-	if reconciledAny || avatarBumped {
+	if reconciledAny || avatarBumped || revivedAny {
 		if err = bumpRevision(ctx, tx, now); err != nil {
 			return out, ErrSourceWrite
 		}

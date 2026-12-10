@@ -74,7 +74,7 @@ func (s *Store) loadPooledStatuses(ctx context.Context, ids []string, withQuote 
 	unique := uniqueStrings(ids)
 	for _, chunk := range translationChunks(unique) {
 		rows, err := s.db.QueryContext(ctx, `SELECT xs.id, xs.author_handle, COALESCE(xs.author_name,''), xs.text, COALESCE(xs.published_at,''), xs.url,
-				CASE WHEN `+statusQuoteHiddenSQL+` THEN NULL ELSE xs.quote_json END
+				CASE WHEN `+statusQuoteHiddenSQL+` THEN NULL ELSE xs.quote_json END, xs.upstream_deleted_at IS NOT NULL
 			FROM x_statuses xs WHERE xs.id IN (`+placeholders(len(chunk))+`) AND NOT `+statusHiddenSQL, idArgs(chunk)...)
 		if err != nil {
 			return nil, dbErr(err)
@@ -83,7 +83,7 @@ func (s *Store) loadPooledStatuses(ctx context.Context, ids []string, withQuote 
 			var status PostStatus
 			var storedURL string
 			var quote sql.NullString
-			if err = rows.Scan(&status.ID, &status.AuthorHandle, &status.AuthorName, &status.Text, &status.PublishedAt, &storedURL, &quote); err != nil {
+			if err = rows.Scan(&status.ID, &status.AuthorHandle, &status.AuthorName, &status.Text, &status.PublishedAt, &storedURL, &quote, &status.DeletedOnX); err != nil {
 				_ = rows.Close()
 				return nil, dbErr(err)
 			}
@@ -114,15 +114,59 @@ func (s *Store) loadPooledStatuses(ctx context.Context, ids []string, withQuote 
 		return nil, err
 	}
 	quotes := make([]*PostQuote, 0, len(out)*2)
+	nested := make([]*PostQuote, 0, len(out))
 	for _, id := range unique {
 		if status := out[id]; status != nil {
 			quotes = append(quotes, &status.PostQuote)
 			if status.Quote != nil {
 				quotes = append(quotes, status.Quote)
+				nested = append(nested, status.Quote)
 			}
 		}
 	}
+	if err := s.markQuoteDeletions(ctx, nested...); err != nil {
+		return nil, err
+	}
 	return out, s.attachStatusTranslations(ctx, quotes...)
+}
+
+// markQuoteDeletions sets DeletedOnX on the X quotes whose status X no longer
+// has: a pooled status or a stored post with upstream_deleted_at.
+func (s *Store) markQuoteDeletions(ctx context.Context, quotes ...*PostQuote) error {
+	byID := map[string][]*PostQuote{}
+	ids := []string{}
+	for _, q := range quotes {
+		if q == nil || q.ID == "" {
+			continue
+		}
+		if byID[q.ID] == nil {
+			ids = append(ids, q.ID)
+		}
+		byID[q.ID] = append(byID[q.ID], q)
+	}
+	for _, chunk := range translationChunks(ids) {
+		in := placeholders(len(chunk))
+		rows, err := s.db.QueryContext(ctx, `SELECT id FROM x_statuses WHERE id IN (`+in+`) AND upstream_deleted_at IS NOT NULL
+			UNION SELECT id FROM posts WHERE source='x' AND id IN (`+in+`) AND upstream_deleted_at IS NOT NULL`,
+			append(idArgs(chunk), idArgs(chunk)...)...)
+		if err != nil {
+			return dbErr(err)
+		}
+		for rows.Next() {
+			var id string
+			if err = rows.Scan(&id); err != nil {
+				_ = rows.Close()
+				return dbErr(err)
+			}
+			for _, q := range byID[id] {
+				q.DeletedOnX = true
+			}
+		}
+		if err = errors.Join(rows.Err(), rows.Close()); err != nil {
+			return dbErr(err)
+		}
+	}
+	return nil
 }
 
 // attachStatusMedia fills the pooled statuses' ready images, and their
@@ -262,7 +306,7 @@ func (s *Store) loadOwnStatuses(ctx context.Context, ids []string, avatars map[s
 		}
 		status := &PostStatus{
 			PostQuote: PostQuote{ID: post.ID, AuthorHandle: handle, Text: post.Text, PublishedAt: post.PublishedAt, URL: url,
-				Media: post.Media, Translations: post.Translations},
+				Media: post.Media, Translations: post.Translations, DeletedOnX: post.DeletedOnX},
 			Quote: post.Quote,
 		}
 		if status.Media == nil {
@@ -317,14 +361,15 @@ func (s *Store) loadReposts(ctx context.Context, keys []postItemKey, avatars map
 		spelling[strings.ToLower(account)] = account
 	}
 	for _, chunk := range translationChunks(uniqueStrings(ids)) {
-		rows, err := s.db.QueryContext(ctx, `SELECT status_id, lower(account_handle), COALESCE(reposted_at, first_seen_at) FROM x_reposts
+		rows, err := s.db.QueryContext(ctx, `SELECT status_id, lower(account_handle), COALESCE(reposted_at, first_seen_at), upstream_deleted_at IS NOT NULL FROM x_reposts
 			WHERE status_id IN (`+placeholders(len(chunk))+`)`, idArgs(chunk)...)
 		if err != nil {
 			return nil, dbErr(err)
 		}
 		for rows.Next() {
 			var id, account, at string
-			if err = rows.Scan(&id, &account, &at); err != nil {
+			var deletedOnX bool
+			if err = rows.Scan(&id, &account, &at, &deletedOnX); err != nil {
 				_ = rows.Close()
 				return nil, dbErr(err)
 			}
@@ -338,7 +383,7 @@ func (s *Store) loadReposts(ctx context.Context, keys []postItemKey, avatars map
 			}
 			out[account+"\x00"+id] = &PostRepost{
 				ID: "repost-" + account + "-" + id, Account: handle, AccountURL: "https://x.com/" + handle,
-				RepostedAt: at, Status: *status,
+				RepostedAt: at, DeletedOnX: deletedOnX, Status: *status,
 			}
 		}
 		if err = errors.Join(rows.Err(), rows.Close()); err != nil {

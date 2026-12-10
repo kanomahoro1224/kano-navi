@@ -884,7 +884,7 @@ button.posts-map-cell:focus-visible {
   background: none;
 }
 
-.posts-day-list .post-quote:hover {
+.posts-day-list .post-quote.link-card:hover {
   border-left-color: color-mix(in oklab, var(--berry) 45%, transparent);
 }
 

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -252,6 +253,40 @@ func TestPostMonthsNameTheBoardAndArchiveOnlyAccounts(t *testing.T) {
 	}
 	if _, ok := payload["accountAvatars"].(map[string]any); !ok {
 		t.Fatalf("accountAvatars=%#v", payload["accountAvatars"])
+	}
+}
+
+// TestPostMonthsLeaveOutEmptiedArchiveAccounts checks that an archive-only
+// account whose every post or repost X no longer has is offered only while
+// the operator shows those, under the spelling its setting gives, that one
+// without items is never offered, and that a board account is offered either
+// way.
+func TestPostMonthsLeaveOutEmptiedArchiveAccounts(t *testing.T) {
+	for _, tc := range []struct {
+		showDeleted string
+		want        string
+	}{
+		{"0", "[kano_2525 UnitAccount]"},
+		{"1", "[kano_2525 UnitAccount EmptiedAccount repostaccount]"},
+	} {
+		handler := archiveHandler(t, `
+			INSERT INTO posts (id,source,account_handle,type,text,published_at,url,upstream_deleted_at) VALUES
+			 ('unit-post','x','UnitAccount','daily','Unit','2024-01-10T03:00:00Z','https://x.com/UnitAccount/status/1',NULL),
+			 ('emptied-post','x','EmptiedAccount','daily','Gone','2020-01-10T03:00:00Z','https://x.com/EmptiedAccount/status/2','2021-03-01T00:00:00Z');
+			INSERT INTO x_statuses (id,author_handle,text,url,first_seen_at,updated_at) VALUES
+			 ('1000000000000000003','unit_synthetic','Pooled','https://x.com/unit_synthetic/status/1000000000000000003','2020-01-11T03:00:00Z','2020-01-11T03:00:00Z');
+			INSERT INTO x_reposts (status_id,account_handle,author_handle,first_seen_at,reposted_at,upstream_deleted_at) VALUES
+			 ('1000000000000000003','RepostAccount','unit_synthetic','2020-01-11T03:00:00Z','2020-01-11T03:00:00Z','2021-03-01T00:00:00Z');
+			INSERT INTO app_settings (key,value,updated_at) VALUES
+			 ('x_accounts','["kano_2525"]',''),
+			 ('x_archive_accounts','["UnitAccount","EmptiedAccount","repostaccount","PendingAccount"]',''),
+			 ('posts_show_deleted','`+tc.showDeleted+`','')
+			ON CONFLICT(key) DO UPDATE SET value=excluded.value;`)
+
+		payload := decodeObject(t, request(t, handler, http.MethodGet, "/api/posts/months"))
+		if got := fmt.Sprint(payload["accounts"].(map[string]any)["x"]); got != tc.want {
+			t.Errorf("show deleted %s: x accounts=%s, want %s", tc.showDeleted, got, tc.want)
+		}
 	}
 }
 

@@ -125,6 +125,55 @@ func TestStartupFillsThePoolFromStoredQuotes(t *testing.T) {
 	}
 }
 
+// The startup fill maps stored payloads without asking X, so a pooled status
+// X no longer has keeps its mark; a quote X answers with clears it.
+func TestStartupFillKeepsAStatusDeletedUpstream(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "database", "kano.sqlite")
+	s, err := OpenStandalone(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	qrt := `{"tweetID":"` + agencyID + `","text":"quoted wording","date_epoch":1760054400,"user_screen_name":"agency_synthetic","user_name":"Agency","tweetURL":"https://x.com/agency_synthetic/status/` + agencyID + `","mediaURLs":[],"media_extended":[]}`
+	if _, err = s.DB().Exec(`INSERT INTO posts(id,source,account_handle,text,published_at,url,raw_json,quote_json) VALUES('1900000000000000125','x','kano','look','2026-10-11T00:00:00.000Z','https://x.com/kano/status/1900000000000000125','{"tweetID":"1900000000000000125","mediaURLs":[],"qrt":` + qrt + `}','{"id":"` + agencyID + `","authorHandle":"agency_synthetic","text":"quoted wording","url":"https://x.com/agency_synthetic/status/` + agencyID + `"}')`); err != nil {
+		t.Fatal(err)
+	}
+	// The status is pooled without the quote's time, so the next startup
+	// fills it again.
+	if _, err = s.DB().Exec(`INSERT INTO x_statuses(id,author_handle,text,url,upstream_deleted_at,first_seen_at,updated_at) VALUES(?,?,?,?,?,?,?)`,
+		agencyID, "agency_synthetic", "quoted wording", "https://x.com/agency_synthetic/status/"+agencyID, "2026-12-01T00:00:00Z", "2026-10-11T00:00:00Z", "2026-10-11T00:00:00Z"); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	if s, err = OpenStandalone(path); err != nil {
+		t.Fatal(err)
+	}
+	var quotedAt, deletedAt sql.NullString
+	err = s.DB().QueryRow(`SELECT quoted_at, upstream_deleted_at FROM x_statuses WHERE id=?`, agencyID).Scan(&quotedAt, &deletedAt)
+	s.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if quotedAt.String != "2026-10-11T00:00:00.000Z" || deletedAt.String != "2026-12-01T00:00:00Z" {
+		t.Fatalf("after the startup fill quoted_at=%v upstream_deleted_at=%v", quotedAt, deletedAt)
+	}
+
+	w, err := OpenWorkflowCore(path, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	live := quotingPost("1900000000000000126", "2026-12-02T00:00:00Z", agencyQuote("quoted wording"))
+	if err = w.WriteXRecent(context.Background(), "kano", xsource.Result{Account: "kano", Posts: []xsource.Post{live}}, true); err != nil {
+		t.Fatal(err)
+	}
+	if err = w.DB().QueryRow(`SELECT upstream_deleted_at FROM x_statuses WHERE id=?`, agencyID).Scan(&deletedAt); err != nil {
+		t.Fatal(err)
+	}
+	if deletedAt.Valid {
+		t.Fatalf("a quote X answered with kept upstream_deleted_at=%q", deletedAt.String)
+	}
+}
+
 // A quoting post whose time does not read is filled once, not rewritten on
 // every later startup.
 func TestStartupFillsAnUnreadableQuoteTimeOnce(t *testing.T) {
@@ -469,3 +518,60 @@ func TestReplyFieldsFromPostRawBambino(t *testing.T) {
 	}
 }
 
+// A listing that shows X has a repost, or a status, the archive marked gone
+// clears the mark and bumps the revision even when nothing else changes, so
+// the public pages cached for the old revision list it again.
+func TestClearingADeletionMarkBumpsTheRevision(t *testing.T) {
+	s, query := openHistoryStore(t)
+	ctx := context.Background()
+	const reposted, parent, reply = "1900000000000000231", "1900000000000000232", "1900000000000000233"
+	for _, statement := range []string{
+		`INSERT INTO x_statuses(id,author_handle,text,url,upstream_deleted_at,first_seen_at,updated_at) VALUES
+			('` + reposted + `','agency_synthetic','reposted','https://x.com/agency_synthetic/status/` + reposted + `','2026-12-01T00:00:00Z','2026-10-01T00:00:00Z','2026-10-01T00:00:00Z'),
+			('` + parent + `','agency_synthetic','parent','https://x.com/agency_synthetic/status/` + parent + `','2026-12-01T00:00:00Z','2026-10-01T00:00:00Z','2026-10-01T00:00:00Z')`,
+		`INSERT INTO x_reposts(status_id,account_handle,author_handle,first_seen_at,reposted_at,upstream_deleted_at) VALUES
+			('` + reposted + `','synthetic_handle','agency_synthetic','2026-10-01T00:00:00Z','2026-10-01T00:00:00Z','2026-12-01T00:00:00Z')`,
+		`INSERT INTO posts(id,source,account_handle,type,text,published_at,url,raw_json,upstream_kind,reply_to_status_id,reply_to_handle) VALUES
+			('` + reply + `','x','synthetic_handle','daily','reply','2026-10-02T00:00:00Z','https://x.com/synthetic_handle/status/` + reply + `','{}','reply','` + parent + `','agency_synthetic')`,
+	} {
+		if _, err := s.db.Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	revision := func() string { return query(`SELECT value FROM app_settings WHERE key='dashboard_revision'`) }
+	status := func(id, text string) *xsource.Quote {
+		return &xsource.Quote{ID: id, AuthorHandle: "agency_synthetic", Text: text, URL: "https://x.com/agency_synthetic/status/" + id}
+	}
+	repostPage := history.Page{Source: history.SourceX, Account: "synthetic_handle", KeepStored: true,
+		Reposts: []xsource.Repost{{ID: reposted, Author: "agency_synthetic", RepostedAt: "2026-10-01T00:00:00Z", Status: status(reposted, "reposted")}}}
+	before := revision()
+	if _, err := s.WriteHistoryPage(ctx, repostPage); err != nil {
+		t.Fatal(err)
+	}
+	if revision() == before {
+		t.Fatal("a repost seen again kept the revision")
+	}
+	if got := query(`SELECT COALESCE((SELECT upstream_deleted_at FROM x_reposts WHERE status_id=?),'')||'/'||COALESCE((SELECT upstream_deleted_at FROM x_statuses WHERE id=?),'')`, reposted, reposted); got != "/" {
+		t.Fatalf("marks after the repost listing = %q", got)
+	}
+	// The same listing again changes nothing.
+	before = revision()
+	if _, err := s.WriteHistoryPage(ctx, repostPage); err != nil {
+		t.Fatal(err)
+	}
+	if revision() != before {
+		t.Fatal("a listing that changed nothing bumped the revision")
+	}
+
+	// A stored reply listed again with its parent clears the parent's mark.
+	listed := xsource.Post{ID: reply, AccountHandle: "synthetic_handle", Type: "daily", Text: "reply", PublishedAt: "2026-10-02T00:00:00Z",
+		URL: "https://x.com/synthetic_handle/status/" + reply, Kind: "reply", ReplyToStatusID: parent, ReplyToHandle: "agency_synthetic",
+		ReplyParent: status(parent, "parent"), Raw: map[string]any{}}
+	before = revision()
+	if _, err := s.WriteHistoryPage(ctx, history.Page{Source: history.SourceX, Account: "synthetic_handle", KeepStored: true, Posts: []xsource.Post{listed}}); err != nil {
+		t.Fatal(err)
+	}
+	if revision() == before || query(`SELECT COALESCE(upstream_deleted_at,'') FROM x_statuses WHERE id=?`, parent) != "" {
+		t.Fatalf("parent seen again: revision %s -> %s, mark %q", before, revision(), query(`SELECT upstream_deleted_at FROM x_statuses WHERE id=?`, parent))
+	}
+}

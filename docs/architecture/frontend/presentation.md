@@ -150,7 +150,7 @@ filter offers All plus Streams, Works and Shorts for each kind
 present, and only when two are. Shorts render as 9:16 cards cropped from the
 centre of the 1280×720 cover (the vertical frame between YouTube's blurred
 pillarbox): one row of up to six in the All view, fewer as columns narrow and
-a swipeable rail on phones, and up to twelve in the Shorts view. The shelf
+a swipeable rail of four on phones, and up to twelve in the Shorts view. The shelf
 shows the length from `durationSeconds` when known. `videoLinks` in
 `src/dashboard/video-groups.ts` orders a video's platform links (the video,
 then each of its `alternates`); the first is the link its card, ticket or row

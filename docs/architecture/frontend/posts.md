@@ -21,8 +21,8 @@ it, and the newest month leaves the address without one.
 `usePostArchiveIndex` in `src/dashboard/post-archive.ts` reads the kind's
 [`/api/posts/months`](../public-api/calendar-and-archives.md#bounded-public-archives) once per visit and kind: the month
 index, the accounts the page offers (the X handles, the board's then the
-archive-only ones, and the Bilibili mids, the same for every kind) and their
-avatars. Until it arrives
+archive-only ones that hold an item of some kind, and the Bilibili mids, the
+same for every kind) and their avatars. Until it arrives
 the page shows the last index it knew for the kind; a failed read keeps that
 one, and without one offers a retry. While another kind's index loads, the
 rail keeps the one it showed, faded. The items read through `useArchive`
@@ -207,12 +207,9 @@ it links to its X page: its video and GIF stills open the image viewer like
 images, keeping their marks. The handle still links to the account.
 
 A post card's wording, images and quote run from its top, each card as tall
-as its content, with the engagement counts last. On the board a post of
-wording alone, without images or a quote, of up to three lines and 90
-Latin letters (a CJK character or emoji counts twice; `isBriefWording`)
-takes larger type. Two to four images share one 16:10 frame (one tall
-image beside two for three), and a fifth or later is counted as "+N" on the
-fourth tile, which opens the image viewer. A lone image with a known size
+as its content, with the engagement counts last. Two to four images share
+one 16:10 frame (one tall image beside two for three), and a fifth or later
+is counted as "+N" on the fourth tile, which opens the image viewer. A lone image with a known size
 keeps its own shape between 2:1 and a square on the board (3:4 in the archive
 and the full post dialog); one past those bounds sits whole on a blurred copy
 of itself instead of being cropped, and one of unknown size takes the 16:10
@@ -235,7 +232,10 @@ forwarded dynamic's author by display name after the bilibili mark, never by
 `@` or mid. Read more also appears when the clamp hides quoted wording; the
 full post dialog and the archive show the whole quote. An unavailable quote
 shows a localized "Quoted post unavailable" placeholder linking to the
-quote's `url`. Quoted wording follows the content language like the
+quote's `url`. A quote of a status X no longer has (`quote.deletedOnX`) links
+nowhere: its card and author name are plain, its videos open the image
+viewer, and it carries the **Deleted** pill at the end of its head, or after
+the placeholder of an unavailable one. Quoted wording follows the content language like the
 post's own: the quote's `translations` (its stored post's for a self-quote,
 otherwise the quoted status's own) show with their own translation switch,
 and a quote without one shows its wording as written.

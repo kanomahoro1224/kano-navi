@@ -6,6 +6,7 @@ import {
   TranslationToggle,
   useTranslatedText,
 } from "@/components/translated-text"
+import { DeletedMark } from "@/dashboard/components/post-note-parts"
 import { followCardLink } from "@/site/links"
 import { formatJapanTime } from "@/dashboard/format"
 import {
@@ -42,10 +43,16 @@ function RepostRow({
     status.sourceLanguage,
   )
   const media = statusMedia(status)
+  const linked = !status.deletedOnX
+  const deletedTitle = status.deletedOnX
+    ? t("feed.deletedOnX")
+    : repost.deletedOnX
+      ? t("posts.repostDeletedOnX")
+      : null
   return (
     <article
-      className={`posts-repost link-card${media.length ? " has-thumb" : ""}`}
-      onClick={followCardLink}
+      className={`posts-repost${linked ? " link-card" : ""}${media.length ? " has-thumb" : ""}`}
+      onClick={linked ? followCardLink : undefined}
     >
       <StatusAvatar status={status} />
       <div className="posts-repost-body">
@@ -62,6 +69,7 @@ function RepostRow({
             t={t}
           />
           <TranslationToggle state={wording} t={t} />
+          {deletedTitle ? <DeletedMark title={deletedTitle} t={t} /> : null}
         </p>
         {wording.text ? (
           <p className="posts-status-text" lang={wording.lang}>

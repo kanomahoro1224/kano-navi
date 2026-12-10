@@ -35,7 +35,8 @@ type Post struct {
 	// account reposted) promoted onto the board, which is not one of Kano's
 	// own posts.
 	Promoted bool
-	// DeletedOnX marks an X post that X no longer has.
+	// DeletedOnX marks an X post that X no longer has, which public reads
+	// list only while posts_show_deleted or the operator shows it.
 	DeletedOnX bool
 	// RepostedBy lists the own accounts that reposted a promoted post, first
 	// sighting first; it is empty for every other post.
@@ -88,7 +89,10 @@ type PostQuote struct {
 	PublishedAt  string `json:"publishedAt"`
 	URL          string `json:"url"`
 	Unavailable  bool   `json:"unavailable"`
-	Media        []PostMedia
+	// DeletedOnX marks a status X no longer has (upstream_deleted_at on its
+	// pooled status or stored post); the stored projection never carries it.
+	DeletedOnX bool `json:"-"`
+	Media      []PostMedia
 	// Translations are the stored post's of the same status ID, so a quote
 	// of a tracked account's post carries that post's translations.
 	Translations TranslationSet `json:"-"`

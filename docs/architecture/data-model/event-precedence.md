@@ -10,8 +10,9 @@ shop reads use `provenance = automatic`.
 Creating, editing, or confirming an event through `/admin` changes it to
 `provenance = manual` and sets `manual_locked = 1`. Automatic upserts include a
 database-level lock condition and cannot replace those rows. Manual deletion is
-a soft-delete tombstone with the same lock, so synchronization cannot resurrect
-it. An automatic retirement stays unlocked: new X evidence, a YouTube
+a soft-delete tombstone with the same lock, so neither synchronization nor a
+confirmation can resurrect it; only an operator's edit restores it. An
+automatic retirement stays unlocked: new X evidence, a YouTube
 reservation, or the reconciler's event for an ended broadcast of the same
 event restores it. Manual operators can mark an event `manual_confirmed` with a required reason;
 that decision is separate from the LLM overlay and is what the public dashboard

@@ -251,29 +251,81 @@ func (s *Store) CreateManualEvent(ctx context.Context, input EventInput) (AdminE
 // unresolved LLM overlay untouched, none dismisses it, and manual_confirmed
 // replaces it with the operator's reason while keeping the original decision
 // time of an already confirmed cancellation.
+//
+// An update of a tombstoned event restores it; ConfirmManualEvent never does.
 func (s *Store) UpdateManualEvent(ctx context.Context, id string, input EventInput) (AdminEvent, error) {
 	tx, err := s.eventTx(ctx)
 	if err != nil {
 		return AdminEvent{}, err
 	}
 	defer tx.Rollback()
-	if err = input.validate(false); err != nil {
+	if err = saveManualEvent(ctx, tx, id, input, false); err != nil {
 		return AdminEvent{}, err
 	}
-	var title, timezone, eventType, tag, tagSource, status sql.NullString
-	var source, reason, evidence, sourceItem, at, storedPlatform, storedList sql.NullString
-	var confidence sql.NullFloat64
-	err = tx.QueryRowContext(ctx, `SELECT title,timezone,event_type,tag,tag_source,cancellation_status,cancellation_source,cancellation_reason,
- cancellation_evidence,cancellation_source_item_id,cancellation_confidence,cancellation_at,platform,platforms FROM events WHERE id=?`, id).
-		Scan(&title, &timezone, &eventType, &tag, &tagSource, &status, &source, &reason, &evidence, &sourceItem, &confidence, &at, &storedPlatform, &storedList)
+	if err = tx.Commit(); err != nil {
+		return AdminEvent{}, fmt.Errorf("%w: commit", ErrUnavailable)
+	}
+	return s.event(ctx, id)
+}
+
+// ConfirmManualEvent confirms a visible event as UpdateManualEvent saves it.
+// It reads the event and builds the input with merge in one transaction, so
+// the stored values merge reads are the ones it saves over. A missing or
+// tombstoned event is sql.ErrNoRows and merge is not called: a confirmation
+// never restores a deleted event, however it races the delete. An error from
+// merge is returned as is. merge must not use the store.
+func (s *Store) ConfirmManualEvent(ctx context.Context, id string, merge func(AdminEvent) (EventInput, error)) (AdminEvent, error) {
+	tx, err := s.eventTx(ctx)
+	if err != nil {
+		return AdminEvent{}, err
+	}
+	defer tx.Rollback()
+	current, err := scanAdminEvent(tx.QueryRowContext(ctx, `SELECT `+adminEventColumns("")+` FROM events e WHERE e.id=? AND e.deleted_at IS NULL`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return AdminEvent{}, sql.ErrNoRows
 	}
 	if err != nil {
 		return AdminEvent{}, fmt.Errorf("%w: event lookup", ErrUnavailable)
 	}
+	input, err := merge(current)
+	if err != nil {
+		return AdminEvent{}, err
+	}
+	if err = saveManualEvent(ctx, tx, id, input, true); err != nil {
+		return AdminEvent{}, err
+	}
+	if err = tx.Commit(); err != nil {
+		return AdminEvent{}, fmt.Errorf("%w: commit", ErrUnavailable)
+	}
+	return s.event(ctx, id)
+}
+
+// saveManualEvent writes an operator edit in tx. visibleOnly leaves a
+// tombstoned event alone and reports it as sql.ErrNoRows; otherwise the save
+// clears the tombstone.
+func saveManualEvent(ctx context.Context, tx *sql.Tx, id string, input EventInput, visibleOnly bool) error {
+	err := input.validate(false)
+	if err != nil {
+		return err
+	}
+	live := ""
+	if visibleOnly {
+		live = " AND deleted_at IS NULL"
+	}
+	var title, timezone, eventType, tag, tagSource, status sql.NullString
+	var source, reason, evidence, sourceItem, at, storedPlatform, storedList sql.NullString
+	var confidence sql.NullFloat64
+	err = tx.QueryRowContext(ctx, `SELECT title,timezone,event_type,tag,tag_source,cancellation_status,cancellation_source,cancellation_reason,
+ cancellation_evidence,cancellation_source_item_id,cancellation_confidence,cancellation_at,platform,platforms FROM events WHERE id=?`+live, id).
+		Scan(&title, &timezone, &eventType, &tag, &tagSource, &status, &source, &reason, &evidence, &sourceItem, &confidence, &at, &storedPlatform, &storedList)
+	if errors.Is(err, sql.ErrNoRows) {
+		return sql.ErrNoRows
+	}
+	if err != nil {
+		return fmt.Errorf("%w: event lookup", ErrUnavailable)
+	}
 	if !input.PlatformsSet && !input.linkAllowed(storedPlatforms(storedList, storedPlatform)) {
-		return AdminEvent{}, ErrEventLiveRoomURL
+		return ErrEventLiveRoomURL
 	}
 	now, raw := ISOTime(time.Now()), input.raw()
 	cancellation := []any{"none", nil, nil, nil, nil, nil, nil}
@@ -320,24 +372,25 @@ func (s *Store) UpdateManualEvent(ctx context.Context, id string, input EventInp
 	// them keeps the stored ones, now the operator's as well.
 	platforms := NormalizePlatforms(input.Platforms)
 	args = append(args, now, raw, input.PlatformsSet, PrimaryPlatform(platforms), input.PlatformsSet, EncodePlatforms(platforms), id)
-	if _, err = tx.ExecContext(ctx, `UPDATE events SET title=?,detail=?,starts_on=?,starts_at=?,ends_at=?,ends_on=?,timezone=?,time_precision=?,status=?,
+	result, err := tx.ExecContext(ctx, `UPDATE events SET title=?,detail=?,starts_on=?,starts_at=?,ends_at=?,ends_on=?,timezone=?,time_precision=?,status=?,
  event_type=?,tag=?,tag_source=?,tag_attempted_at=CASE WHEN ? THEN NULL ELSE tag_attempted_at END,url=?,provenance='manual',cancellation_status=?,cancellation_source=?,cancellation_reason=?,cancellation_evidence=?,
  cancellation_source_item_id=?,cancellation_confidence=?,cancellation_at=?,manual_locked=1,deleted_at=NULL,updated_at=?,raw_json=?,
  platform=CASE WHEN ? THEN ? ELSE platform END,platforms=CASE WHEN ? THEN ? ELSE platforms END,platforms_inferred=0,
  merged_into=CASE WHEN merge_source='rule' THEN NULL ELSE merged_into END,merge_reason=CASE WHEN merge_source='rule' THEN NULL ELSE merge_reason END,
- merged_at=CASE WHEN merge_source='rule' THEN NULL ELSE merged_at END,merge_source=CASE WHEN merge_source='rule' THEN NULL ELSE merge_source END WHERE id=?`, args...); err != nil {
-		return AdminEvent{}, fmt.Errorf("%w: event", ErrUnavailable)
+ merged_at=CASE WHEN merge_source='rule' THEN NULL ELSE merged_at END,merge_source=CASE WHEN merge_source='rule' THEN NULL ELSE merge_source END WHERE id=?`+live, args...)
+	if err != nil {
+		return fmt.Errorf("%w: event", ErrUnavailable)
+	}
+	if changed, _ := result.RowsAffected(); changed == 0 {
+		return sql.ErrNoRows
 	}
 	if err = upsertEventSource(ctx, tx, id, "manual", id, "confirmed", nullIfEmpty(input.URL), raw, now); err != nil {
-		return AdminEvent{}, fmt.Errorf("%w: source", ErrUnavailable)
+		return fmt.Errorf("%w: source", ErrUnavailable)
 	}
 	if err = bumpRevision(ctx, tx, now); err != nil {
-		return AdminEvent{}, fmt.Errorf("%w: revision", ErrUnavailable)
+		return fmt.Errorf("%w: revision", ErrUnavailable)
 	}
-	if err = tx.Commit(); err != nil {
-		return AdminEvent{}, fmt.Errorf("%w: commit", ErrUnavailable)
-	}
-	return s.event(ctx, id)
+	return nil
 }
 
 // DeleteManualEvent leaves a locked tombstone so synchronization cannot

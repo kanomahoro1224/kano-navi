@@ -34,6 +34,14 @@
 </details>
 
 <details>
+<summary><strong>Operator console</strong></summary>
+
+- Confirming an event that another operator action deletes meanwhile
+  answers not found and leaves it deleted, instead of bringing it back.
+
+</details>
+
+<details>
 <summary><strong>Runtime and development</strong></summary>
 
 - `kano-go x-archive import` adds the archive's machine translations to the

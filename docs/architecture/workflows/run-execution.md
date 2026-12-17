@@ -48,15 +48,18 @@ expiry finds the lease lost. A partial unique index allows at most one
 active run. A dispatched run has at most 20 minutes. A run stopped by that
 limit, or by a lost lease, finishes `failed` with `timeout` or
 `lease_expired` and its stopped step is retryable; only an operator's
-cancellation or a shutdown finishes it `cancelled`.
+cancellation or a shutdown finishes it `cancelled`. A time limit reached
+before a step starts, such as right after the claim or the previous step,
+fails the step that was about to start with `timeout`, still retryable, and
+blocks only the steps after it.
 
 **Retry.** A step error carries a category. `timeout`, `rate_limited` and
 `dependency_unavailable` are retryable and get one more attempt in the same
 run, five seconds later; `permanent`, `schema_failure`, `validation_failure`, `cancelled` and
-`blocked` are not. A run that reaches its time limit during that wait fails
-the waiting step with `timeout`, still retryable, and blocks only the steps
-after it; a lost lease writes nothing and leaves the run to recovery, and a
-cancellation cancels the waiting step with the rest. The final failure of `x`, `x_related`, `youtube`,
+`blocked` are not. A run that reaches its time limit during that wait
+settles the waiting step the same way as one about to start; in both cases a
+lost lease writes nothing and leaves the run to recovery, and a cancellation
+cancels the waiting step with the rest. The final failure of `x`, `x_related`, `youtube`,
 `bilibili`, `bilibili_dynamics`, `shop` or `translate` is recorded with its
 code and the run continues, finishing `partial`, or `failed` when no step
 completed; a source step that carries a

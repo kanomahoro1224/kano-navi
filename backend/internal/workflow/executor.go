@@ -261,14 +261,26 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 	}()
 	defer func() { close(stopHeartbeat); <-heartbeatDone }()
 	finished := false
+	// next is the step the run is about to start, so a stop before it starts
+	// knows which step it kept from running.
+	var next int64
 	defer func() {
-		if !finished {
-			status, code := "failed", "internal"
-			if ctx.Err() != nil {
-				status, code = stopOutcome(ctx)
-			}
-			_ = e.Store.FinishWorkflowRun(context.Background(), lease, status, code, e.Clock().UTC())
+		if finished {
+			return
 		}
+		status, code := "failed", "internal"
+		if ctx.Err() != nil {
+			status, code = stopOutcome(ctx)
+			// A time limit reached before the next step starts, such as just
+			// after the previous one succeeded, fails that step, still
+			// retryable, so an operator can retry the run instead of meeting
+			// only blocked steps. A lost lease writes nothing either way, and
+			// a step no longer pending falls back to the plain settlement.
+			if status == "failed" && next > 0 && e.Store.FailWorkflowRetryWait(context.Background(), lease, next, code, e.Clock().UTC()) == nil {
+				return
+			}
+		}
+		_ = e.Store.FinishWorkflowRun(context.Background(), lease, status, code, e.Clock().UTC())
 	}()
 	partial := false
 	completed, tolerated := 0, 0
@@ -297,6 +309,7 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 			}
 			continue
 		}
+		next = step.ID
 		success := false
 		for attempt := 1; attempt <= e.MaxAttempts; attempt++ {
 			if ctx.Err() != nil {
@@ -439,6 +452,7 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 			return run, nil
 		}
 	}
+	next = 0
 	finalStatus, finalCode := "succeeded", ""
 	if partial || tolerated > 0 {
 		finalStatus = "partial"

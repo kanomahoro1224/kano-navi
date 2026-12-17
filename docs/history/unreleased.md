@@ -47,8 +47,9 @@
 - A model's suspected cancellation that names a merged duplicate lands on the
   event it is merged into, so it shows on the boards and in the Review queue.
 - A run that reaches its time limit while a step waits for another attempt
-  after a rate limit fails that step as retryable, so the operator can retry
-  the run instead of finding every remaining step blocked.
+  after a rate limit, or before its next step starts, fails that step as
+  retryable, so the operator can retry the run instead of finding every
+  remaining step blocked.
 
 </details>
 

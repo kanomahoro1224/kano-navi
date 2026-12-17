@@ -294,9 +294,11 @@ func (s *Store) FinishWorkflowRun(ctx context.Context, l WorkflowLease, status, 
 }
 
 // FailWorkflowRetryWait fails a run that stopped, by its time limit, while
-// a step waited for its next attempt after a retryable failure. The waiting
-// step fails with code and stays retryable, so an operator can retry the
-// run; only the steps after it are blocked. A lost lease writes nothing.
+// a pending step waited to start: its next attempt after a retryable
+// failure, or its first once the step before it finished. That step fails
+// with code and stays retryable, so an operator can retry the run; only the
+// steps after it are blocked. A lost lease, or a step no longer pending,
+// writes nothing.
 func (s *Store) FailWorkflowRetryWait(ctx context.Context, l WorkflowLease, stepRow int64, code string, now time.Time) error {
 	if stepRow <= 0 || code == "" {
 		return ErrWorkflowValidation

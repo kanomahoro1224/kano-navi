@@ -22,6 +22,15 @@ func fenceSourceWrite(ctx context.Context, tx *sql.Tx) error {
 	}
 	return nil
 }
+
+// FenceSourceWrite checks, first in a write transaction of a package outside
+// this one, the workflow lease WithSourceLease put in ctx: it takes the write
+// lock and returns ErrLeaseLost when the lease's owner, generation or expiry
+// no longer holds, so a worker that lost its run cannot commit. A ctx without
+// a lease, as in an operator's command, passes.
+func FenceSourceWrite(ctx context.Context, tx *sql.Tx) error {
+	return fenceSourceWrite(ctx, tx)
+}
 func bumpRevision(ctx context.Context, tx *sql.Tx, now string) error {
 	_, err := tx.ExecContext(ctx, `INSERT INTO app_settings(key,value,updated_at) VALUES('dashboard_revision','1',?) ON CONFLICT(key) DO UPDATE SET value=CAST(MAX(0,CAST(app_settings.value AS INTEGER))+1 AS TEXT),updated_at=excluded.updated_at`, now)
 	return err

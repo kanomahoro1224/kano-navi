@@ -31,9 +31,16 @@ and never counts as successful work.
 **Lease.** Claiming a queued run takes the SQLite write lock, sets it
 `running` and writes the single `workflow_leases` row (scope `global`) with
 an owner, a generation and an expiry two minutes ahead; a heartbeat renews
-it every 40 seconds. Every step, attempt and run write, and every source
-transaction, checks owner, generation and expiry in the same transaction,
-so a worker that lost its lease cannot commit. A renewal that finds the
+it every 40 seconds. Every step, attempt and run write, every source
+transaction, and the schedule step's transactions that apply a model result
+to events or record a schedule image verdict check owner, generation and
+expiry in the same transaction, so a worker that lost its lease cannot
+commit. A schedule extraction or image check that finds its lease lost stops
+as a cancelled one does, without asking the model again. The schedule step's post states,
+stored extractions and provider status are the step's own bookkeeping, not
+public data, and are written without the check: the next scan judges every
+post again from them, and a stopped extraction restores the reprocess
+request it consumed. A renewal that finds the
 lease lost cancels the run's outbound requests; a renewal that fails to write,
 such as on a busy database, is left to the next one, and the renewal after an
 expiry finds the lease lost. A partial unique index allows at most one

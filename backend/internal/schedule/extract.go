@@ -301,14 +301,15 @@ func (r postResult) takesSlot() bool {
 }
 
 // skipPost records a skip. It keeps the stored request flag: a request stays
-// for the scan that finds the post's input ready, and one an operator made
-// after the post was read is not lost.
-func (e *Extractor) skipPost(ctx context.Context, postID, route, reason string) (postResult, error) {
+// for the scan that finds the post's input ready. A skip of a post judged
+// without a request yields to one an operator made after the post was read.
+func (e *Extractor) skipPost(ctx context.Context, postID, route, reason string, requested bool) (postResult, error) {
 	err := e.markPost(ctx, postID, stateUpdate{
-		status:        "skipped",
-		route:         route,
-		lastAttemptAt: e.nowISO(),
-		lastError:     reason,
+		status:         "skipped",
+		route:          route,
+		lastAttemptAt:  e.nowISO(),
+		lastError:      reason,
+		answersRequest: requested,
 	})
 	return postResult{status: "skipped", reason: reason}, err
 }
@@ -402,7 +403,7 @@ func (e *Extractor) execute(ctx context.Context, input candidateInput, decided d
 	route := routeForDetectionType(detectionType)
 	switch decided.disposition {
 	case dispositionSkip:
-		return e.skipPost(ctx, item.id, route, decided.reason)
+		return e.skipPost(ctx, item.id, route, decided.reason, decided.force)
 	case dispositionCached:
 		if decided.settled {
 			return postResult{status: "cached"}, nil
@@ -413,8 +414,8 @@ func (e *Extractor) execute(ctx context.Context, input candidateInput, decided d
 	case dispositionBackoff:
 		return postResult{status: "backoff"}, nil
 	}
-	for _, target := range decided.providers {
-		status, err := e.extractWithProvider(ctx, item, input.media.images, decided.fingerprint, target, detectionType, decided.inputMode, route, decided.force)
+	for i, target := range decided.providers {
+		status, err := e.extractWithProvider(ctx, item, input.media.images, decided.fingerprint, target, detectionType, decided.inputMode, route, decided.force, i == 0)
 		if err != nil {
 			return postResult{}, err
 		}
@@ -448,15 +449,22 @@ func storedMessage(err error) string {
 
 // extractWithProvider runs one provider for one post: the initial request plus
 // two retries, as the original did before failing over to the next target.
-func (e *Extractor) extractWithProvider(ctx context.Context, item post, images []cachedImage, fingerprint string, target provider, detectionType, inputMode, route string, force bool) (string, error) {
+// force says the scan judged an operator request for the post; the start of
+// the first target's call (first) consumes it. Every other write here
+// yields to a request made since (see stateUpdate), so the next scan runs
+// that request on the route it names.
+func (e *Extractor) extractWithProvider(ctx context.Context, item post, images []cachedImage, fingerprint string, target provider, detectionType, inputMode, route string, force, first bool) (string, error) {
 	version := extractorVersionFor(target, detectionType, inputMode)
-	cleared := false
-	if err := e.markPost(ctx, item.id, stateUpdate{
+	start := stateUpdate{
 		status:        "running",
 		route:         route,
 		lastAttemptAt: e.nowISO(),
-		reprocess:     &cleared,
-	}); err != nil {
+	}
+	if force && first {
+		cleared := false
+		start.reprocess, start.answersRequest = &cleared, true
+	}
+	if err := e.markPost(ctx, item.id, start); err != nil {
 		return "", err
 	}
 	running, err := e.upsertExtraction(ctx, item.extractionSource(), item.id, fingerprint, version, target.model, "running", nil, "")
@@ -465,9 +473,14 @@ func (e *Extractor) extractWithProvider(ctx context.Context, item post, images [
 	}
 	// abandon records a cancelled run instead of leaving rows in "running",
 	// and restores a consumed reprocess request so the next scan retries it.
+	// A run that consumed none keeps the stored flag.
 	abandon := func() {
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
+		var restored *bool
+		if force {
+			restored = &force
+		}
 		_, _ = e.upsertExtraction(cleanup, item.extractionSource(), item.id, fingerprint, version, target.model, "failed", nil, cancelledMessage)
 		_ = e.markPost(cleanup, item.id, stateUpdate{
 			status:           "failed",
@@ -475,7 +488,7 @@ func (e *Extractor) extractWithProvider(ctx context.Context, item post, images [
 			lastAttemptAt:    e.nowISO(),
 			lastExtractionID: running.id,
 			lastError:        cancelledMessage,
-			reprocess:        &force,
+			reprocess:        restored,
 		})
 	}
 	message := "provider request failed"
@@ -488,6 +501,12 @@ func (e *Extractor) extractWithProvider(ctx context.Context, item post, images [
 		if ctx.Err() != nil {
 			abandon()
 			return "", ctx.Err()
+		}
+		// A run that lost its workflow lease stops as a cancelled one does:
+		// another worker owns the run now.
+		if errors.Is(err, sqlite.ErrLeaseLost) {
+			abandon()
+			return "", err
 		}
 		message = storedMessage(err)
 		if attempt < attempts-1 {
@@ -599,13 +618,13 @@ func (e *Extractor) attemptExtraction(ctx context.Context, item post, images []c
 	if err = e.updateProviderStatus(ctx, target.id, "success", ""); err != nil {
 		return "", err
 	}
-	cleared := false
+	// The request this call answers was consumed when it started; one made
+	// since stays queued.
 	err = e.markPost(ctx, item.id, stateUpdate{
 		status:           status,
 		route:            route,
 		lastProcessedAt:  e.nowISO(),
 		lastExtractionID: extractionID,
-		reprocess:        &cleared,
 	})
 	return status, err
 }

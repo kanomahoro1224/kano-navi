@@ -110,9 +110,9 @@ func TestCacheHitKeepsALaterRequest(t *testing.T) {
 	}
 }
 
-// A skip keeps a request flag stored after its post was read: a request an
+// A skip yields to a request stored after its post was read: a request an
 // operator makes for a later post of the batch while the run skips an earlier
-// one stays for the next scan.
+// one stays queued for the next scan.
 func TestSkipKeepsALaterRequest(t *testing.T) {
 	f := newFixture(t)
 	f.addProvider("p-vision", protocolChat, "https://provider.example.test/v1", "model-v", `["text","image"]`)
@@ -138,7 +138,7 @@ func TestSkipKeepsALaterRequest(t *testing.T) {
 	}
 	got := f.text(`SELECT group_concat(status || '|' || reprocess_requested, ',') FROM (
 		SELECT status, reprocess_requested FROM post_llm_states ORDER BY reprocess_requested)`)
-	if got != "skipped|0,skipped|1" {
+	if got != "skipped|0,queued|1" {
 		t.Fatalf("states %q, want the later request kept", got)
 	}
 }

@@ -16,7 +16,9 @@ import (
 
 // applyExtraction writes one accepted model result in a single transaction:
 // cancellation targets are resolved first, the post's automatic events are
-// replaced, and the cancellation overlay is applied last.
+// replaced, and the cancellation overlay is applied last. Under a workflow
+// lease the transaction first checks it, and a lost lease returns
+// sqlite.ErrLeaseLost with nothing written.
 func (e *Extractor) applyExtraction(ctx context.Context, source, postID string, extractionID int64, result normalizedExtraction) error {
 	cancellations := []normalizedEvent{}
 	scheduled := []normalizedEvent{}
@@ -34,6 +36,10 @@ func (e *Extractor) applyExtraction(ctx context.Context, source, postID string, 
 		return err
 	}
 	defer tx.Rollback()
+	// A worker whose run lost its lease writes no event, evidence or revision.
+	if err = sqlite.FenceSourceWrite(ctx, tx); err != nil {
+		return err
+	}
 	targets, err := findCancellationTargets(ctx, tx, cancellations)
 	if err != nil {
 		return err

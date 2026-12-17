@@ -16,6 +16,18 @@
 </details>
 
 <details>
+<summary><strong>Synchronization and extraction</strong></summary>
+
+- A reprocess request made while the post's model call runs stays queued on
+  the route it names, whatever the call's outcome, and the next scan runs
+  it.
+- A schedule extraction whose run lost its workflow lease to a recovered
+  run writes no events, evidence, image verdict or dashboard revision, and
+  stops without asking the model again.
+
+</details>
+
+<details>
 <summary><strong>Runtime and development</strong></summary>
 
 - `kano-go x-archive import` adds the archive's machine translations to the

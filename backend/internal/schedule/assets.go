@@ -2,12 +2,14 @@ package schedule
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/yexca/kano-navi/backend/internal/digest"
 	"github.com/yexca/kano-navi/backend/internal/jsvalue"
+	"github.com/yexca/kano-navi/backend/internal/store/sqlite"
 )
 
 type assetResult struct {
@@ -146,6 +148,10 @@ func (e *Extractor) verifyAsset(ctx context.Context, assetID string, force bool)
 			if ctx.Err() != nil {
 				abandon()
 				return assetResult{}, ctx.Err()
+			}
+			// A lost workflow lease stops the check instead of asking again.
+			if errors.Is(err, sqlite.ErrLeaseLost) {
+				return assetResult{}, err
 			}
 			message = storedMessage(err)
 			if attempt < attempts-1 {

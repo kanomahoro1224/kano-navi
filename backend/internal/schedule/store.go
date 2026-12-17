@@ -656,6 +656,10 @@ func (s *postState) holds(update stateUpdate) bool {
 		return false
 	}
 	row := s.stored
+	// A write that yields to a pending request is never counted as a repeat.
+	if !update.answersRequest && row.reprocess.Int64 == 1 {
+		return false
+	}
 	same := func(stored sql.NullString, value string) bool {
 		return stored.Valid && stored.String == value
 	}
@@ -692,10 +696,11 @@ func (s *postState) holds(update stateUpdate) bool {
 }
 
 // recordFailure stores the consecutive failure count of one input and when
-// the automatic scan may try it again; an empty retryAt stops retries.
+// the automatic scan may try it again; an empty retryAt stops retries. A
+// request made during the attempts keeps the backoff it cleared.
 func (e *Extractor) recordFailure(ctx context.Context, postID, fingerprint string, count int, retryAt string) error {
 	_, err := e.db.ExecContext(ctx, `UPDATE post_llm_states SET failure_count=?,
-		failure_fingerprint=?, next_attempt_at=? WHERE post_id=?`,
+		failure_fingerprint=?, next_attempt_at=? WHERE post_id=? AND reprocess_requested=0`,
 		count, fingerprint, nullable(retryAt), postID)
 	return err
 }
@@ -726,6 +731,12 @@ type stateUpdate struct {
 	lastExtractionID int64
 	// reprocess nil keeps the stored request flag.
 	reprocess *bool
+	// answersRequest marks the start of a requested post's first model call,
+	// which consumes the request, and a requested post's skip. Every other
+	// write yields to a request made since the post was judged: it records
+	// times and extraction but keeps the request's status, route, error and
+	// backoff, with no settled stamp, so the next scan runs it.
+	answersRequest bool
 	// stamp is the input stamp a success or uncertain outcome records as the
 	// post's settled stamp; every other outcome clears it.
 	stamp string
@@ -744,7 +755,8 @@ func (u stateUpdate) settledStampFor(status string) string {
 // an update without a request flag keeps the stored one.
 // A success or uncertain outcome, cached or not, clears the failure backoff;
 // every other status keeps it. The settled stamp is the update's for a
-// success or uncertain outcome and NULL for every other.
+// success or uncertain outcome and NULL for every other. See stateUpdate for
+// a write that yields to a pending request.
 func (e *Extractor) markPost(ctx context.Context, postID string, update stateUpdate) error {
 	if postID == "" {
 		return nil
@@ -766,25 +778,29 @@ func (e *Extractor) markPost(ctx context.Context, postID string, update stateUpd
 	if update.lastExtractionID > 0 {
 		extractionID = update.lastExtractionID
 	}
+	// SET expressions read the stored row: yields sees the request found before.
+	const yields = `(?11 = 0 AND post_llm_states.reprocess_requested = 1)`
+	const clears = `(NOT ` + yields + ` AND excluded.status IN ('success', 'uncertain'))`
 	_, err := e.db.ExecContext(ctx, `INSERT INTO post_llm_states (
 			post_id, status, route, last_attempt_at, last_processed_at,
 			last_error, last_extraction_id, reprocess_requested, updated_at, settled_stamp
-		) VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, 0), ?, ?)
+		) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, COALESCE(?8, 0), ?9, ?10)
 		ON CONFLICT(post_id) DO UPDATE SET
-			status=excluded.status, route=COALESCE(excluded.route, post_llm_states.route),
+			status=CASE WHEN `+yields+` THEN post_llm_states.status ELSE excluded.status END,
+			route=CASE WHEN `+yields+` THEN post_llm_states.route ELSE COALESCE(excluded.route, post_llm_states.route) END,
 			last_attempt_at=COALESCE(excluded.last_attempt_at, post_llm_states.last_attempt_at),
 			last_processed_at=COALESCE(excluded.last_processed_at, post_llm_states.last_processed_at),
-			last_error=excluded.last_error,
+			last_error=CASE WHEN `+yields+` THEN post_llm_states.last_error ELSE excluded.last_error END,
 			last_extraction_id=COALESCE(excluded.last_extraction_id, post_llm_states.last_extraction_id),
-			reprocess_requested=COALESCE(?, post_llm_states.reprocess_requested),
+			reprocess_requested=CASE WHEN `+yields+` THEN post_llm_states.reprocess_requested ELSE COALESCE(?8, post_llm_states.reprocess_requested) END,
 			updated_at=excluded.updated_at,
-			failure_count=CASE WHEN excluded.status IN ('success', 'uncertain') THEN 0 ELSE post_llm_states.failure_count END,
-			failure_fingerprint=CASE WHEN excluded.status IN ('success', 'uncertain') THEN NULL ELSE post_llm_states.failure_fingerprint END,
-			next_attempt_at=CASE WHEN excluded.status IN ('success', 'uncertain') THEN NULL ELSE post_llm_states.next_attempt_at END,
-			settled_stamp=excluded.settled_stamp`,
+			failure_count=CASE WHEN `+clears+` THEN 0 ELSE post_llm_states.failure_count END,
+			failure_fingerprint=CASE WHEN `+clears+` THEN NULL ELSE post_llm_states.failure_fingerprint END,
+			next_attempt_at=CASE WHEN `+clears+` THEN NULL ELSE post_llm_states.next_attempt_at END,
+			settled_stamp=CASE WHEN `+yields+` THEN NULL ELSE excluded.settled_stamp END`,
 		postID, status, nullable(update.route), nullable(update.lastAttemptAt),
 		nullable(update.lastProcessedAt), nullable(update.lastError), extractionID, flag, e.nowISO(),
-		nullable(update.settledStampFor(status)), flag)
+		nullable(update.settledStampFor(status)), update.answersRequest)
 	return err
 }
 
@@ -1167,13 +1183,16 @@ func (e *Extractor) settleCachedVerdict(ctx context.Context, review *assetReview
 // the image that was sent. It never touches the manual review columns of an
 // existing row, and reports applied=false for a replaced or removed asset. A
 // verdict clears the recorded check; see keepsVerdict for a check that
-// leaves the verdict in place.
+// leaves the verdict in place. A lost workflow lease writes nothing.
 func (e *Extractor) upsertAssetReview(ctx context.Context, update reviewUpdate) (bool, error) {
 	tx, err := e.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err
 	}
 	defer tx.Rollback()
+	if err = sqlite.FenceSourceWrite(ctx, tx); err != nil {
+		return false, err
+	}
 	assetID := jsvalue.Trim(update.assetID)
 	if assetID == "" {
 		return false, nil

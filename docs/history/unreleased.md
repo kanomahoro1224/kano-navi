@@ -53,6 +53,15 @@
 </details>
 
 <details>
+<summary><strong>Synchronization and extraction</strong></summary>
+
+- A run that reaches its time limit while a step waits for another attempt
+  after a rate limit fails that step as retryable, so the operator can retry
+  the run instead of finding every remaining step blocked.
+
+</details>
+
+<details>
 <summary><strong>Runtime and development</strong></summary>
 
 - `kano-go x-archive import` adds the archive's machine translations to the

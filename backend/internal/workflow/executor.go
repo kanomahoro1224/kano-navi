@@ -89,6 +89,7 @@ type Persistence interface {
 	StartWorkflowStep(context.Context, sqlite.WorkflowLease, int64, time.Time) (int, error)
 	FinishWorkflowStep(context.Context, sqlite.WorkflowLease, int64, int, sqlite.WorkflowOutcome, bool, time.Time) error
 	FinishWorkflowRun(context.Context, sqlite.WorkflowLease, string, string, time.Time) error
+	FailWorkflowRetryWait(context.Context, sqlite.WorkflowLease, int64, string, time.Time) error
 	RequestWorkflowCancellation(context.Context, string, time.Time) error
 	WorkflowCancellationRequested(context.Context, string) (bool, error)
 	GetWorkflowRun(context.Context, string) (*sqlite.WorkflowRun, error)
@@ -378,13 +379,26 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 					return e.Store.GetWorkflowRun(context.Background(), run.ID)
 				}
 				// The next attempt waits, so it does not meet the same rate
-				// limit at once; a stop during the wait ends the run as usual.
+				// limit at once.
 				wait := time.NewTimer(e.RetryDelay)
 				select {
 				case <-ctx.Done():
 				case <-wait.C:
 				}
 				wait.Stop()
+				// The step is pending again, so a stop during the wait would
+				// leave it blocked with nothing an operator can retry. The time
+				// limit fails it, still retryable, together with the run; a lost
+				// lease writes nothing, and a cancellation ends the run as usual.
+				if ctx.Err() != nil {
+					if stopped, stopCode := stopOutcome(ctx); stopped == "failed" {
+						if err = e.Store.FailWorkflowRetryWait(context.Background(), lease, step.ID, stopCode, e.Clock().UTC()); err != nil {
+							return nil, err
+						}
+						finished = true
+						return e.Store.GetWorkflowRun(context.Background(), run.ID)
+					}
+				}
 				continue
 			}
 			if out.Status == "" {

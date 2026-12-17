@@ -290,6 +290,23 @@ func (s *Store) FinishWorkflowStep(ctx context.Context, l WorkflowLease, stepRow
 	return nil
 }
 func (s *Store) FinishWorkflowRun(ctx context.Context, l WorkflowLease, status, code string, now time.Time) error {
+	return s.finishWorkflowRun(ctx, l, 0, status, code, now)
+}
+
+// FailWorkflowRetryWait fails a run that stopped, by its time limit, while
+// a step waited for its next attempt after a retryable failure. The waiting
+// step fails with code and stays retryable, so an operator can retry the
+// run; only the steps after it are blocked. A lost lease writes nothing.
+func (s *Store) FailWorkflowRetryWait(ctx context.Context, l WorkflowLease, stepRow int64, code string, now time.Time) error {
+	if stepRow <= 0 || code == "" {
+		return ErrWorkflowValidation
+	}
+	return s.finishWorkflowRun(ctx, l, stepRow, "failed", code, now)
+}
+
+// finishWorkflowRun settles a run; waiting, when set, is the pending step
+// whose next attempt the stop interrupted.
+func (s *Store) finishWorkflowRun(ctx context.Context, l WorkflowLease, waiting int64, status, code string, now time.Time) error {
 	if workflowStatus(status, false) != status || status == "queued" || status == "running" {
 		return ErrWorkflowValidation
 	}
@@ -304,6 +321,11 @@ func (s *Store) FinishWorkflowRun(ctx context.Context, l WorkflowLease, status, 
 	var ec any
 	if code != "" {
 		ec = *workflowCode(sql.NullString{String: code, Valid: true})
+	}
+	if waiting > 0 {
+		if e = affected(tx.ExecContext(ctx, `UPDATE workflow_run_steps SET status='failed',error_code=?,retryable=1,finished_at=? WHERE id=? AND run_id=? AND status='pending'`, ec, workflowTime(now), waiting, l.RunID)); e != nil {
+			return e
+		}
 	}
 	// Pending dependent steps are blocked; cancellation has its own durable state.
 	tail := "blocked"

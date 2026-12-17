@@ -21,6 +21,8 @@
 - While the board's snapshot reads fail, a revision stream that keeps
   reconnecting waits for the 8 to 60 second backoff instead of reading the
   snapshot on every reconnect.
+- GPT-6.3-Astra joins the About page's shown development models, and
+  GPT-6.2-Sol moves behind the "+6" button.
 
 </details>
 

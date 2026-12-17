@@ -77,8 +77,9 @@ const technologyGroups = [
   {
     key: "ai",
     mono: true,
-    items: ["Claude Opus 5.5", "Gemini 4 Neon", "GPT-6.2-Sol"],
+    items: ["Claude Opus 5.5", "Gemini 4 Neon", "GPT-6.3-Astra"],
     more: [
+      "GPT-6.2-Sol",
       "Gemini 4 Hydrogen",
       "GPT-6.1-Sol",
       "Gemini 4 Carbon",

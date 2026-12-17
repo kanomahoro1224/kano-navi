@@ -242,6 +242,10 @@ func (s *Store) postArchive(ctx context.Context, start, end, account, kind strin
 	if account != "" && !accountPattern.MatchString(account) {
 		return nil, ErrInvalidAccount
 	}
+	revision, err := s.snapshotRevision(ctx)
+	if err != nil {
+		return nil, err
+	}
 	items, mixed := postItemsSQL(kind)
 	table := items + ` items`
 	conditions, bounds := []string{`instant IS NOT NULL`}, []any{}
@@ -282,6 +286,7 @@ func (s *Store) postArchive(ctx context.Context, start, end, account, kind strin
 	if err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM `+table+inRange+filter, args...).Scan(&total); err != nil {
 		return nil, dbErr(err)
 	}
+	readStep(ctx)
 	page, pageSize, totalPages := archivePaging(total, page, pageSize)
 	// A post's ID is unique among posts; a repost repeats its status's ID
 	// for each account, and may repeat a post's.
@@ -316,10 +321,6 @@ func (s *Store) postArchive(ctx context.Context, start, end, account, kind strin
 
 	// An open bound has no neighbor: julianday('') is NULL and matches nothing.
 	previous, next, err := s.adjacentDates(ctx, table, "instant", filter, filterArgs, start, end)
-	if err != nil {
-		return nil, err
-	}
-	revision, err := s.GetDashboardRevision(ctx)
 	if err != nil {
 		return nil, err
 	}

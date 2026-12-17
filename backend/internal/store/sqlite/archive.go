@@ -194,6 +194,10 @@ func (s *Store) archiveMonths(ctx context.Context, query string) ([]ArchiveMonth
 	if s == nil || s.db == nil {
 		return nil, 0, ErrUnavailable
 	}
+	revision, err := s.snapshotRevision(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
 	rows, err := s.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, 0, dbErr(err)
@@ -220,10 +224,7 @@ func (s *Store) archiveMonths(ctx context.Context, query string) ([]ArchiveMonth
 		return nil, 0, dbErr(err)
 	}
 	_ = rows.Close()
-	revision, err := s.GetDashboardRevision(ctx)
-	if err != nil {
-		return nil, 0, err
-	}
+	readStep(ctx)
 	return months, revision, nil
 }
 
@@ -269,6 +270,10 @@ func (s *Store) videoArchive(ctx context.Context, start, end, category string, p
 	if category != "" && !validVideoCategory(category) {
 		return nil, ErrInvalidVideoCategory
 	}
+	revision, err := s.snapshotRevision(ctx)
+	if err != nil {
+		return nil, err
+	}
 	const instant = videoInstant
 	conditions, bounds := []string{instant + ` IS NOT NULL`}, []any{}
 	if start != "" {
@@ -308,6 +313,7 @@ func (s *Store) videoArchive(ctx context.Context, start, end, category string, p
 	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM videos`+inRange+filter, args...).Scan(&total); err != nil {
 		return nil, dbErr(err)
 	}
+	readStep(ctx)
 	page, pageSize, totalPages := archivePaging(total, page, pageSize)
 	probe, err := s.LiveProbeSettings(ctx)
 	if err != nil {
@@ -383,10 +389,6 @@ func (s *Store) videoArchive(ctx context.Context, start, end, category string, p
 	}
 	// An open bound has no neighbor: julianday('') is NULL and matches nothing.
 	previous, next, err := s.adjacentDates(ctx, "videos", instant, " AND "+publicVideoScope+filter, filterArgs, start, end)
-	if err != nil {
-		return nil, err
-	}
-	revision, err := s.GetDashboardRevision(ctx)
 	if err != nil {
 		return nil, err
 	}

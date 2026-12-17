@@ -12,6 +12,12 @@
   something of the account's, so an account whose posts X no longer has gets
   no empty card while those posts are hidden.
 - The All view's Shorts rail on phones holds four cards instead of six.
+- An update that lands while the board, the calendar, an archive or the
+  Works page is being read is picked up by the next reload instead of being
+  missed until the following change.
+- The board's latest post is always one of the board's own accounts': with
+  none, it shows no latest post rather than a promoted one.
+- The schedule shows a broadcast on air at the same moment the board does.
 
 </details>
 

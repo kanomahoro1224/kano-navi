@@ -142,6 +142,31 @@ func TestDashboardPostsLeaveOutArchiveOnlyAccounts(t *testing.T) {
 	}
 }
 
+// A promoted post is never latestPost: with no own post at all the summary
+// has none, while the board still lists the promoted post.
+func TestLatestPostIsNeverAPromotedPost(t *testing.T) {
+	now := time.Date(2026, 10, 28, 0, 0, 0, 0, time.UTC)
+	path := testutil.NewSnapshot(t)
+	testutil.Exec(t, path, `INSERT INTO app_settings(key,value,updated_at) VALUES ('x_accounts','["board"]','')`)
+	at := now.Add(-time.Hour).Format(time.RFC3339Nano)
+	testutil.Exec(t, path, `INSERT INTO posts (id,source,account_handle,text,published_at,url,promoted_at) VALUES ('promoted','x','related','promoted',?,'https://example.invalid/promoted',?)`, at, at)
+	store, err := OpenReadOnly(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	dashboard, err := store.GetDashboard(context.Background(), 3, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dashboard.Posts) != 1 || dashboard.Posts[0].ID != "promoted" {
+		t.Fatalf("board posts=%+v, want the promoted post", dashboard.Posts)
+	}
+	if dashboard.Summary.LatestPost != nil {
+		t.Fatalf("latest post=%s, want none", dashboard.Summary.LatestPost.ID)
+	}
+}
+
 // The board and the archive mark the X posts X no longer has that they
 // list while the operator shows them, and no other post: one X still has, an
 // operator-shown one keeps the mark, and only an X post can carry it.

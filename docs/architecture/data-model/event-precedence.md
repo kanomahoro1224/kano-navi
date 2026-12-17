@@ -19,8 +19,15 @@ that decision is separate from the LLM overlay and is what the public dashboard
 uses as a definitive cancellation. Editing or confirming an event that carries
 an `llm_suspected` overlay keeps the overlay and its evidence unless the
 operator explicitly dismisses it (`none`) or replaces it with a manual decision.
-LLM matching compares start instants, so `Z` and `+09:00` offsets refer to the
-same event. The dashboard hides tombstones, keeps cancelled rows visible with
+A model's cancellation matches an event on the same Japan date and, when
+both carry one, the same start instant, so `Z` and `+09:00` offsets refer to
+the same event; of those it takes the one with the same normalized title, or
+the only one of the day. A [merged](duplicate-merging.md) duplicate matches
+by its own title and times but stands for the event at the end of its merge
+chain, so the overlay lands on the entry the boards and the Review queue show,
+never on a hidden duplicate, and the rows of one shown event count once. A
+match on two shown events, or a title match on a duplicate whose shown event
+is deleted, selects nothing. The dashboard hides tombstones, keeps cancelled rows visible with
 their reason/evidence, and labels visible automatic/manual events.
 
 A duplicate of the same activity is hidden by a merge decision rather than
@@ -41,7 +48,9 @@ activities. Replacing a source's events and retiring its missing evidence
 happen in one transaction. An automatic, unlocked event retires when that
 transaction leaves it no active source evidence, whether the post no longer
 lists it or its evidence moved to another identity, such as an entry that gains
-or drops a YouTube link; a paired Bilibili upload keeps no entry alive. An event
+or drops a YouTube link; a paired Bilibili upload keeps no entry alive. The
+merges into a retired event are released as a manual delete releases them
+(see [Duplicate merging](duplicate-merging.md)). An event
 without any evidence row left is restorable like one whose evidence was retired.
 Evidence a post attached to a locked event (an operator's edit or tombstone)
 stays there whatever identity the entry takes later, so a deleted activity does

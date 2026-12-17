@@ -144,8 +144,8 @@ archive and its month index, MCP, the console's lists, counts and failures,
 extraction, translation, refresh and the schedule-image check. Its active
 `event_sources` rows are retired as an extraction that no longer names them
 retires them: an automatic, unlocked event left without active evidence is
-retired, which releases the rule merges into it, while an event with other
-active evidence stays and a manual or locked event keeps its row and
+retired, which releases the rule and operator merges into it, while an event
+with other active evidence stays and a manual or locked event keeps its row and
 decisions (see [Event precedence](event-precedence.md)). A model's suspected
 cancellation that the post raised is withdrawn; an operator's confirmed
 cancellation stays. A promoted post, another account's post or a post

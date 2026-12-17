@@ -17,12 +17,17 @@ reservation refresh, keep the merge. `merge_source` names the owner:
   merge points at a merged event. Deleting an event, or retiring it
   automatically when its last source evidence goes, releases the rule merges
   into it in the same transaction, so a duplicate older than the
-  reconciler's window is shown again.
+  reconciler's window is shown again. When a retired event returns, the
+  reconciler merges such a duplicate into it again if both are in its
+  window.
 - `manual`: an operator decision (`merge_reason` `manual`), which the rules
   never change. `merge_source = manual` with a null `merged_into` is an undone
-  merge; the reconciler never merges that event again. Deleting the target
-  undoes an operator merge into it (`merge_reason` `unmerged_from:<id>`), so
-  no entry stays hidden behind a tombstone.
+  merge; the reconciler never merges that event again. Deleting the target,
+  or retiring it automatically when its last source evidence goes, undoes an
+  operator merge into it (`merge_reason` `unmerged_from:<id>`), so no entry
+  stays hidden behind a tombstone. The undone merge stays undone when a
+  retired target returns: the entry stays shown until the operator merges it
+  again.
 - Any other owner is left untouched by the rules in the same way, and its
   merges stay when their target is deleted.
 

@@ -42,6 +42,17 @@
 </details>
 
 <details>
+<summary><strong>Synchronization and extraction</strong></summary>
+
+- An event retired automatically when its posts stop listing it, or when its
+  post is deleted, also undoes the operator's merges into it, as deleting it
+  does, so a merged entry is shown again instead of staying hidden behind it.
+- A model's suspected cancellation that names a merged duplicate lands on the
+  event it is merged into, so it shows on the boards and in the Review queue.
+
+</details>
+
+<details>
 <summary><strong>Runtime and development</strong></summary>
 
 - `kano-go x-archive import` adds the archive's machine translations to the

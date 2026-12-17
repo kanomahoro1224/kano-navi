@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/yexca/kano-navi/backend/internal/jsvalue"
@@ -154,32 +155,84 @@ func normalizedCancellationTitle(value string) string {
 }
 
 // findCancellationTargets resolves each cancellation candidate to at most one
-// active event: same Japan date, same instant when both carry one, then an
-// exact title match or the only event of that day. Ambiguity selects nothing.
+// shown event: same Japan date, same instant when both carry one, then an
+// exact title match or the only event of that day. A merged row matches as
+// itself but stands for the event it is merged into, followed to the end of
+// its chain, so the overlay lands on the entry the boards and the Review
+// queue show; rows of the same shown event count once. A row whose chain ends
+// at a deleted or missing event, or loops, stands for no event: an exact
+// match on it selects nothing, and it does not count as an event of the day.
+// Ambiguity selects nothing.
 func findCancellationTargets(ctx context.Context, q queryer, candidates []normalizedEvent) ([]string, error) {
 	type activeEvent struct {
 		id       string
+		root     string
 		title    string
 		startsOn string
 		startsAt string
 	}
-	rows, err := q.QueryContext(ctx, `SELECT id, title, starts_on, starts_at FROM events WHERE deleted_at IS NULL`)
+	type storedEvent struct {
+		activeEvent
+		mergedInto string
+		deleted    bool
+	}
+	rows, err := q.QueryContext(ctx, `SELECT id, title, starts_on, starts_at, merged_into, deleted_at IS NOT NULL FROM events`)
 	if err != nil {
 		return nil, err
 	}
-	active := []activeEvent{}
+	stored := map[string]*storedEvent{}
+	order := []string{}
 	for rows.Next() {
-		var event activeEvent
-		var title, startsOn, startsAt sql.NullString
-		if err = rows.Scan(&event.id, &title, &startsOn, &startsAt); err != nil {
+		event := &storedEvent{}
+		var title, startsOn, startsAt, mergedInto sql.NullString
+		if err = rows.Scan(&event.id, &title, &startsOn, &startsAt, &mergedInto, &event.deleted); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		event.title, event.startsOn, event.startsAt = title.String, startsOn.String, startsAt.String
-		active = append(active, event)
+		event.mergedInto = mergedInto.String
+		stored[event.id] = event
+		order = append(order, event.id)
 	}
 	if err = errors.Join(rows.Err(), rows.Close()); err != nil {
 		return nil, err
+	}
+	// rootOf follows merged_into to the shown event, or reports none.
+	rootOf := func(event *storedEvent) (string, bool) {
+		seen := map[string]bool{}
+		for event.mergedInto != "" {
+			if seen[event.id] {
+				return "", false
+			}
+			seen[event.id] = true
+			next, ok := stored[event.mergedInto]
+			if !ok {
+				return "", false
+			}
+			event = next
+		}
+		return event.id, !event.deleted
+	}
+	active := []activeEvent{}
+	for _, id := range order {
+		event := stored[id]
+		if event.deleted {
+			continue
+		}
+		if root, ok := rootOf(event); ok {
+			event.root = root
+		}
+		active = append(active, event.activeEvent)
+	}
+	// roots lists the distinct shown events of the matched rows.
+	roots := func(events []activeEvent) []string {
+		found := []string{}
+		for _, event := range events {
+			if event.root != "" && !slices.Contains(found, event.root) {
+				found = append(found, event.root)
+			}
+		}
+		return found
 	}
 	targets := []string{}
 	for _, candidate := range candidates {
@@ -214,11 +267,12 @@ func findCancellationTargets(ctx context.Context, q queryer, candidates []normal
 				}
 			}
 		}
+		exactRoots, dayRoots := roots(exact), roots(sameDate)
 		switch {
-		case len(exact) == 1:
-			targets = append(targets, exact[0].id)
-		case len(sameDate) == 1:
-			targets = append(targets, sameDate[0].id)
+		case len(exactRoots) == 1:
+			targets = append(targets, exactRoots[0])
+		case len(exact) == 0 && len(dayRoots) == 1:
+			targets = append(targets, dayRoots[0])
 		}
 	}
 	return targets, nil
@@ -355,35 +409,6 @@ func postEvidenceEvents(ctx context.Context, tx *sql.Tx, source, postID string) 
 		ids = append(ids, id)
 	}
 	return ids, errors.Join(rows.Err(), rows.Close())
-}
-
-// retireUnsupported retires an automatic, unlocked event that has no active
-// announcing evidence left, and releases the rule merges into it.
-func retireUnsupported(ctx context.Context, tx *sql.Tx, eventID, timestamp string) error {
-	var remaining int
-	// An upload the release was paired with is not an announcement: it
-	// keeps no retired entry alive.
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM event_sources WHERE event_id=? AND deleted_at IS NULL AND source<>'bilibili-video'`, eventID).Scan(&remaining); err != nil {
-		return err
-	}
-	if remaining > 0 {
-		return nil
-	}
-	retired, err := tx.ExecContext(ctx, `UPDATE events SET deleted_at=?, updated_at=?
-		WHERE id=? AND deleted_at IS NULL AND provenance='automatic' AND manual_locked=0`, timestamp, timestamp, eventID)
-	if err != nil {
-		return err
-	}
-	// As with a manual delete, the rule merges into a retired event are
-	// released, so a duplicate outside the reconciler's window is not left
-	// hidden behind it.
-	if count, _ := retired.RowsAffected(); count > 0 {
-		if _, err = tx.ExecContext(ctx, `UPDATE events SET merged_into=NULL, merge_source=NULL, merge_reason=NULL, merged_at=NULL
-			WHERE merged_into=? AND merge_source='rule'`, eventID); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // replaceAutomaticEvents mirrors replaceAutomaticEventsForSource for the
@@ -539,7 +564,7 @@ func (e *Extractor) replaceAutomaticEvents(ctx context.Context, tx *sql.Tx, sour
 			continue
 		}
 		seen[eventID] = true
-		if err = retireUnsupported(ctx, tx, eventID, timestamp); err != nil {
+		if _, err = sqlite.RetireUnsupportedEvent(ctx, tx, eventID, timestamp); err != nil {
 			return err
 		}
 	}

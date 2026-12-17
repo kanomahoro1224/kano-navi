@@ -357,8 +357,8 @@ func LiveScheduleAssetSQL(a string) string {
 // retirePostEvidence retires every active event evidence of a removed post
 // as the extractor retires evidence a new result no longer names: an
 // automatic, unlocked event left without active evidence is retired and the
-// rule merges into it are released, while a manual or locked event keeps
-// its row and state.
+// merges into it are released (see RetireUnsupportedEvent), while a manual or
+// locked event keeps its row and state.
 func retirePostEvidence(ctx context.Context, tx *sql.Tx, source, id, now string) error {
 	rows, err := tx.QueryContext(ctx, `SELECT DISTINCT event_id FROM event_sources WHERE source=? AND source_item_id=? AND deleted_at IS NULL`, source, id)
 	if err != nil {
@@ -380,22 +380,8 @@ func retirePostEvidence(ctx context.Context, tx *sql.Tx, source, id, now string)
 		return err
 	}
 	for _, event := range events {
-		var remaining int
-		// An upload a release was paired with keeps no retired entry alive.
-		if err = tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM event_sources WHERE event_id=? AND deleted_at IS NULL AND source<>'bilibili-video'`, event).Scan(&remaining); err != nil {
+		if _, err = RetireUnsupportedEvent(ctx, tx, event, now); err != nil {
 			return err
-		}
-		if remaining > 0 {
-			continue
-		}
-		retired, retireErr := tx.ExecContext(ctx, `UPDATE events SET deleted_at=?,updated_at=? WHERE id=? AND deleted_at IS NULL AND provenance='automatic' AND manual_locked=0`, now, now, event)
-		if retireErr != nil {
-			return retireErr
-		}
-		if count, _ := retired.RowsAffected(); count > 0 {
-			if _, err = tx.ExecContext(ctx, `UPDATE events SET merged_into=NULL,merge_source=NULL,merge_reason=NULL,merged_at=NULL WHERE merged_into=? AND merge_source='rule'`, event); err != nil {
-				return err
-			}
 		}
 	}
 	return nil

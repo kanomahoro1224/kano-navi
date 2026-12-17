@@ -38,7 +38,12 @@ resends the current revision. A refused stream, or three errors without a
 message between them, hands over to revision polling every 30 seconds; the
 stream is tried again after five minutes of polling. Failed requests back off
 through 8/16/32/60 seconds. Failed first loads and failed reloads retry
-snapshots, preserving a previously loaded snapshot. A hidden page closes the
+snapshots, preserving a previously loaded snapshot. While reads fail, a pushed
+revision starts no read of its own, so a stream that keeps reconnecting and
+resending the same revision cannot shorten the backoff: the next read is a
+snapshot read at the backoff's time, and once a read succeeds a pushed
+revision that differs from its snapshot's is read after the usual random
+delay. A manual refresh reads at once. A hidden page closes the
 stream and pauses its timer; becoming visible reopens the stream, whose first
 message is the current revision, and visibility/focus events coalesce into a
 prompt check while respecting failure backoff and a one-second minimum gap.

@@ -18,18 +18,9 @@
 - The board's latest post is always one of the board's own accounts': with
   none, it shows no latest post rather than a promoted one.
 - The schedule shows a broadcast on air at the same moment the board does.
-
-</details>
-
-<details>
-<summary><strong>Synchronization and extraction</strong></summary>
-
-- A reprocess request made while the post's model call runs stays queued on
-  the route it names, whatever the call's outcome, and the next scan runs
-  it.
-- A schedule extraction whose run lost its workflow lease to a recovered
-  run writes no events, evidence, image verdict or dashboard revision, and
-  stops without asking the model again.
+- While the board's snapshot reads fail, a revision stream that keeps
+  reconnecting waits for the 8 to 60 second backoff instead of reading the
+  snapshot on every reconnect.
 
 </details>
 
@@ -44,17 +35,17 @@
 <details>
 <summary><strong>Synchronization and extraction</strong></summary>
 
+- A reprocess request made while the post's model call runs stays queued on
+  the route it names, whatever the call's outcome, and the next scan runs
+  it.
+- A schedule extraction whose run lost its workflow lease to a recovered
+  run writes no events, evidence, image verdict or dashboard revision, and
+  stops without asking the model again.
 - An event retired automatically when its posts stop listing it, or when its
   post is deleted, also undoes the operator's merges into it, as deleting it
   does, so a merged entry is shown again instead of staying hidden behind it.
 - A model's suspected cancellation that names a merged duplicate lands on the
   event it is merged into, so it shows on the boards and in the Review queue.
-
-</details>
-
-<details>
-<summary><strong>Synchronization and extraction</strong></summary>
-
 - A run that reaches its time limit while a step waits for another attempt
   after a rate limit fails that step as retryable, so the operator can retry
   the run instead of finding every remaining step blocked.

@@ -128,7 +128,7 @@
 
 .site-brand {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   min-width: 0;
   align-items: center;
   gap: 10px;
@@ -148,6 +148,7 @@
 
 .site-brand-copy {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 6px;
   line-height: 1.1;
@@ -158,6 +159,10 @@
   font-size: 18px;
   font-weight: 800;
   letter-spacing: 0.01em;
+  /* Short of room, the name gives way before the links and controls do. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The unofficial mark sits beside the name, centered on it. */
@@ -175,6 +180,7 @@
 
 .site-pages {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 2px;
   margin-inline: auto;
@@ -207,6 +213,7 @@
 
 .site-header-end {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
 }
@@ -230,10 +237,24 @@
   letter-spacing: 0.12em;
 }
 
-@media (max-width: 900px) {
+/*
+ * The English header, the widest, needs about 1000px with the clock and the
+ * mark, 830px without them and 740px with closer links.
+ */
+@media (max-width: 1020px) {
   .site-brand-copy small,
   .site-clock {
     display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .site-header-inner {
+    gap: 8px;
+  }
+
+  .site-pages a {
+    padding-inline: 8px;
   }
 }
 
@@ -269,16 +290,11 @@
 }
 
 /*
- * The localized site name needs about 650px beside the page links, so narrow
- * screens show the name alone and fold the links into the seal menu.
+ * Screens with no room for the links beside the name show the name alone and
+ * fold the links into the seal menu.
  */
-@media (max-width: 680px) {
-  .site-header-inner {
-    gap: 8px;
-  }
-
+@media (max-width: 760px) {
   .site-brand {
-    flex: 0 1 auto;
     margin-right: auto;
   }
 
@@ -286,15 +302,8 @@
     display: none;
   }
 
-  .site-brand-copy {
-    min-width: 0;
-  }
-
   .site-brand-copy strong {
-    overflow: hidden;
     font-size: 16px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .site-menu-button {

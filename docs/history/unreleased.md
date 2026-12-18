@@ -9,5 +9,7 @@
 - In wide windows the posts timeline keeps its own column while the month
   index loads or when it cannot be read, instead of being squeezed into the
   narrow one beside it.
+- The language and theme buttons stay on screen at tablet widths, where the
+  page links pushed them past the edge.
 
 </details>

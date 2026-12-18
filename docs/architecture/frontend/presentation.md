@@ -63,7 +63,8 @@ with printed sleeves, without the uploads it marks wholly deleted, and no
 newer block. The five
 public pages share `src/site/`: `site-shell.tsx` (header with page navigation and
 Japan clock, footer, skip link, section title, empty and loading states;
-narrow screens show the site name and fold the page links into a menu behind
+at 1020px and below the clock and the unofficial mark are left out, and at
+760px and below the page links fold into a menu behind
 the `kano-seal.tsx` deer seal; the footer is the fan-made and unaffiliated
 line with Notes and Back to top as icons),
 `site-notice.tsx` (the site's one notice, the same on every page, which

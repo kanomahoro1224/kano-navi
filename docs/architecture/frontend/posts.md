@@ -25,7 +25,8 @@ archive-only ones that hold an item of some kind, and the Bilibili mids, the
 same for every kind) and their avatars. Until it arrives
 the page shows the last index it knew for the kind, or without one stand-ins
 for the rail and the account button; a failed read keeps the known index, and
-without one offers a retry. While another kind's index loads, the
+without one shows a retry above the timeline, the same one when the items
+failed too. While another kind's index loads, the
 rail keeps the one it showed, faded. The items read through `useArchive`
 from the kind's timeline of
 [`/api/posts`](../public-api/calendar-and-archives.md#bounded-public-archives), following the index's

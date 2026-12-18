@@ -4,6 +4,7 @@ export const postMessages = {
   "zh-CN": {
     "media.unavailable": "图片暂不可用",
     "error.api": "暂时无法连接本地 API，页面保留当前内容。",
+    "error.more": "未能读取更多内容。",
     "common.retry": "重试",
     "common.refreshing": "读取中",
     "common.timezoneShort": "JST",
@@ -17,6 +18,7 @@ export const postMessages = {
     "feed.deletedOnX": "已从 X 删除",
     "feed.repostedBy": "{accounts} 转发了",
     "feed.empty": ({ days }: { days: any }) => `最近 ${days} 天没有新的动态。`,
+    "feed.unavailable": "动态暂时无法读取。",
     "feed.lastSeen": "最近的一条",
     "feed.filter": "按账号筛选",
     "feed.likes": "喜欢",
@@ -66,6 +68,7 @@ export const postMessages = {
     "media.unavailable": "画像は準備中です",
     "error.api":
       "ローカル API に接続できません。現在の表示内容はそのまま残ります。",
+    "error.more": "続きを読み込めませんでした。",
     "common.retry": "再試行",
     "common.refreshing": "読み込み中",
     "common.timezoneShort": "JST",
@@ -80,6 +83,7 @@ export const postMessages = {
     "feed.repostedBy": "{accounts} がリポスト",
     "feed.empty": ({ days }: { days: any }) =>
       `直近 ${days} 日間の新しいポストはありません。`,
+    "feed.unavailable": "投稿を読み込めませんでした。",
     "feed.lastSeen": "最後のポスト",
     "feed.filter": "アカウントで絞り込む",
     "feed.likes": "いいね",
@@ -129,6 +133,7 @@ export const postMessages = {
     "media.unavailable": "Image not available yet",
     "error.api":
       "The local API is unreachable. The page keeps what it already shows.",
+    "error.more": "Could not load more.",
     "common.retry": "Retry",
     "common.refreshing": "Loading",
     "common.timezoneShort": "JST",
@@ -143,6 +148,7 @@ export const postMessages = {
     "feed.repostedBy": "Reposted by {accounts}",
     "feed.empty": ({ days }: { days: any }) =>
       `No new posts in the last ${days} days.`,
+    "feed.unavailable": "Posts could not be loaded.",
     "feed.lastSeen": "Most recent post",
     "feed.filter": "Filter by account",
     "feed.likes": "Likes",

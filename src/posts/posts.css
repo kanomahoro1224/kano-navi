@@ -764,6 +764,11 @@ button.posts-map-cell:focus-visible {
   outline-offset: 2px;
 }
 
+/* A failed read's notice stands clear of the posts under it. */
+.posts-column .inline-alert {
+  margin: 0 0 22px;
+}
+
 /* The timeline: a heading per month and a date beside each day's posts. */
 .posts-column {
   max-width: 680px;

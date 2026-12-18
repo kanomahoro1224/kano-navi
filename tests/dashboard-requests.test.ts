@@ -662,13 +662,23 @@ test("dashboard hook recovers, coordinates requests and releases its resources",
         try {
           await fixture.respond(0, unsupported(1))
           assert.ok(fixture.current().error)
+          assert.equal(fixture.current().isUnavailable, true)
           assert.notEqual(
             fixture.current().dashboard.profile.displayName,
             "Snapshot 1",
           )
+          // The retry under way does not bring the loading placeholders back.
           await fixture.tick(8000)
+          assert.equal(fixture.current().isUnavailable, true)
+          assert.equal(fixture.current().isLoading, false)
           await fixture.respond(1, snapshot(1))
           assert.equal(fixture.current().error, null)
+          assert.equal(fixture.current().isUnavailable, false)
+          // A profile without a cached avatar keeps the site's portrait.
+          assert.equal(
+            fixture.current().dashboard.profile.avatarUrl,
+            "/assets/kano-avatar.jpg",
+          )
           assert.equal(
             fixture.current().dashboard.profile.displayName,
             "Snapshot 1",
@@ -677,6 +687,7 @@ test("dashboard hook recovers, coordinates requests and releases its resources",
           await act(async () => void fixture.current().reload())
           await fixture.respond(2, missing)
           assert.ok(fixture.current().error)
+          assert.equal(fixture.current().isUnavailable, false)
           assert.equal(
             fixture.current().dashboard.profile.displayName,
             "Snapshot 1",

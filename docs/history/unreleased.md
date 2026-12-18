@@ -11,5 +11,12 @@
   narrow one beside it.
 - The language and theme buttons stay on screen at tablet widths, where the
   page links pushed them past the edge.
+- When the board's first read fails, it says the schedule, posts and videos
+  could not be loaded instead of that there are none.
+- A failed read of more posts, videos or schedule entries says so beside the
+  load button, which retries it.
+- When the posts page cannot read its month index it offers a retry, and one
+  retry covers the index and the posts.
+- The profile card shows the site's portrait while no avatar is cached.
 
 </details>

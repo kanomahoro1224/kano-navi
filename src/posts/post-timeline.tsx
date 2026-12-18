@@ -82,6 +82,7 @@ export function PostTimeline({
   archive,
   isLoading,
   error,
+  moreFailed,
   onRetry,
   onLoadMore,
   onNewer,
@@ -100,6 +101,8 @@ export function PostTimeline({
   archive: ArchiveSnapshot<PostArchiveItem> | null
   isLoading: boolean
   error: Error | null
+  /** The error is the next page's, which the load button reports. */
+  moreFailed: boolean
   onRetry: () => unknown
   onLoadMore: () => unknown
   onNewer: () => void
@@ -245,7 +248,7 @@ export function PostTimeline({
       ref={listRef}
     >
       <ArchiveState
-        error={error}
+        error={moreFailed ? null : error}
         onRetry={onRetry}
         loading={false}
         empty={false}
@@ -356,6 +359,7 @@ export function PostTimeline({
         <ArchiveMore
           hasNext={archive.hasNext}
           isLoading={isLoading}
+          failed={moreFailed}
           label={t("posts.loadMore")}
           onLoadMore={onLoadMore}
           auto={{ failed: Boolean(error), loaded: archive.items.length }}

@@ -35,6 +35,8 @@ export function useArchive<T>(
     snapshot: ArchiveSnapshot<T> | null
     isLoading: boolean
     error: Error | null
+    /** The error is a failed read of the next page, below the loaded ones. */
+    moreFailed: boolean
     /** The snapshot is a remembered one this hook has not read yet. */
     restored: boolean
   }>(() => {
@@ -47,6 +49,7 @@ export function useArchive<T>(
       snapshot: restored,
       isLoading: false,
       error: null,
+      moreFailed: false,
       restored: Boolean(restored),
     }
   })
@@ -94,70 +97,82 @@ export function useArchive<T>(
       snapshot,
       isLoading: false,
       error: null,
+      moreFailed: false,
       restored: false,
     })
   }
 
-  const load = useCallback(async () => {
-    const current = requestRef.current
-    const currentKey = keyRef.current
-    if (!current || !currentKey) return
-    requestedTargetRef.current = refreshTargetRef.current
-    const loaded =
-      stateRef.current.key === currentKey ? stateRef.current.snapshot : null
-    setState((value) =>
-      value.key === currentKey
-        ? { ...value, isLoading: true }
-        : {
-            key: currentKey,
-            snapshot: null,
-            isLoading: true,
-            error: null,
-            restored: false,
-          },
-    )
-    // A refresh rereads the run it has loaded, from its first page. A timeline
-    // from a chosen month first reads the page after the month's too, so the
-    // month always has enough below it to scroll to the top.
-    const first = loaded?.firstPage ?? current.startPage ?? 1
-    const through = loaded ? loaded.page : current.startPage ? first + 1 : 1
-    let firstPage = null as ArchiveSnapshot<T> | null
-    try {
-      const read = await scope.run("archive", (signal) =>
-        readLoadedPages(
-          async (page) => {
-            const answer = await readPage(current, page, signal)
-            if (page === 1) firstPage = answer
-            return answer
-          },
-          loaded,
-          (before, page) => ({
-            ...page,
-            firstPage: before.firstPage ?? before.page,
-            items: [...before.items, ...page.items],
-          }),
-          first,
-          through,
-        ),
+  // `more` marks a reread that a request for the next page turned into.
+  const load = useCallback(
+    async (more = false) => {
+      const current = requestRef.current
+      const currentKey = keyRef.current
+      if (!current || !currentKey) return
+      requestedTargetRef.current = refreshTargetRef.current
+      const loaded =
+        stateRef.current.key === currentKey ? stateRef.current.snapshot : null
+      setState((value) =>
+        value.key === currentKey
+          ? { ...value, isLoading: true }
+          : {
+              key: currentKey,
+              snapshot: null,
+              isLoading: true,
+              error: null,
+              moreFailed: false,
+              restored: false,
+            },
       )
-      if (keyRef.current !== currentKey) return
-      // The first read names its page: a shorter timeline clamps it.
-      settle(
-        currentKey,
-        current,
-        { ...read, firstPage: read.firstPage ?? read.page },
-        firstPage,
-      )
-    } catch (caught) {
-      const error = caught instanceof Error ? caught : new Error(String(caught))
-      if (
-        scope.active &&
-        keyRef.current === currentKey &&
-        error.name !== "AbortError"
-      )
-        setState((value) => ({ ...value, isLoading: false, error }))
-    }
-  }, [scope])
+      // A refresh rereads the run it has loaded, from its first page. A timeline
+      // from a chosen month first reads the page after the month's too, so the
+      // month always has enough below it to scroll to the top.
+      const first = loaded?.firstPage ?? current.startPage ?? 1
+      const through = loaded ? loaded.page : current.startPage ? first + 1 : 1
+      let firstPage = null as ArchiveSnapshot<T> | null
+      try {
+        const read = await scope.run("archive", (signal) =>
+          readLoadedPages(
+            async (page) => {
+              const answer = await readPage(current, page, signal)
+              if (page === 1) firstPage = answer
+              return answer
+            },
+            loaded,
+            (before, page) => ({
+              ...page,
+              firstPage: before.firstPage ?? before.page,
+              items: [...before.items, ...page.items],
+            }),
+            first,
+            through,
+          ),
+        )
+        if (keyRef.current !== currentKey) return
+        // The first read names its page: a shorter timeline clamps it.
+        settle(
+          currentKey,
+          current,
+          { ...read, firstPage: read.firstPage ?? read.page },
+          firstPage,
+        )
+      } catch (caught) {
+        const error =
+          caught instanceof Error ? caught : new Error(String(caught))
+        if (
+          scope.active &&
+          keyRef.current === currentKey &&
+          error.name !== "AbortError"
+        )
+          setState((value) => ({
+            ...value,
+            isLoading: false,
+            error,
+            moreFailed: more,
+          }))
+      }
+    },
+    [scope],
+  )
 
   const loadMore = useCallback(async () => {
     const current = requestRef.current
@@ -180,7 +195,7 @@ export function useArchive<T>(
         next.revision !== snapshot.revision ||
         next.page !== snapshot.page + 1
       ) {
-        await load()
+        await load(true)
         return
       }
       settle(currentKey, current, {
@@ -195,7 +210,12 @@ export function useArchive<T>(
         keyRef.current === currentKey &&
         error.name !== "AbortError"
       )
-        setState((value) => ({ ...value, isLoading: false, error }))
+        setState((value) => ({
+          ...value,
+          isLoading: false,
+          error,
+          moreFailed: true,
+        }))
     }
   }, [scope, load])
 
@@ -256,7 +276,12 @@ export function useArchive<T>(
         keyRef.current === currentKey &&
         error.name !== "AbortError"
       )
-        setState((value) => ({ ...value, isLoading: false, error }))
+        setState((value) => ({
+          ...value,
+          isLoading: false,
+          error,
+          moreFailed: false,
+        }))
     }
   }, [scope])
 
@@ -295,12 +320,14 @@ export function useArchive<T>(
     void load()
   }, [refreshTarget, state.isLoading, load, scope])
 
+  const reload = useCallback(() => load(), [load])
   const current = state.key === key ? state : null
   return {
     archive: current?.snapshot || null,
     isLoading: Boolean(key) && (!current || current.isLoading),
     error: current?.error || null,
-    reload: load,
+    moreFailed: Boolean(current?.error && current.moreFailed),
+    reload,
     loadMore,
     loadNewer,
   }

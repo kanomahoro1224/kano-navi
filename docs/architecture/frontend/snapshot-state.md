@@ -19,6 +19,10 @@ it or, on failure, leaves it shown with the error. A stored snapshot without
 the supported projection version is not used. Without a usable stored snapshot the stage shows its placeholder, which
 has a full ticket's shape (the 16:9 art band and a stub with a two-line
 title, three lines at 640px and below), so the usual ticket fills it in place.
+When the first read fails with no snapshot to show (`isUnavailable`), the
+ticket, the post wall and the video shelf say they could not load instead of
+showing their empty states, the counts read as dashes and the source icons
+are left out; this stays through the retries until a read succeeds.
 
 While the page is visible the coordinator keeps an `EventSource` on the
 [revision stream](../public-api/snapshot.md#revision-stream). A pushed revision that
@@ -195,7 +199,10 @@ phase or form chip, the tag chip and platform links: four columns, three or
 two as the dialog narrows. The next page loads once the load button comes
 within 600 px of the visible area (an `IntersectionObserver` on the dialog
 body), and the button stays for keyboards; after a failed read only the button
-loads again. A polite status line counts the loaded and total videos. Loaded
+loads again. A failed read of the next page (`moreFailed` from `useArchive`)
+is reported beside that button, which then reads Retry; any other failure
+keeps its alert above the list. The month schedule and the posts timeline
+report theirs the same way. A polite status line counts the loaded and total videos. Loaded
 pages stay in memory until the dialog closes; months out of view skip layout
 and paint (`content-visibility: auto`) and the cards are memoized, so a
 change of the scrolled-to month renders no card again. In the

@@ -115,6 +115,7 @@ export function PostsApp() {
   // No index to show yet, and its read has not failed: stand-ins hold the
   // rail's and the account menu's places.
   const indexPending = !railIndex && indexRevision === undefined
+  const indexFailed = Boolean(indexError && !index)
 
   usePageMeta(t("posts.metaTitle"), t("posts.metaDescription"))
 
@@ -163,6 +164,11 @@ export function PostsApp() {
   const archive = useArchive<PostArchiveItem>(request, indexRevision)
   const posts = archive.archive as ArchiveSnapshot<PostArchiveItem> | null
   const firstPage = posts?.firstPage ?? 1
+  const reloadArchive = archive.reload
+  const retryReads = useCallback(() => {
+    if (indexFailed) retryIndex()
+    void reloadArchive()
+  }, [indexFailed, retryIndex, reloadArchive])
 
   const loadedMonths = useMemo(
     () => [
@@ -379,7 +385,7 @@ export function PostsApp() {
             {railIndex?.months.length ? (
               <aside
                 className={`posts-rail${index ? "" : " is-stale"}`}
-                aria-busy={!index || undefined}
+                aria-busy={(!index && !indexFailed) || undefined}
               >
                 {accountProps ? <AccountBand {...accountProps} /> : null}
                 <ActivityMap
@@ -419,7 +425,8 @@ export function PostsApp() {
                   t={t}
                 />
               </div>
-              {indexError && !index && !posts ? (
+              {/* The timeline's own error, when it has one, retries both. */}
+              {indexFailed && (!archive.error || archive.moreFailed) ? (
                 <ArchiveState
                   error={indexError}
                   onRetry={retryIndex}
@@ -430,29 +437,27 @@ export function PostsApp() {
                   locale={locale}
                   t={t}
                 />
-              ) : (
-                <PostTimeline
-                  archive={posts}
-                  isLoading={archive.isLoading || !request}
-                  error={archive.error}
-                  onRetry={archive.reload}
-                  onLoadMore={archive.loadMore}
-                  onNewer={firstPage > 1 ? archive.loadNewer : showNewest}
-                  monthCounts={monthCounts}
-                  jump={jump}
-                  onVisibleMonth={setVisible}
-                  onVisibleDay={setVisibleDay}
-                  emptyTitle={t(emptyTitles[kind])}
-                  avatarUrl={kanoAvatar}
-                  accountAvatars={
-                    posts?.accountAvatars ?? index?.accountAvatars
-                  }
-                  locale={locale}
-                  now={now}
-                  t={t}
-                  onOpenMedia={openImages}
-                />
-              )}
+              ) : null}
+              <PostTimeline
+                archive={posts}
+                isLoading={archive.isLoading || !request}
+                error={archive.error}
+                moreFailed={archive.moreFailed}
+                onRetry={retryReads}
+                onLoadMore={archive.loadMore}
+                onNewer={firstPage > 1 ? archive.loadNewer : showNewest}
+                monthCounts={monthCounts}
+                jump={jump}
+                onVisibleMonth={setVisible}
+                onVisibleDay={setVisibleDay}
+                emptyTitle={t(emptyTitles[kind])}
+                avatarUrl={kanoAvatar}
+                accountAvatars={posts?.accountAvatars ?? index?.accountAvatars}
+                locale={locale}
+                now={now}
+                t={t}
+                onOpenMedia={openImages}
+              />
             </div>
           </div>
         </section>

@@ -69,12 +69,19 @@ export function hasSupportedProjection(
   return payload?.projection?.version === PROJECTION_VERSION
 }
 
-/** A snapshot payload over the defaults, as the board renders it. */
+/**
+ * A snapshot payload over the defaults, as the board renders it. A profile
+ * without a cached avatar keeps the site's own portrait.
+ */
 export function mergeSnapshot(payload: SupportedSnapshot): Dashboard {
   return {
     ...emptyDashboard,
     ...payload,
-    profile: { ...fallbackProfile, ...(payload.profile || {}) },
+    profile: {
+      ...fallbackProfile,
+      ...(payload.profile || {}),
+      avatarUrl: payload.profile?.avatarUrl || fallbackProfile.avatarUrl,
+    },
     summary: { ...emptyDashboard.summary, ...(payload.summary || {}) },
     meta: { ...emptyDashboard.meta, ...(payload.meta || {}) },
   }

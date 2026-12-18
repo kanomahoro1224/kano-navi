@@ -102,6 +102,7 @@ export function DashboardApp() {
     dashboard,
     snapshotVersion,
     isLoading,
+    isUnavailable,
     error,
     reload,
     calendar,
@@ -339,11 +340,13 @@ export function DashboardApp() {
   const { profile, summary, meta } = dashboard
   const windowDays = meta.postWindowDays || POST_WINDOW_DAYS
   const syncState = syncStateFor(meta, now)
-  const counts = summary.counts || {
-    posts: dashboard.posts.length,
-    upcomingEvents: 0,
-    videos: dashboard.videos.length,
-  }
+  const counts = isUnavailable
+    ? null
+    : summary.counts || {
+        posts: dashboard.posts.length,
+        upcomingEvents: 0,
+        videos: dashboard.videos.length,
+      }
 
   return (
     <div className="site board" id="top">
@@ -354,7 +357,7 @@ export function DashboardApp() {
         {error ? (
           <div className="inline-alert board-alert" role="status">
             <WifiOff aria-hidden="true" />
-            <span>{t("error.api")}</span>
+            <span>{t(isUnavailable ? "error.unavailable" : "error.api")}</span>
             <button type="button" className="pill-button" onClick={refresh}>
               {t("common.retry")}
             </button>
@@ -370,8 +373,9 @@ export function DashboardApp() {
           counts={counts}
           postWindowDays={windowDays}
           videoWindowDays={VIDEO_WINDOW_DAYS}
-          syncState={syncState}
+          syncState={isUnavailable ? { sources: [] } : syncState}
           isLoading={isLoading}
+          isUnavailable={isUnavailable}
           locale={locale}
           now={now}
           t={t}
@@ -418,6 +422,7 @@ export function DashboardApp() {
           accountAvatars={dashboard.accountAvatars}
           windowDays={windowDays}
           isLoading={isLoading}
+          isUnavailable={isUnavailable}
           locale={locale}
           now={now}
           t={t}
@@ -430,6 +435,7 @@ export function DashboardApp() {
           projection={dashboard.projection}
           focus={dashboard.focus}
           isLoading={isLoading}
+          isUnavailable={isUnavailable}
           onOpenArchive={openVideoArchive}
           locale={locale}
           now={now}
@@ -517,6 +523,7 @@ export function DashboardApp() {
               archive={archive.archive as ArchiveSnapshot<ScheduleEvent> | null}
               isLoading={archive.isLoading}
               error={archive.error}
+              moreFailed={archive.moreFailed}
               onRetry={archive.reload}
               onLoadMore={archive.loadMore}
               onJump={setArchiveMonth}
@@ -530,6 +537,7 @@ export function DashboardApp() {
               archive={videoArchive}
               isLoading={archive.isLoading}
               error={archive.error}
+              moreFailed={archive.moreFailed}
               onRetry={archive.reload}
               onLoadMore={archive.loadMore}
               monthCounts={archiveMonthCounts}

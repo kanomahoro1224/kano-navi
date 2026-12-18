@@ -566,6 +566,7 @@ function NextTicket({
   projection,
   liveNow,
   isLoading,
+  isUnavailable,
   locale,
   now,
   t,
@@ -574,6 +575,7 @@ function NextTicket({
   projection: Dashboard["projection"]
   liveNow: Dashboard["liveNow"]
   isLoading: boolean
+  isUnavailable: boolean
   locale: Locale
   now: number
   t: Translator
@@ -599,8 +601,12 @@ function NextTicket({
       <div className="ticket is-empty">
         <div className="ticket-stub">
           <p className="kicker">{t("spotlight.next")}</p>
-          <p className="ticket-title">{t("spotlight.none")}</p>
-          <p className="ticket-note">{t("spotlight.noneHint")}</p>
+          <p className="ticket-title">
+            {t(isUnavailable ? "spotlight.unavailable" : "spotlight.none")}
+          </p>
+          {isUnavailable ? null : (
+            <p className="ticket-note">{t("spotlight.noneHint")}</p>
+          )}
         </div>
       </div>
     )
@@ -629,6 +635,9 @@ function NextTicket({
   )
 }
 
+/** The counts beside the profile; null when no snapshot could be read. */
+type BoardCounts = { posts: number; upcomingEvents: number; videos: number }
+
 function ProfileCard({
   profile,
   resources,
@@ -640,7 +649,7 @@ function ProfileCard({
 }: {
   profile: Profile
   resources: Dashboard["resources"]
-  counts: { posts: number; upcomingEvents: number; videos: number }
+  counts: BoardCounts | null
   postWindowDays: number
   videoWindowDays: number
   syncState: SyncState
@@ -701,25 +710,25 @@ function ProfileCard({
                 href: "#schedule",
                 Icon: CalendarDays,
                 label: t("stats.upcoming"),
-                count: counts.upcomingEvents,
+                count: counts?.upcomingEvents,
               },
               {
                 href: "#feed",
                 Icon: MessageSquare,
                 label: t("stats.posts", { days: postWindowDays }),
-                count: counts.posts,
+                count: counts?.posts,
               },
               {
                 href: "#videos",
                 Icon: Play,
                 label: t("stats.videos", { days: videoWindowDays }),
-                count: counts.videos,
+                count: counts?.videos,
               },
             ].map(({ href, Icon, label, count }) => (
               <li key={href}>
                 <a href={href} title={label}>
                   <Icon aria-hidden="true" />
-                  <strong>{count}</strong>
+                  <strong>{count ?? "—"}</strong>
                   <span className="sr-only"> {label}</span>
                 </a>
               </li>
@@ -771,11 +780,13 @@ export function NowStage(props: {
   /** An unannounced live broadcast no schedule entry shows. */
   liveNow?: Dashboard["liveNow"]
   resources: Dashboard["resources"]
-  counts: { posts: number; upcomingEvents: number; videos: number }
+  counts: BoardCounts | null
   postWindowDays: number
   videoWindowDays: number
   syncState: SyncState
   isLoading: boolean
+  /** The first read failed and there is no snapshot to show. */
+  isUnavailable?: boolean
   locale: Locale
   now: number
   t: Translator
@@ -802,6 +813,7 @@ export function NowStage(props: {
         projection={projection}
         liveNow={liveNow ?? null}
         isLoading={isLoading}
+        isUnavailable={Boolean(props.isUnavailable)}
         locale={locale}
         now={now}
         t={t}

@@ -850,6 +850,7 @@ export function PostWall({
   accountAvatars,
   windowDays,
   isLoading,
+  isUnavailable = false,
   locale,
   now,
   t,
@@ -865,6 +866,8 @@ export function PostWall({
   accountAvatars?: Record<string, string | null>
   windowDays: number
   isLoading: boolean
+  /** The first read failed and there are no known posts to show. */
+  isUnavailable?: boolean
   locale: Locale
   now: number
   t: Translator
@@ -924,6 +927,8 @@ export function PostWall({
 
       {isLoading ? (
         <Placeholder lines={5} />
+      ) : isUnavailable ? (
+        <EmptyNote title={t("feed.unavailable")} />
       ) : visible.length ? (
         <div
           className={`post-wall${packing ? " is-packed" : ""}`}

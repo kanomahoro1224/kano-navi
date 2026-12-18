@@ -38,12 +38,14 @@ import { itemTime } from "./blocks"
 import { KindMenu, KindTabs } from "./kind-tabs"
 import { postsHref, usePostsLocation, type PostsView } from "./navigation"
 import { PostTimeline } from "./post-timeline"
+import { AccountMenuSkeleton, RailSkeleton } from "./skeletons"
 import { monthCount, nearestMonth } from "./timeline"
 import "@/dashboard/styles/base.css"
 import "@/dashboard/styles/posts.css"
 import "@/dashboard/styles/month-dialogs.css"
 import "./posts.css"
 import "./post-blocks.css"
+import "./skeletons.css"
 
 interface ViewerImage {
   url: string
@@ -110,6 +112,9 @@ export function PostsApp() {
   const shownIndexRef = useRef(index)
   if (index) shownIndexRef.current = index
   const railIndex = index ?? shownIndexRef.current
+  // No index to show yet, and its read has not failed: stand-ins hold the
+  // rail's and the account menu's places.
+  const indexPending = !railIndex && indexRevision === undefined
 
   usePageMeta(t("posts.metaTitle"), t("posts.metaDescription"))
 
@@ -330,7 +335,11 @@ export function PostsApp() {
           </h1>
 
           <div className="posts-bar">
-            {accountProps ? <AccountMenu {...accountProps} /> : null}
+            {accountProps ? (
+              <AccountMenu {...accountProps} />
+            ) : indexPending ? (
+              <AccountMenuSkeleton chosen={Boolean(account)} />
+            ) : null}
             <ArchiveMonthBar
               monthStart={shownMonth ? monthFromKey(shownMonth) : thisMonth}
               onMonthChange={(month) => chooseMonth(monthKeyOf(month))}
@@ -382,6 +391,8 @@ export function PostsApp() {
                   t={t}
                 />
               </aside>
+            ) : indexPending ? (
+              <RailSkeleton />
             ) : null}
             <div className="posts-column" ref={timelineRef}>
               {/*

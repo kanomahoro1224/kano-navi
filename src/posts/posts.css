@@ -557,8 +557,12 @@
     display: grid;
   }
 
-  /* Back at its top, the column bar stands just under the site header. */
+  /*
+   * The timeline keeps its column without a rail beside it. Back at its
+   * top, the column bar stands just under the site header.
+   */
   .posts-layout > .posts-column {
+    grid-column: 2;
     scroll-margin-top: 60px;
   }
 
@@ -598,8 +602,7 @@
  */
 .posts-timeline.is-newest
   > section.posts-month:first-of-type
-  > .posts-month-head,
-.posts-month.is-skeleton > .posts-month-head {
+  > .posts-month-head {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -888,36 +891,6 @@ button.posts-map-cell:focus-visible {
   border-left-color: color-mix(in oklab, var(--berry) 45%, transparent);
 }
 
-/* The first load holds a month's place: its heading, then a day of cards. */
-.posts-month.is-skeleton .posts-month-head {
-  /* A heading line of text, as the bars alone hold no line's height. */
-  min-height: calc(1.2em + 11px);
-  align-items: center;
-}
-
-.posts-skeleton-bar {
-  display: inline-block;
-  height: 0.8em;
-  border-radius: 6px;
-  background: var(--sunken);
-}
-
-.posts-skeleton-bar.is-month {
-  width: 7.5em;
-}
-
-.posts-skeleton-bar.is-count {
-  width: 3.5em;
-  font-size: 12px;
-}
-
-.posts-month.is-skeleton .posts-day-date {
-  width: 32px;
-  height: 40px;
-  border-radius: 8px;
-  background: var(--sunken);
-}
-
 /*
  * Pictures keep the column's pace: a lone one stands no taller than
  * --posts-media-tallest, narrowing to keep its shape, and three or four
@@ -996,14 +969,5 @@ button.posts-map-cell:focus-visible {
   .posts-day-weekday {
     margin-top: 0;
     font-size: 12px;
-  }
-
-  .posts-month.is-skeleton .posts-day-date {
-    width: 64px;
-    height: 16px;
-  }
-
-  .posts-month.is-skeleton .posts-day-date::after {
-    content: none;
   }
 }

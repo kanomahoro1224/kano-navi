@@ -23,8 +23,9 @@ it, and the newest month leaves the address without one.
 index, the accounts the page offers (the X handles, the board's then the
 archive-only ones that hold an item of some kind, and the Bilibili mids, the
 same for every kind) and their avatars. Until it arrives
-the page shows the last index it knew for the kind; a failed read keeps that
-one, and without one offers a retry. While another kind's index loads, the
+the page shows the last index it knew for the kind, or without one stand-ins
+for the rail and the account button; a failed read keeps the known index, and
+without one offers a retry. While another kind's index loads, the
 rail keeps the one it showed, faded. The items read through `useArchive`
 from the kind's timeline of
 [`/api/posts`](../public-api/calendar-and-archives.md#bounded-public-archives), following the index's
@@ -113,7 +114,10 @@ from a rule at its left. A month that starts a year below a later one opens
 with that year in large figures under a gingham strip (decorative, since the
 month heading names the year). A lone image stands at most 440px tall, narrowing to keep
 its frame's shape, and three or four images share a 3:2 frame. Until the
-first page arrives, skeleton posts hold the column's place. Images open in
+first page arrives, a few days of skeleton posts hold the column's place. The
+stand-ins (`skeletons.tsx`) take the class names of the parts they stand for,
+so they follow those parts' sizes, and the timeline keeps its column whether
+or not the rail is there. Images open in
 the site's media viewer.
 
 ### Kinds, Replies, Threads and Reposts

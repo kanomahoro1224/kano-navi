@@ -13,14 +13,11 @@ import {
   ArchiveMore,
   ArchiveState,
 } from "@/dashboard/components/archive-dialog"
-import {
-  ARCHIVE_SKELETON,
-  PostSkeleton,
-} from "@/dashboard/components/post-wall"
 import { formatLongDate, formatMonth, formatWeekday } from "@/dashboard/format"
 import { blockSize, groupBlocksByDay } from "./blocks"
 import { PostBlock } from "./post-block"
 import { RepostGroup } from "./repost-group"
+import { TimelineSkeleton } from "./skeletons"
 
 /** How far below the viewport's top a month header still counts as shown. */
 const VISIBLE_MONTH_OFFSET = 140
@@ -257,22 +254,7 @@ export function PostTimeline({
         locale={locale}
         t={t}
       />
-      {!archive && isLoading ? (
-        <div className="posts-month is-skeleton" aria-hidden="true">
-          <div className="posts-month-head">
-            <span className="posts-skeleton-bar is-month" />
-            <span className="posts-skeleton-bar is-count" />
-          </div>
-          <div className="posts-day">
-            <span className="posts-day-date" />
-            <div className="posts-day-list">
-              {ARCHIVE_SKELETON.slice(0, 4).map((card, index) => (
-                <PostSkeleton key={index} {...card} />
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {!archive && isLoading ? <TimelineSkeleton /> : null}
       {archive && !archive.items.length ? (
         <EmptyNote title={emptyTitle} />
       ) : null}

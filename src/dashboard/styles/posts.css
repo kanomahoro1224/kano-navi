@@ -652,25 +652,6 @@ a.post-quote.is-unavailable:hover {
   height: 14px;
 }
 
-/* A stand-in card while the posts page loads. */
-.post-note.is-skeleton .placeholder {
-  padding: 0;
-}
-
-.post-skeleton-media {
-  display: block;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-md);
-  background: linear-gradient(
-    90deg,
-    var(--sunken),
-    color-mix(in oklab, hsl(var(--muted)) 40%, transparent),
-    var(--sunken)
-  );
-  background-size: 200% 100%;
-  animation: placeholder-shine 1.4s ease-in-out infinite;
-}
-
 /* A platform mark in an account filter, such as bilibili's. */
 .segmented .account-mark {
   display: inline-block;

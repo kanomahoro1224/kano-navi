@@ -11,15 +11,16 @@ function parts(version: string) {
 
 /**
  * Reports whether a Node version meets the engines range. The project states
- * its floor as ">=major.minor.patch"; any other form is a configuration
- * error rather than a pass.
+ * it as "^major.minor.patch", its floor within one release line; any other
+ * form is a configuration error rather than a pass.
  */
 export function satisfiesEngine(version: string, range: string) {
-  const floor = /^>=\s*(\S+)$/.exec(range.trim())
+  const floor = /^\^(\S+)$/.exec(range.trim())
   if (!floor) throw new Error(`unsupported engines range ${range}`)
   const have = parts(version)
   const need = parts(floor[1])
-  for (let i = 0; i < 3; i++) {
+  if (have[0] !== need[0]) return false
+  for (let i = 1; i < 3; i++) {
     if (have[i] !== need[i]) return have[i] > need[i]
   }
   return true

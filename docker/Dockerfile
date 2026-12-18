@@ -4,7 +4,7 @@
 # and backend stages run on the build machine and Go cross-compiles for the
 # target, so a multi-platform build (linux/amd64, linux/arm64) needs no
 # emulation.
-FROM --platform=$BUILDPLATFORM node:24.22.1-bookworm-slim AS frontend
+FROM --platform=$BUILDPLATFORM node:24.24.0-bookworm-slim AS frontend
 
 WORKDIR /app
 
@@ -62,7 +62,7 @@ RUN apt-get update \
 
 # Node for the development image, on its own platform rather than the build
 # machine's.
-FROM node:24.22.1-bookworm-slim AS node
+FROM node:24.24.0-bookworm-slim AS node
 
 # Development: the Go toolchain builds and runs the backend, Vite serves the
 # frontend with hot reload and proxies /api, /media and /mcp to it.
@@ -94,7 +94,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
 
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
-FROM node:24.22.1-bookworm-slim AS runtime
+FROM node:24.24.0-bookworm-slim AS runtime
 
 ENV APP_MODE=production \
     PORT=7657 \

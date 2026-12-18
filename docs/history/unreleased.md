@@ -20,3 +20,14 @@
 - The profile card shows the site's portrait while no avatar is cached.
 
 </details>
+
+<details>
+<summary><strong>Runtime and development</strong></summary>
+
+- CI and the Docker images use Node 24.24.0, with the security fixes released
+  since 24.22.1.
+- `make node-check` accepts only the Node 24 line from 24.24.0. Node 26
+  before 26.15.1 has a critical `JSON.parse` flaw (CVE-2026-143945) that
+  Node 24 does not.
+
+</details>

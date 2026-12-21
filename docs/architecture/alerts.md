@@ -31,19 +31,28 @@ whether its recovery is delivered.
 | Rule                   | Subject                                              | Holds while                                                                                                      | Parameter         | Default      |
 | ---------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------- | ------------ |
 | `run_failed_streak`    | source, or `live`                                    | the latest N finished runs of an enabled source schedule, or of the live-status probe, are `failed` or `blocked` | runs, 1–20 (3)    | on, warning  |
-| `source_stale`         | `x`, `youtube`, `bilibili`, `shop`                   | an enabled schedule's source has had no successful read for N hours                                              | hours, 1–168 (24) | on, warning  |
+| `source_stale`         | source                                               | an enabled schedule's source has had no successful read for N hours                                              | hours, 1–168 (24) | on, warning  |
 | `login_expired`        | `bilibili`                                           | the Bilibili login is checked and expired                                                                        |                   | on, critical |
 | `login_refresh_failed` | `bilibili`                                           | the stored Bilibili login's latest refresh check failed, other than as expired                                   |                   | on, warning  |
 | `secrets_unreadable`   | `llm`, `proxy`, `web_bot_auth`, `alerts`, `bilibili` | a stored secret of that area no longer decrypts                                                                  |                   | on, critical |
 
 - A streak counts runs finished in the last seven days, newest first, and
   stops at the first `succeeded` or `partial` run; `cancelled` runs do not
-  count. A schedule the operator turned off is left out, and so is the
-  live-status probe when it does not run in the process.
-- Freshness is the source's `meta.sourceFetchedAt` (see
-  [Failure and freshness](../operations/reliability.md#failure-and-freshness)).
-  A source never read counts from its schedule's last change. A source
-  disabled by `SKIP_*` is left out.
+  count. A source run whose read failed is `failed` even though the steps
+  after the read completed (see
+  [Retry](workflows/run-execution.md)), so a source that keeps failing
+  holds the rule. A schedule the operator turned off is left out, and so is
+  the live-status probe when it does not run in the process.
+- Freshness is the source's `meta.sourceFetchedAt` for `x`, `youtube`,
+  `bilibili` and `shop` (see
+  [Failure and freshness](../operations/reliability.md#failure-and-freshness)),
+  the latest successful related-account read for `x_related`, and the
+  dynamics listing's last success for `bilibili_dynamics`, as the console's
+  Sources page shows them. `x_related` is checked only while a related
+  account is configured, and `bilibili_dynamics` only while the Bilibili
+  login is stored and not found expired: without them their steps are
+  skipped. A source never read counts from its schedule's last change. A
+  source disabled by `SKIP_*` is left out.
 - `secrets_unreadable` checks enabled model providers, outbound proxies, the
   stored Web Bot Auth key, the stored Bilibili login, and the alert channels
   and heartbeat themselves.
@@ -103,7 +112,7 @@ keeps them.
 Every message is fixed English text built from the rule, the subject's
 display name and the incident's detail, with the opening (and recovery) time
 in Asia/Tokyo, for example "X runs are failing / The last 3 runs failed
-(x_source_failed)." A channel with the console link adds
+(dependency_unavailable)." A channel with the console link adds
 `<origin>/admin#<view>`, where the origin is `ADMIN_ORIGIN`, else
 `PUBLIC_ORIGIN`; without either no link is added. Messages never carry raw
 errors, paths, source item IDs, run IDs or secrets.

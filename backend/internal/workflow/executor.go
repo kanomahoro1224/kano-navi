@@ -3,6 +3,7 @@ package workflow
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -285,14 +286,25 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 	partial := false
 	completed, tolerated := 0, 0
 	toleratedCode := ""
-	for _, step := range run.Steps {
-		if step.Status == "succeeded" {
-			completed++
-			continue
+	// sources counts the run's source reads and sourceFailed those whose
+	// failure was tolerated: a run whose every read failed is failed, even
+	// when the processing steps after them completed.
+	sources, sourceFailed := 0, 0
+	sourceCode := ""
+	tolerateSource := func(stepID, code string) {
+		if isSourceStep(stepID) {
+			sources++
+			sourceFailed++
+			sourceCode = code
 		}
-		if step.Status == "partial" {
-			partial = true
+	}
+	for _, step := range run.Steps {
+		if step.Status == "succeeded" || step.Status == "partial" {
+			partial = partial || step.Status == "partial"
 			completed++
+			if isSourceStep(step.StepID) {
+				sources++
+			}
 			continue
 		}
 		// A manual fetch reads only through the method it names, so its failure
@@ -307,6 +319,7 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 			if step.ErrorCode != nil && *step.ErrorCode != "" {
 				toleratedCode = *step.ErrorCode
 			}
+			tolerateSource(step.StepID, toleratedCode)
 			continue
 		}
 		next = step.ID
@@ -380,7 +393,10 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 				if (!retry || attempt == e.MaxAttempts) && outStatus == "failed" && tolerate {
 					e.record(run.ID, step.StepID, map[string]any{"error": code})
 					tolerated++
-					toleratedCode = code
+					// A run keeps an error category, not a source's own code,
+					// which its step's result records.
+					toleratedCode = runCode(execErr)
+					tolerateSource(step.StepID, toleratedCode)
 					success = true
 					break
 				}
@@ -424,6 +440,7 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 			if out.Status == "failed" && tolerate {
 				tolerated++
 				toleratedCode = "permanent"
+				tolerateSource(step.StepID, toleratedCode)
 				success = true
 				break
 			}
@@ -443,6 +460,9 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 				partial = true
 			}
 			completed++
+			if isSourceStep(step.StepID) {
+				sources++
+			}
 			success = true
 			break
 		}
@@ -457,14 +477,34 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 	if partial || tolerated > 0 {
 		finalStatus = "partial"
 	}
-	if tolerated > 0 && completed == 0 {
+	switch {
+	case tolerated > 0 && completed == 0:
 		finalStatus, finalCode = "failed", toleratedCode
+	case sources > 0 && sourceFailed == sources:
+		// Reconcile and the processing steps work on what is already stored;
+		// their completion does not make a run whose reads all failed partial.
+		finalStatus, finalCode = "failed", sourceCode
 	}
 	if err = e.Store.FinishWorkflowRun(ctx, lease, finalStatus, finalCode, e.Clock().UTC()); err != nil {
 		return nil, err
 	}
 	finished = true
 	return e.Store.GetWorkflowRun(context.Background(), run.ID)
+}
+
+// runCode is the error category a run records for a tolerated step error.
+func runCode(err error) string {
+	var se *StepError
+	if errors.As(err, &se) && se.Category != "" {
+		return string(se.Category)
+	}
+	return "internal"
+}
+
+// isSourceStep reports a step that reads a source on a timer: x, x_related,
+// youtube, bilibili, bilibili_dynamics or shop.
+func isSourceStep(stepID string) bool {
+	return slices.Contains(sqlite.ScheduleSources, stepID)
 }
 
 // errLeaseLost is the cause of a run context stopped because another owner

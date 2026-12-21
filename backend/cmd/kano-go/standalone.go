@@ -293,6 +293,21 @@ func alertSignals(store *sqlite.Store, run pipeline, key string, keys *keyadmin.
 			}
 			return adapter.Login(ctx, state).RefreshError, nil
 		}
+		// The dynamics listing reads only with a login that is not known to
+		// be expired; without one its step is skipped.
+		signals.BilibiliDynamics = func(ctx context.Context) (*string, bool, error) {
+			state, err := store.BilibiliState(ctx, adapter.Options.Account)
+			if err != nil {
+				return nil, false, err
+			}
+			status := adapter.LoginStatus(ctx, state)
+			var last *string
+			if at := state.Dynamics.LastSuccessAt; !at.IsZero() {
+				value := sqlite.ISOTime(at)
+				last = &value
+			}
+			return last, status == "signed_in" || status == "unchecked", nil
+		}
 		signals.Secrets["bilibili"] = adapter.Logins.Unreadable
 	}
 	return signals

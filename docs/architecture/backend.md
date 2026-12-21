@@ -59,7 +59,7 @@ through `scripts/run-app.mjs`. In the image, `docker compose run --rm kano sync`
 `/app/data`.
 
 `kano-go sync` uses the same executor and SQLite single-flight reservation as
-the service. If the service is already synchronizing, the command reports a
+the service, and exits 1 unless its run finishes succeeded or partial. If the service is already synchronizing, the command reports a
 busy queue instead of starting a second run.
 
 ## Development
@@ -200,8 +200,9 @@ share the SQLite single-flight reservation, so a second start answers `409`
 with `busy` and the active run.
 
 Jobs survive a restart and are recovered. Every job reports per-step progress.
-A failed X or YouTube step is recorded and the remaining steps still run; the
-job finishes as partial, or failed when no step succeeded. A manual fetch is
+A failed source step is recorded and the remaining steps still run; the
+job finishes as partial, or failed when every source read or every step
+failed (see [Retry](workflows/run-execution.md)). A manual fetch is
 the exception: its method's failure fails the job. Steps disabled
 through `SKIP_X`, `SKIP_YOUTUBE`, `SKIP_MEDIA` or `SKIP_LLM` are recorded as
 skipped. Each step's counters are merged into the job's `sync_runs.counts_json`

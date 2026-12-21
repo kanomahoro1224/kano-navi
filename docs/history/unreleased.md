@@ -1,6 +1,15 @@
 # Unreleased
 
 <details>
+<summary><strong>Upgrade notes</strong></summary>
+
+- A run whose every source read failed finishes `failed` instead of
+  `partial`, with the failure's category as its code, and `kano-go sync`
+  then exits 1. Such a run no longer advances the board's `meta.fetchedAt`.
+
+</details>
+
+<details>
 <summary><strong>Public pages</strong></summary>
 
 - While the posts page loads, its placeholders match the page they stand for:
@@ -25,6 +34,17 @@
   page and MCP once the reference archive records it as deleted on X, as the
   own accounts' deleted posts do; an operator's show keeps it, marked as
   deleted on X, and the console names when X lost it.
+
+</details>
+
+<details>
+<summary><strong>Operator console</strong></summary>
+
+- The failing-runs alert opens for a source whose scheduled reads keep
+  failing; its runs used to count as partial because the steps after the
+  read completed.
+- The stale-source alert also checks the related X accounts while one is
+  configured, and the Bilibili dynamics while the Bilibili login can read.
 
 </details>
 

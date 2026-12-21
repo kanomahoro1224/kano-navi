@@ -61,9 +61,13 @@ settles the waiting step the same way as one about to start; in both cases a
 lost lease writes nothing and leaves the run to recovery, and a cancellation
 cancels the waiting step with the rest. The final failure of `x`, `x_related`, `youtube`,
 `bilibili`, `bilibili_dynamics`, `shop` or `translate` is recorded with its
-code and the run continues, finishing `partial`, or `failed` when no step
-completed; a source step that carries a
-[manual fetch](manual-fetches.md) is the exception. Any
+code and the run continues, finishing `partial`. It finishes `failed`
+instead when no step completed, or when every source step it ran failed:
+`media`, `schedule`, `translate` and `reconcile` work on what is already
+stored, so their completion does not make a run that read nothing partial.
+The run records the failure's category, such as `dependency_unavailable`,
+as its code; the step's result keeps the source's own code. A source step
+that carries a [manual fetch](manual-fetches.md) is the exception. Any
 other final failure ends the run and marks its pending steps `blocked`.
 `POST /api/admin/runs/{id}/retry` requeues a `failed`, `partial` or
 `blocked` run while no other run is active, when it has a retryable failed
@@ -180,7 +184,11 @@ A source with a timer:
 
 - `backend/internal/store/sqlite/source_schedules.go`: `ScheduleSources`, in
   catalog order, and `defaultScheduleInterval` or `SourceScheduleBounds` when
-  their defaults do not fit.
+  their defaults do not fit. The executor reads it to tell a run's source
+  steps (`isSourceStep`).
+- `backend/internal/alerts/rules.go`: `freshSources`, the sources the
+  `source_stale` alert checks, with the freshness time `staleSources` reads
+  for each.
 - `backend/internal/workflow/scheduler.go`: `SourceChains`, the steps that
   its timer and Run now submit.
 - `backend/internal/store/sqlite/source_chain.go`: `chainMethods`, its
@@ -210,10 +218,8 @@ A source with a [manual fetch](manual-fetches.md):
 
 A source with a public freshness time (`meta.sourceFetchedAt`):
 
-- `backend/internal/store/sqlite/freshness.go`: `sourceFetchedAt`, and
-  `backend/internal/alerts/rules.go`: `freshSources`, which the
-  `source_stale` alert checks. Both are partial: `x`, `youtube`, `bilibili`
-  and `shop`.
+- `backend/internal/store/sqlite/freshness.go`: `sourceFetchedAt`
+  (partial: `x`, `youtube`, `bilibili` and `shop`).
 
 Adapters, candidate selection, model routes, modality, retries, and per-post
 reprocess behavior are defined in [Sources and extraction](../sources.md).

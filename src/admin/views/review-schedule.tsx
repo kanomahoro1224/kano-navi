@@ -18,7 +18,12 @@ import type { AdminEvent, AttentionWeek, ScheduleImage } from "@/admin/types"
 import { Badge, Button, ConfirmButton, Empty, Loading } from "@/admin/ui"
 import { useAdmin, useResource } from "@/admin/use-admin-data"
 import { EventEvidencePanel } from "@/admin/views/event-evidence"
-import { eventToInput, EventWhen, shiftDay } from "@/admin/views/event-parts"
+import {
+  cancellationDecision,
+  cancellationReasonLimit,
+  EventWhen,
+  shiftDay,
+} from "@/admin/views/event-parts"
 import { weekStart } from "@/admin/views/schedule-calendar"
 import { ConfidenceMeter, ImageCard } from "@/admin/views/schedule-images"
 import { eventDetailText } from "@/lib/event-text"
@@ -47,11 +52,7 @@ function CancellationCard({
     setBusy(status)
     const result = await act(
       () =>
-        api.updateEvent(event.id, {
-          ...eventToInput(event),
-          cancellationStatus: status,
-          cancellationReason: status === "manual_confirmed" ? reason : "",
-        }),
+        api.updateEvent(event.id, cancellationDecision(event, status, reason)),
       status === "none"
         ? "admin.notice.cancellationDismissed"
         : "admin.notice.cancellationConfirmed",
@@ -113,7 +114,7 @@ function CancellationCard({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder={t("admin.review.cancelReasonPlaceholder")}
-            maxLength={500}
+            maxLength={cancellationReasonLimit}
           />
           <div className="adm-actions">
             <Button

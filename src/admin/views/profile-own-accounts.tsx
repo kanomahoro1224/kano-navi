@@ -75,7 +75,8 @@ export function OwnAccountAvatarCard({
     activeSiteAvatar,
   )
   const display = ready ?? pending
-  const handle = `@${account.accountHandle}`
+  const handle =
+    account.source === "bilibili" ? "bilibili" : `@${account.accountHandle}`
 
   const runAvatarMutation = async (
     key: string,
@@ -155,7 +156,7 @@ export function OwnAccountAvatarCard({
               "apply",
               () =>
                 api.applyAccountAvatarToProfile(
-                  "x",
+                  account.source,
                   account.accountKey,
                   ready.id,
                 ),
@@ -175,7 +176,8 @@ export function OwnAccountAvatarCard({
           onClick={() =>
             void runAvatarMutation(
               "discover",
-              () => api.discoverAccountAvatar("x", account.accountKey),
+              () =>
+                api.discoverAccountAvatar(account.source, account.accountKey),
               "admin.notice.avatarDiscovered",
             )
           }
@@ -193,7 +195,7 @@ export function OwnAccountAvatarCard({
                 "download",
                 () =>
                   api.downloadAccountAvatarCandidate(
-                    "x",
+                    account.source,
                     account.accountKey,
                     pending.id,
                   ),

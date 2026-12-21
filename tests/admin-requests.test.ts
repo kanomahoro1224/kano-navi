@@ -708,6 +708,34 @@ test("admin hook gates polling on the session, tracks runs and coordinates reque
         }
       },
     )
+
+    await t.test(
+      "a yt-dlp update waits as long as the server's update may run",
+      async (context) => {
+        const fixture = await setup(context)
+        try {
+          await fixture.respond(fixture.open("/session"), signedIn)
+          await fixture.respond(fixture.open("/overview"), overview())
+          const update = fixture.current().api.updateYTDLP()
+          const outcome = update.then(
+            (status: { version: string }) => status.version,
+            (error: { name: string }) => error.name,
+          )
+          const post = fixture.open("/sources/youtube/ytdlp/update", "POST")
+          // The server's update may take two minutes; an ordinary write's
+          // 12 s scope would abort it.
+          await fixture.tick(119_999)
+          assert.equal(post.signal.aborted, false)
+          await fixture.respond(post, {
+            available: true,
+            version: "2026.12.01",
+          })
+          assert.equal(await outcome, "2026.12.01")
+        } finally {
+          await fixture.unmount()
+        }
+      },
+    )
   } finally {
     await vite.close()
   }

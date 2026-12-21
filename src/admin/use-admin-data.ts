@@ -289,7 +289,7 @@ function createClient(run: Runner, slow: Runner) {
       ),
     ytdlp: () => get<YTDLPStatus>("/sources/youtube/ytdlp"),
     updateYTDLP: () =>
-      send<YTDLPStatus>("POST", "/sources/youtube/ytdlp/update"),
+      sendSlow<YTDLPStatus>("POST", "/sources/youtube/ytdlp/update"),
     proxySettings: () => get<ProxySettings>("/proxy"),
     updateProxySettings: (body: {
       proxies?: ProxyInput[]

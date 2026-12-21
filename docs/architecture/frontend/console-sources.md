@@ -220,7 +220,9 @@ switches, manual latest-avatar checks, image URL or file uploads, candidate
 history controls (`Use & lock`, retry download, delete), and an action to copy
 an own account's ready avatar into the global site avatar slot. `Profile images`
 verifies and previews the global site avatar and banner, groups candidates into
-own X account avatars (with latest-avatar check and apply-to-site action),
+own account avatars, the X accounts' and the Bilibili account's (with
+latest-avatar check, download and apply-to-site actions on the account's own
+source),
 YouTube & custom avatars (with YouTube discovery and URL/file upload), and
 banners (with X account or YouTube discovery and URL/file upload), and links
 to `Account avatars`.

@@ -95,6 +95,8 @@ type api struct {
 	variantMemo variantMemo
 	// qr is the Bilibili QR sign-in this process runs.
 	qr bilibiliQR
+	// ytdlp is the yt-dlp update this process runs.
+	ytdlp ytdlpUpdates
 }
 
 // New builds the /api/admin handler.

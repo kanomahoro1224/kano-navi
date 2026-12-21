@@ -56,6 +56,17 @@
   behind a reverse proxy listed in `ADMIN_TRUSTED_PROXIES`, so strangers'
   wrong passwords no longer lock the operator out. Forwarded headers count
   only from a listed proxy, and an IPv6 client is limited by its whole /64.
+- Confirming or dismissing a suspected cancellation of a sale keeps its close
+  date and time, where it cleared them or failed.
+- Confirming a suspected cancellation from its schedule row works when the
+  model's evidence is longer than a reason may be; the saved reason is cut to
+  fit.
+- Update yt-dlp waits up to the update's two minutes instead of giving up
+  after 12 seconds, and an update finishes even if the page stops waiting.
+  Pressing it again while one runs waits for that update.
+- On the Profile page the Bilibili account's avatar card checks, downloads
+  and applies the Bilibili avatar instead of reading an X account named
+  after the Bilibili ID.
 
 </details>
 

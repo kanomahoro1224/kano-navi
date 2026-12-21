@@ -37,6 +37,10 @@
 - A newly added X account, or one that has not posted within the first-run
   age limit, succeeds with an empty read instead of failing every run with
   `x_invalid_response`.
+- An older members-only YouTube video keeps `members`, and its schedule entry
+  stays a members stream, when a refresh, a follow-up check or the detail
+  queue falls back to the Data API, which cannot tell members-only videos
+  from public ones.
 
 </details>
 

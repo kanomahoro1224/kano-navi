@@ -52,6 +52,10 @@ type Video struct {
 	// Availability is who can watch the video (AvailabilityPublic and the
 	// rest) as a check could tell, or empty while unknown.
 	Availability string
+	// MembersUnknown marks an Availability that cannot tell a members-only
+	// video from a public one, as a Data API answer's public or unlisted:
+	// the store keeps a stored members verdict over it.
+	MembersUnknown bool
 	// ChannelID is the uploading channel as a detail check reports it, or
 	// empty while unknown; only an operator's single read compares it.
 	ChannelID string

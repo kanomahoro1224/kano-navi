@@ -79,6 +79,47 @@ func TestYoutubeStateQueuesRefreshRequestsAndDueFollowUps(t *testing.T) {
 	}
 }
 
+// Every video the step will check carries the stored availability and
+// premiere verdict, also when 200 newer videos keep it out of the newest
+// rows the state loads, so a Data API answer cannot downgrade members.
+func TestYoutubeStateKnowsTheStoredVerdictsOfEveryVideoItWillCheck(t *testing.T) {
+	p := testutil.NewSnapshot(t)
+	s, err := OpenWorkflowCore(p, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	now := time.Now()
+	at := func(d time.Duration) string { return workflowTime(now.Add(d)) }
+	testutil.Exec(t, p, `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<200)
+ INSERT INTO videos(id,source,title,published_at,url,live_checked_at) SELECT printf('newer%03d',i),'youtube','newer',?,'https://www.youtube.com/watch?v=newer',? FROM n`, at(-10*time.Minute), at(-time.Minute))
+	for _, v := range []struct{ id, published, checked, requested string }{
+		{id: "requested", published: "2025-06-01T00:00:00Z", requested: at(-time.Hour)},
+		{id: "followup", published: at(-26 * time.Hour), checked: at(-25 * time.Hour)},
+		{id: "queued", published: "2025-05-01T00:00:00Z"},
+	} {
+		testutil.Exec(t, p, `INSERT INTO videos(id,source,title,published_at,url,live_checked_at,refresh_requested_at,availability,is_premiere) VALUES(?,'youtube',?,?,?,NULLIF(?,''),NULLIF(?,''),'members',1)`,
+			v.id, v.id, v.published, "https://www.youtube.com/watch?v="+v.id, v.checked, v.requested)
+	}
+	testutil.Exec(t, p, `INSERT INTO sync_state(source,account_id,metadata_json) VALUES('youtube-details',?,'{"queue":["queued","unstored"]}')`, historyChannel)
+	state, err := s.YoutubeRecentState(context.Background(), historyChannel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(state.RefreshIDs, ",") != "requested" || strings.Join(state.FollowUpIDs, ",") != "followup" || strings.Join(state.Queue, ",") != "queued,unstored" {
+		t.Fatalf("refresh=%v follow-ups=%v queue=%v", state.RefreshIDs, state.FollowUpIDs, state.Queue)
+	}
+	for _, id := range []string{"requested", "followup", "queued"} {
+		v, ok := state.Videos[id]
+		if !ok || v.Availability != ytsource.AvailabilityMembers || !v.PremiereKnown || !v.Premiere || v.PublishedAt == "" {
+			t.Fatalf("%s state=%#v", id, v)
+		}
+	}
+	if _, ok := state.Videos["unstored"]; ok {
+		t.Fatal("a queued ID without a row was loaded")
+	}
+}
+
 func TestDetailCheckKeepsTheReplacedTitleAndThumbnail(t *testing.T) {
 	p := testutil.NewSnapshot(t)
 	s, err := OpenWorkflowCore(p, true)

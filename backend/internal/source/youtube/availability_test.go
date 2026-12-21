@@ -65,6 +65,22 @@ func TestDataAPIStatusKeepsAMembersVerdict(t *testing.T) {
 	}
 }
 
+// An answer's public or unlisted is marked as unable to tell members, so the
+// store keeps a members verdict of a video the run did not load; private is
+// a verdict of its own.
+func TestDataAPIAvailabilityCannotTellMembers(t *testing.T) {
+	for privacy, unknown := range map[string]bool{"public": true, "unlisted": true, "private": false, "": false} {
+		items, err := ParseAPIVideos([]byte(apiItems(`{"id":"AAAAAAAAAAA","snippet":{"title":"upload","liveBroadcastContent":"none"},"contentDetails":{"duration":"PT1M"},"status":{"privacyStatus":"` + privacy + `"}}`)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, ok := fromAPI(items["AAAAAAAAAAA"], Video{}, listedNowhere)
+		if !ok || v.MembersUnknown != unknown {
+			t.Fatalf("%q: availability=%q unknown=%v ok=%v", privacy, v.Availability, v.MembersUnknown, ok)
+		}
+	}
+}
+
 func TestRecentStepRecordsWhoCanWatch(t *testing.T) {
 	var calls [][]string
 	var watched []string

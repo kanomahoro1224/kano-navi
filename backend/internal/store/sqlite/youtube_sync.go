@@ -89,6 +89,21 @@ func (s *Store) YoutubeRecentState(ctx context.Context, channel string) (ytsourc
 	if out.RefreshIDs, out.FollowUpIDs, err = s.youtubeRefreshWork(ctx, time.Now(), out.Videos); err != nil {
 		return out, err
 	}
+	// Queued videos older than the newest rows still carry their stored
+	// availability and premiere verdict, which a Data API answer cannot tell.
+	missing := []string{}
+	for _, id := range out.Queue {
+		if _, known := out.Videos[id]; !known {
+			missing = append(missing, id)
+		}
+	}
+	queued, err := s.StoredYoutubeVideos(ctx, missing)
+	if err != nil {
+		return out, ErrUnavailable
+	}
+	for id, v := range queued {
+		out.Videos[id] = v
+	}
 	return out, nil
 }
 func (s *Store) WriteYoutubeRecent(ctx context.Context, channel string, result ytsource.Result) error {
@@ -300,9 +315,15 @@ func writeYoutubeVideos(ctx context.Context, tx *sql.Tx, videos []ytsource.Video
 		// A check that cannot tell a premiere from a stream keeps the stored
 		// verdict, which a later check that can tell replaces.
 		var storedPremiere sql.NullBool
-		var storedLive sql.NullString
-		if err = tx.QueryRowContext(ctx, `SELECT is_premiere,live_status FROM videos WHERE id=?`, v.ID).Scan(&storedPremiere, &storedLive); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		var storedLive, storedAvailability sql.NullString
+		if err = tx.QueryRowContext(ctx, `SELECT is_premiere,live_status,availability FROM videos WHERE id=?`, v.ID).Scan(&storedPremiere, &storedLive, &storedAvailability); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return false, ErrSourceWrite
+		}
+		// A Data API answer cannot tell a members-only video from a public
+		// one, so a stored members verdict stays, even for a video the run
+		// did not load.
+		if v.MembersUnknown && storedAvailability.String == ytsource.AvailabilityMembers {
+			v.Availability = ytsource.AvailabilityMembers
 		}
 		// An ended broadcast stays ended: a later answer that calls it
 		// upcoming, live or nothing moves neither the video nor its event

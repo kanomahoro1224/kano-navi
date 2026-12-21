@@ -78,7 +78,11 @@ Every check that can tell records who can watch a YouTube video in
 - A `videos.list` answer (the request names the `status` part, at no extra
   quota) gives `public` or `unlisted` from `status.privacyStatus`. The API
   cannot tell a members-only video from a public one, so it keeps a stored
-  `members`.
+  `members`, and its `member` entry. The writer compares the answer with the
+  stored row, so this holds for every path that writes the answer (the
+  recent step, the live-status probe, manual fetches and single reads) also
+  for a video the run did not load. A watch page that tells, or the API's
+  `private`, still replaces it.
 - Every recent step run ends with the channel's members-only playlist
   (`UUMO` and the channel ID after `UC`): every stored video it names is
   `members`, whatever its age, and a video checked in the same run carries
@@ -126,6 +130,11 @@ board treats `NULL` as watchable; the stage's latest video skips `private` and
 [Public API](../public-api.md)), and a reservation made `private` or
 `removed` before it aired reads as cancelled (see
 [Withdrawn reservations](../public-api/board-projection.md#withdrawn-reservations)).
+
+The recent step loads every video it may check with its stored
+availability and premiere verdict: the newest 200 stored rows, the operator's
+refresh requests, the due follow-ups and the queued IDs of the rotating
+detail queue, whatever their age.
 
 ## Follow-up checks and refresh requests
 

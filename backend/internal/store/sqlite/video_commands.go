@@ -214,13 +214,14 @@ const maxFollowUps = 10
 
 // youtubeRefreshWork reads the operator's open refresh requests and the
 // videos whose next follow-up check is due (ytsource.FollowUpDue), and adds
-// their rows to videos so a check keeps their stored publication time.
+// their rows to videos so a check keeps their stored publication time,
+// availability and premiere verdict.
 func (s *Store) youtubeRefreshWork(ctx context.Context, now time.Time, videos map[string]ytsource.Video) (refresh, followUps []string, err error) {
 	requested := workflowTime(now.Add(-refreshRequestTTL))
 	// A broadcast's end can be hours after its start, so the start bound is a
 	// day wider than the follow-up window.
 	window := workflowTime(now.Add(-ytsource.FollowUpWindow - 24*time.Hour))
-	rows, err := s.db.QueryContext(ctx, `SELECT v.id,v.title,COALESCE(v.published_at,''),COALESCE(v.scheduled_at,''),v.url,COALESCE(v.thumbnail_url,''),COALESCE(v.kind,''),v.is_upcoming,
+	rows, err := s.db.QueryContext(ctx, `SELECT v.id,v.title,COALESCE(v.published_at,''),COALESCE(v.scheduled_at,''),v.url,COALESCE(v.thumbnail_url,''),COALESCE(v.kind,''),v.is_upcoming,v.is_premiere,COALESCE(v.availability,''),
  COALESCE(v.live_checked_at,''),julianday(v.refresh_requested_at)>=julianday(?1),
  COALESCE((SELECT MAX(e.ends_at) FROM events e WHERE e.deleted_at IS NULL AND (e.id='youtube-'||v.id OR (e.source='youtube' AND e.source_item_id=v.id))),'')
  FROM videos v WHERE v.source='youtube' AND (julianday(v.refresh_requested_at)>=julianday(?1)
@@ -233,10 +234,11 @@ func (s *Store) youtubeRefreshWork(ctx context.Context, now time.Time, videos ma
 	for rows.Next() {
 		var v ytsource.Video
 		var checked, ended string
-		var wanted sql.NullBool
-		if rows.Scan(&v.ID, &v.Title, &v.PublishedAt, &v.ScheduledAt, &v.URL, &v.ThumbnailURL, &v.Kind, &v.IsUpcoming, &checked, &wanted, &ended) != nil {
+		var wanted, premiere sql.NullBool
+		if rows.Scan(&v.ID, &v.Title, &v.PublishedAt, &v.ScheduledAt, &v.URL, &v.ThumbnailURL, &v.Kind, &v.IsUpcoming, &premiere, &v.Availability, &checked, &wanted, &ended) != nil {
 			return nil, nil, ErrUnavailable
 		}
+		v.Premiere, v.PremiereKnown = premiere.Bool, premiere.Valid
 		anchor := firstInstant(ended, v.ScheduledAt, v.PublishedAt)
 		last, _ := time.Parse(time.RFC3339Nano, checked)
 		switch {

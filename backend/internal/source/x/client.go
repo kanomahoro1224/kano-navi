@@ -422,9 +422,11 @@ func (a *Adapter) FetchRecent(ctx context.Context, account string, opts Options)
 		ids = filtered
 	}
 	result.DiscoveredCount = len(ids)
-	// An API read newer than the cursor may rightly find nothing, and a
-	// timeline page with only the account's reposts still has reposts to store.
-	if len(ids) == 0 && len(result.Reposts) == 0 && len(opts.PendingIDs) == 0 && len(opts.RefreshIDs) == 0 && result.Discovery != DiscoveryAPI {
+	// A listing that names no status is broken. An API read newer than the
+	// cursor may rightly find nothing, a timeline page with only the
+	// account's reposts still has reposts to store, and a bootstrap whose
+	// every listed status is older than the cutoff is an empty read.
+	if len(found.ids) == 0 && len(result.Reposts) == 0 && len(opts.PendingIDs) == 0 && len(opts.RefreshIDs) == 0 && result.Discovery != DiscoveryAPI {
 		return result, &Error{Code: ErrInvalidResponse, Err: errors.New("no status ids")}
 	}
 	queue := []string{}

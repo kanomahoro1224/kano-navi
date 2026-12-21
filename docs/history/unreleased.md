@@ -21,6 +21,10 @@
 - A video linked to a hidden duplicate entry no longer brings that entry
   back: the board shows the stream once, under the entry the duplicate was
   merged into, and the video takes that entry's end and cancellation.
+- A related account's post shown on the board leaves the board, the posts
+  page and MCP once the reference archive records it as deleted on X, as the
+  own accounts' deleted posts do; an operator's show keeps it, marked as
+  deleted on X, and the console names when X lost it.
 
 </details>
 
@@ -30,6 +34,9 @@
 - A post read again with a suspected cancellation of its own merged entry,
   beside other entries, keeps that entry and its evidence; the cancellation
   still marks the shown entry for review.
+- A newly added X account, or one that has not posted within the first-run
+  age limit, succeeds with an empty read instead of failing every run with
+  `x_invalid_response`.
 
 </details>
 

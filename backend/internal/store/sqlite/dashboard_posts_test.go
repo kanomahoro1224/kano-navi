@@ -215,6 +215,83 @@ func TestPublicPostReadsMarkPostsDeletedOnX(t *testing.T) {
 	}
 }
 
+// A promoted post whose pooled status X no longer has, the mark the
+// reference archive import records, leaves the board, the post archive and
+// its reposts whatever the deleted-posts setting says; the operator's show
+// keeps it, marked deletedOnX, and the console names the pool's time.
+func TestPromotedPostsDeletedOnXLeaveThePublicReads(t *testing.T) {
+	now := time.Date(2026, 10, 28, 0, 0, 0, 0, time.UTC)
+	at := now.Add(-time.Hour).Format(time.RFC3339Nano)
+	gone := now.Add(-30 * time.Minute).Format(time.RFC3339Nano)
+	path := testutil.NewSnapshot(t)
+	testutil.Exec(t, path, `INSERT INTO app_settings(key,value,updated_at) VALUES('x_accounts','["kano"]',''),('`+PostsShowDeletedSetting+`','1','')`)
+	for _, id := range []string{"1900000000000000001", "1900000000000000002", "1900000000000000003"} {
+		testutil.Exec(t, path, `INSERT INTO posts (id,source,account_handle,text,published_at,url,promoted_at) VALUES (?,'x','agency_synthetic','wording',?,?,?)`,
+			id, at, "https://x.com/agency_synthetic/status/"+id, at)
+	}
+	testutil.Exec(t, path, `UPDATE posts SET shown_at=? WHERE id='1900000000000000003'`, at)
+	testutil.Exec(t, path, `INSERT INTO x_statuses (id,author_handle,text,url,upstream_deleted_at,first_seen_at,updated_at) VALUES
+		('1900000000000000001','agency_synthetic','wording','https://x.com/agency_synthetic/status/1900000000000000001',NULL,?,?),
+		('1900000000000000002','agency_synthetic','wording','https://x.com/agency_synthetic/status/1900000000000000002',?,?,?),
+		('1900000000000000003','agency_synthetic','wording','https://x.com/agency_synthetic/status/1900000000000000003',?,?,?)`,
+		at, at, gone, at, at, gone, at, at)
+	// An own account reposted the deleted status.
+	testutil.Exec(t, path, `INSERT INTO x_reposts (status_id,account_handle,reposted_at,first_seen_at) VALUES ('1900000000000000002','kano',?,?)`, at, at)
+	store, err := OpenWorkflowCore(path, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	marks := func(posts []Post) string {
+		out := []string{}
+		for _, post := range posts {
+			out = append(out, fmt.Sprintf("%s=%t", post.ID, post.DeletedOnX))
+		}
+		slices.Sort(out)
+		return strings.Join(out, " ")
+	}
+	const want = "1900000000000000001=false 1900000000000000003=true"
+	dashboard, err := store.GetDashboard(context.Background(), 3, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := marks(dashboard.Posts); got != want {
+		t.Fatalf("board %q, want %q", got, want)
+	}
+	for _, kind := range []string{"", PostKindAll} {
+		page, err := store.GetPostTimeline(context.Background(), "", "", kind, 1, 30)
+		if err != nil {
+			t.Fatal(err)
+		}
+		listed := []Post{}
+		for _, item := range page.Items {
+			if item.Repost != nil {
+				item.Post = Post{ID: "repost-" + item.Repost.Status.ID, DeletedOnX: item.Repost.DeletedOnX}
+			}
+			listed = append(listed, item.Post)
+		}
+		if got := marks(listed); got != want {
+			t.Fatalf("archive kind %q %q, want %q", kind, got, want)
+		}
+	}
+	console, err := store.ListAdminPosts(context.Background(), AdminPostFilter{IDs: []string{"1900000000000000001", "1900000000000000002"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	states := []string{}
+	for _, post := range console.Items {
+		deleted := "-"
+		if post.UpstreamDeletedAt != nil {
+			deleted = *post.UpstreamDeletedAt
+		}
+		states = append(states, fmt.Sprintf("%s=%s|%t", post.ID, deleted, post.Visible))
+	}
+	slices.Sort(states)
+	if got := strings.Join(states, " "); got != "1900000000000000001=-|true 1900000000000000002="+gone+"|false" {
+		t.Fatalf("console %q", got)
+	}
+}
+
 // queryPlan lists the details of a statement's query plan steps.
 func queryPlan(t *testing.T, db *sql.DB, statement string, args ...any) []string {
 	t.Helper()

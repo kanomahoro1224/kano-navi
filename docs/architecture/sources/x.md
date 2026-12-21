@@ -56,7 +56,11 @@ serves, every gap keeps its floor and drops its FxTwitter continuation, so
 the timeline later reads it again from the newest page.
 
 Before an account has a cursor, the Snowflake timestamps of discovered IDs are
-decoded and IDs older than the first-run age limit are skipped. Each account has
+decoded and IDs older than the first-run age limit are skipped. A listing
+whose every status is older, such as a newly added account's that has not
+posted within the limit, is an empty read: the account succeeds without a
+cursor and its next run applies the limit again. A listing that names no
+status at all fails the method. Each account has
 its own cursor in `sync_state`. Later runs prioritize unknown IDs and may
 refresh only a small budget of known posts: stored statuses the listing names,
 read through a detail request. Such a refresh is optional. When it fails, the

@@ -59,7 +59,8 @@ type AdminPost struct {
 	PromotedAt *string `json:"promotedAt"`
 	// Demoted is true for a promoted post the X status pool demotes.
 	Demoted bool `json:"demoted"`
-	// UpstreamDeletedAt is when X was found no longer to have the status.
+	// UpstreamDeletedAt is when X was found no longer to have the status:
+	// the post's mark or, for a promoted post, its pooled status's.
 	UpstreamDeletedAt *string `json:"upstreamDeletedAt"`
 	// UpstreamKind is what X says the status is: top_level, self_reply,
 	// reply, foreign, repost, or unlisted (an account export left it out);
@@ -581,7 +582,7 @@ func (s *Store) ListAdminPosts(ctx context.Context, f AdminPostFilter) (AdminPag
 	totalPages := pageCount(total, pageSize)
 	page = safePage(page, totalPages)
 	offset := (page - 1) * pageSize
-	query := `SELECT p.id,p.source,p.account_handle,p.text,p.published_at,p.url,p.media_url,p.media_alt,COALESCE(s.status,'never'),s.route,s.last_attempt_at,s.last_processed_at,s.last_error,s.last_extraction_id,COALESCE(s.reprocess_requested,0),COALESCE(s.failure_count,0),s.next_attempt_at,p.quote_json,p.quote_hidden_at,p.refresh_requested_at,p.hidden_at,p.shown_at,p.promoted_at,p.promoted_at IS NOT NULL AND ` + postDemotedSQL("p") + `,p.upstream_deleted_at,p.upstream_kind,` + postShownSQL("p") + ` FROM posts p LEFT JOIN post_llm_states s ON s.post_id=p.id WHERE ` + where + ` ORDER BY julianday(p.published_at) DESC,p.id ASC LIMIT ? OFFSET ?`
+	query := `SELECT p.id,p.source,p.account_handle,p.text,p.published_at,p.url,p.media_url,p.media_alt,COALESCE(s.status,'never'),s.route,s.last_attempt_at,s.last_processed_at,s.last_error,s.last_extraction_id,COALESCE(s.reprocess_requested,0),COALESCE(s.failure_count,0),s.next_attempt_at,p.quote_json,p.quote_hidden_at,p.refresh_requested_at,p.hidden_at,p.shown_at,p.promoted_at,p.promoted_at IS NOT NULL AND ` + postDemotedSQL("p") + `,` + postGoneAtSQL("p") + `,p.upstream_kind,` + postShownSQL("p") + ` FROM posts p LEFT JOIN post_llm_states s ON s.post_id=p.id WHERE ` + where + ` ORDER BY julianday(p.published_at) DESC,p.id ASC LIMIT ? OFFSET ?`
 	rows, err := s.db.QueryContext(ctx, query, append(args, pageSize, offset)...)
 	if err != nil {
 		return AdminPage[AdminPost]{}, fmt.Errorf("%w: admin posts unavailable", ErrUnavailable)

@@ -75,8 +75,11 @@ operator does not hide it and:
 - a promoted post X still has is not demoted by the X status pool: an
   operator's demote, or without an operator's decision the rules'
   `x_statuses.demoted_at` (see
-  [Related accounts](../sources/x-accounts.md#related-accounts)). Its kind,
-  read for its own author, does not hide it.
+  [Related accounts](../sources/x-accounts.md#related-accounts)). X no
+  longer has it when the post or its pooled status carries the mark (see
+  [Posts deleted upstream](#posts-deleted-upstream)), whatever
+  `posts_show_deleted` says. Its kind, read for its own author, does not
+  hide it.
 
 The board (its wall, window count and latest post), the post archive's
 default `post` kind and its month index, the public API and MCP apply the
@@ -281,5 +284,8 @@ unless `posts_show_deleted` shows deleted posts, and then mark it with
 `deletedOnX` (see
 [Post archive kinds](../public-api/calendar-and-archives.md#post-archive-kinds));
 the board's reposting accounts of a post leave out a marked repost the same
-way. A reply's parent with a mark is shown with `deletedOnX` either way, and
+way. A promoted post shares its pooled status's mark: public reads leave it
+out, with the own accounts' reposts of it, whatever `posts_show_deleted`
+says, unless the operator shows it, and then mark it with `deletedOnX`; the
+console lists the mark's time as its `upstreamDeletedAt`. A reply's parent with a mark is shown with `deletedOnX` either way, and
 so is a quote of a status with one (see [Quoted posts](#quoted-posts)).

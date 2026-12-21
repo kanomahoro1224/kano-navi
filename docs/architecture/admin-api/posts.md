@@ -23,7 +23,8 @@ Each post reports `promotedAt`, when a related account's status was promoted
 into posts, or null for an own post; External posts holds its decisions, and
 `demoted` is true while they demote it. `upstreamDeletedAt` is when X was
 found no longer to have the status
-([deleted on X](../data-model/posts.md#posts-deleted-upstream)), or null;
+([deleted on X](../data-model/posts.md#posts-deleted-upstream)), from a
+promoted post's pooled status when the post carries no mark, or null;
 `upstreamKind` is what X says it is (`top_level`, `self_reply`, `reply`,
 `foreign`, `repost` or `unlisted`), or null while no answer has told; and
 `visible` is whether the public pages show it (see

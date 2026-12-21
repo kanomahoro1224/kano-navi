@@ -23,15 +23,15 @@ type postRow struct {
 	// stickerRaw is the raw_json of a Bilibili dynamic that has emoji
 	// nodes, the source of its sticker segments; NULL for any other post.
 	stickerRaw sql.NullString
-	// deletedOnX marks an X post that X no longer has (upstream_deleted_at).
+	// deletedOnX marks an X post that X no longer has (postGoneSQL).
 	deletedOnX bool
 }
 
 // postColumns are a public post read's columns of the unaliased posts table,
 // in postRow's scan order (see scanPostRow).
-const postColumns = `id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,CASE WHEN quote_hidden_at IS NULL THEN quote_json END,promoted_at IS NOT NULL,
+var postColumns = `id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,CASE WHEN quote_hidden_at IS NULL THEN quote_json END,promoted_at IS NOT NULL,
  CASE WHEN source='bilibili' AND instr(raw_json,'` + bilisource.EmojiNode + `')>0 THEN raw_json END,
- source='x' AND upstream_deleted_at IS NOT NULL`
+ source='x' AND ` + postGoneSQL("")
 
 // scanPostRow reads one row of postColumns.
 func scanPostRow(row scanner) (postRow, error) {

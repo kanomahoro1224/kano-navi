@@ -21,10 +21,12 @@ import (
 //     unless the operator's posts_show_deleted setting shows it, and otherwise
 //     when its kind is unlisted and its wording opens with another account's
 //     handle, which the export's silence and the deletion leave a reply;
-//   - a promoted post is hidden when X no longer has it, and while the X
-//     status pool demotes it: an operator's demote
-//     (x_statuses.manual_decision) or, without an operator's decision, the
-//     rules' demotion (x_statuses.demoted_at).
+//   - a promoted post is hidden when X no longer has it, whether the post
+//     (posts.upstream_deleted_at) or its pooled status
+//     (x_statuses.upstream_deleted_at) carries the mark, whatever the
+//     posts_show_deleted setting says, and while the X status pool demotes
+//     it: an operator's demote (x_statuses.manual_decision) or, without an
+//     operator's decision, the rules' demotion (x_statuses.demoted_at).
 //
 // Synchronization, imports and reviews write only the platform columns;
 // shown_at and hidden_at are the operator's alone, and at most one of them
@@ -106,12 +108,40 @@ func postDemotedSQL(alias string) string {
 	return `EXISTS (SELECT 1 FROM x_statuses ` + x + ` WHERE ` + x + `.id=` + id + ` AND (` + x + `.manual_decision='demote' OR (` + x + `.manual_decision IS NULL AND ` + x + `.demoted_at IS NOT NULL)))`
 }
 
+// postPoolGoneSQL holds for a promoted post of the posts row aliased alias
+// whose pooled status X no longer has (x_statuses.upstream_deleted_at), the
+// mark the reference archive import records for a related status.
+func postPoolGoneSQL(alias string) string {
+	id, x := alias+".id", alias+"xg"
+	if alias == "" {
+		id, x = "posts.id", "pxg"
+	}
+	return `EXISTS (SELECT 1 FROM x_statuses ` + x + ` WHERE ` + x + `.id=` + id + ` AND ` + x + `.upstream_deleted_at IS NOT NULL)`
+}
+
+// postGoneSQL holds for the posts row aliased alias (or the unaliased posts
+// table) when X no longer has its status: the post carries the mark or, for
+// a promoted post, its pooled status does.
+func postGoneSQL(alias string) string {
+	return `(` + postColumn(alias, "upstream_deleted_at") + ` IS NOT NULL OR (` + postColumn(alias, "promoted_at") + ` IS NOT NULL AND ` + postPoolGoneSQL(alias) + `))`
+}
+
+// postGoneAtSQL is when X was found no longer to have the status of the
+// posts row aliased alias, as postGoneSQL reads it, or NULL.
+func postGoneAtSQL(alias string) string {
+	id, x := alias+".id", alias+"xa"
+	if alias == "" {
+		id, x = "posts.id", "pxa"
+	}
+	return `COALESCE(` + postColumn(alias, "upstream_deleted_at") + `,CASE WHEN ` + postColumn(alias, "promoted_at") + ` IS NOT NULL THEN (SELECT ` + x + `.upstream_deleted_at FROM x_statuses ` + x + ` WHERE ` + x + `.id=` + id + `) END)`
+}
+
 // postShownSQL holds for the posts row aliased alias (or the unaliased
 // posts table) when its operator decisions and upstream state show it,
 // whether or not it is soft-deleted.
 func postShownSQL(alias string) string {
 	c := func(column string) string { return postColumn(alias, column) }
-	return `(` + c("shown_at") + ` IS NOT NULL OR (` + c("hidden_at") + ` IS NULL AND CASE WHEN ` + c("promoted_at") + ` IS NULL THEN COALESCE(` + c("upstream_kind") + `,'') NOT IN (` + hiddenKindsSQL + `) AND ` + ownPostUpstreamShownSQL(alias) + ` ELSE ` + c("upstream_deleted_at") + ` IS NULL AND NOT ` + postDemotedSQL(alias) + ` END))`
+	return `(` + c("shown_at") + ` IS NOT NULL OR (` + c("hidden_at") + ` IS NULL AND CASE WHEN ` + c("promoted_at") + ` IS NULL THEN COALESCE(` + c("upstream_kind") + `,'') NOT IN (` + hiddenKindsSQL + `) AND ` + ownPostUpstreamShownSQL(alias) + ` ELSE NOT ` + postGoneSQL(alias) + ` AND NOT ` + postDemotedSQL(alias) + ` END))`
 }
 
 // PostVisibleSQL holds for a post the public pages show: live and shown.

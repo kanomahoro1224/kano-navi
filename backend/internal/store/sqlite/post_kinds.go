@@ -158,7 +158,7 @@ var repostArmSQL = `SELECT '` + itemArmRepost + `' AS arm, r.status_id AS id, lo
 		OR EXISTS (SELECT 1 FROM posts op WHERE op.id=r.status_id AND ` + ownStatusSQL("op") + ` AND ` + handleSQL("op.account_handle") + `))
 	AND NOT EXISTS (SELECT 1 FROM posts WHERE posts.id=r.status_id AND (
 		hidden_at IS NOT NULL OR deleted_at IS NOT NULL
-		OR (upstream_deleted_at IS NOT NULL AND shown_at IS NULL AND (promoted_at IS NOT NULL OR NOT ` + showDeletedSQL + `))
+		OR (` + postGoneSQL("") + ` AND shown_at IS NULL AND (promoted_at IS NOT NULL OR NOT ` + showDeletedSQL + `))
 		OR (promoted_at IS NOT NULL AND ` + wallPostSQL + `)))
 	AND NOT EXISTS (SELECT 1 FROM posts hp WHERE hp.id=r.status_id AND ` + ownPostOffArchiveSQL("hp") + `)`
 

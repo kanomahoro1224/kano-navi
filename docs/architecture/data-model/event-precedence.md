@@ -25,7 +25,10 @@ the same event; of those it takes the one with the same normalized title, or
 the only one of the day. A [merged](duplicate-merging.md) duplicate matches
 by its own title and times but stands for the event at the end of its merge
 chain, so the overlay lands on the entry the boards and the Review queue show,
-never on a hidden duplicate, and the rows of one shown event count once. A
+never on a hidden duplicate, and the rows of one shown event count once. The
+rows a cancellation matched keep their source evidence, a hidden duplicate
+included, so a post read again with a cancellation of its own merged entry
+beside other entries neither retires that entry nor releases its merge. A
 match on two shown events, or a title match on a duplicate whose shown event
 is deleted, selects nothing. The dashboard hides tombstones, keeps cancelled rows visible with
 their reason/evidence, and labels visible automatic/manual events.

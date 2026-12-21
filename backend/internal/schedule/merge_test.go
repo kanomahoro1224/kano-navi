@@ -232,22 +232,81 @@ func TestCancellationTargetsResolveMergedRows(t *testing.T) {
 	add("chain-other", "Other", "2099-06-04", "", false)
 
 	for _, tc := range []struct {
-		title, day string
-		want       []string
+		title, day    string
+		want, matched []string
 	}{
-		{"Duplicate", "2099-06-01", []string{"shown"}},
-		{"Unnamed", "2099-06-01", []string{"shown"}},
-		{"Shared", "2099-06-02", []string{}},
-		{"Orphan", "2099-06-03", []string{}},
-		{"Unnamed", "2099-06-03", []string{"beside"}},
-		{"Leaf", "2099-06-04", []string{"chain-root"}},
+		{"Duplicate", "2099-06-01", []string{"shown"}, []string{"shown-dup"}},
+		{"Unnamed", "2099-06-01", []string{"shown"}, []string{"shown", "shown-dup"}},
+		{"Shared", "2099-06-02", []string{}, []string{}},
+		{"Orphan", "2099-06-03", []string{}, []string{}},
+		{"Unnamed", "2099-06-03", []string{"beside"}, []string{"beside"}},
+		{"Leaf", "2099-06-04", []string{"chain-root"}, []string{"chain-leaf"}},
 	} {
-		got, err := findCancellationTargets(context.Background(), f.db, []normalizedEvent{{title: tc.title, startsOn: tc.day}})
+		got, matched, err := findCancellationTargets(context.Background(), f.db, []normalizedEvent{{title: tc.title, startsOn: tc.day}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Equal(got, tc.want) {
-			t.Errorf("%s on %s = %v, want %v", tc.title, tc.day, got, tc.want)
+		if !slices.Equal(got, tc.want) || !slices.Equal(matched, tc.matched) {
+			t.Errorf("%s on %s = %v matched %v, want %v matched %v", tc.title, tc.day, got, matched, tc.want, tc.matched)
 		}
+	}
+}
+
+// A post read again with a cancellation of its own merged entry beside other
+// entries keeps the evidence the cancellation names, so the entry stays and
+// stays merged, while the overlay lands on the shown event it is merged into.
+func TestCancellationOfAPostsOwnMergedEntryKeepsItsEvidence(t *testing.T) {
+	ctx := context.Background()
+	f := messageFixture(t)
+	f.scan()
+	duplicate := f.text(`SELECT id FROM events`)
+	f.exec(`INSERT INTO events (id, source, source_item_id, source_key, title, starts_on, starts_at, time_precision,
+		event_type, url, provenance, manual_locked, created_at, updated_at)
+		VALUES ('youtube-AAAAAAAAAAA', 'youtube', 'AAAAAAAAAAA', 'reservation', '【歌枠】synthetic', ?, '2099-05-03T11:59:16.000Z',
+		'exact', 'stream', 'https://www.youtube.com/watch?v=AAAAAAAAAAA', 'automatic', 0, ?, ?)`, songDate, testTimestamp, testTimestamp)
+	if counts, err := f.store.ReconcileEventMerges(ctx, time.Date(2099, 5, 1, 0, 0, 0, 0, time.UTC)); err != nil || counts.Merged != 1 {
+		t.Fatalf("reconcile=%+v %v", counts, err)
+	}
+	entry := func(title, date, clock, status string) any {
+		return jsvalue.Obj("title", title, "detail", nil, "date", date, "time", clock, "endTime", nil,
+			"timePrecision", "exact", "status", status, "eventType", "stream", "url", nil, "confidence", 0.8, "evidence", "synthetic evidence")
+	}
+	reply := jsvalue.Stringify(jsvalue.Obj(
+		"classification", "schedule",
+		"events", []any{entry(songTitle, songDate, songClock, "cancelled"), entry("別枠", "2099-05-06", "20:00", "scheduled")},
+		"confidence", 0.8, "evidence", "中止と別枠", "reason", "配信中止", "action", "add"))
+	f.provider.respond = func(recordedRequest) (int, string) { return http.StatusOK, chatReply(reply) }
+	f.requestReprocess("post-1")
+	if result := f.scan(); result.Status != "success" {
+		t.Fatalf("status = %q %v", result.Status, result.Counts)
+	}
+	state := `SELECT (deleted_at IS NULL) || '|' || COALESCE(merged_into, '') || '|' || COALESCE(merge_source, '') FROM events WHERE id=?`
+	if got := f.text(state, duplicate); got != "1|youtube-AAAAAAAAAAA|rule" {
+		t.Errorf("cancelled entry = %q, want it live and merged", got)
+	}
+	if got := f.text(`SELECT COUNT(*) FROM event_sources WHERE event_id=? AND source_item_id='post-1' AND deleted_at IS NULL`, duplicate); got != "1" {
+		t.Errorf("cancelled entry's live evidence = %s, want 1", got)
+	}
+	overlay := `SELECT cancellation_status || '|' || COALESCE(cancellation_source_item_id, '') FROM events WHERE id=?`
+	for id, want := range map[string]string{"youtube-AAAAAAAAAAA": "llm_suspected|post-1", duplicate: "none|"} {
+		if got := f.text(overlay, id); got != want {
+			t.Errorf("%s overlay = %q, want %q", id, got, want)
+		}
+	}
+	if got := f.text(`SELECT COUNT(*) FROM events WHERE title='別枠' AND deleted_at IS NULL`); got != "1" {
+		t.Errorf("the post's other entry = %s, want 1", got)
+	}
+	page, err := f.store.ListAdminEvents(ctx, sqlite.AdminEventFilter{Attention: true, Today: "2099-05-01", PageSize: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	queued := []string{}
+	for _, event := range page.Items {
+		if event.Review != nil && event.Review.Kind == sqlite.AttentionSuspected {
+			queued = append(queued, event.ID)
+		}
+	}
+	if want := []string{"youtube-AAAAAAAAAAA"}; !slices.Equal(queued, want) {
+		t.Errorf("suspected cancellations in the Review queue = %v, want %v", queued, want)
 	}
 }

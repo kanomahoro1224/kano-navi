@@ -18,6 +18,18 @@
 - When the posts page cannot read its month index it offers a retry, and one
   retry covers the index and the posts.
 - The profile card shows the site's portrait while no avatar is cached.
+- A video linked to a hidden duplicate entry no longer brings that entry
+  back: the board shows the stream once, under the entry the duplicate was
+  merged into, and the video takes that entry's end and cancellation.
+
+</details>
+
+<details>
+<summary><strong>Synchronization and extraction</strong></summary>
+
+- A post read again with a suspected cancellation of its own merged entry,
+  beside other entries, keeps that entry and its evidence; the cancellation
+  still marks the shown entry for review.
 
 </details>
 

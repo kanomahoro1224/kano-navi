@@ -41,7 +41,7 @@ func (e *Extractor) applyExtraction(ctx context.Context, source, postID string, 
 	if err = sqlite.FenceSourceWrite(ctx, tx); err != nil {
 		return err
 	}
-	targets, err := findCancellationTargets(ctx, tx, cancellations)
+	targets, matched, err := findCancellationTargets(ctx, tx, cancellations)
 	if err != nil {
 		return err
 	}
@@ -58,7 +58,9 @@ func (e *Extractor) applyExtraction(ctx context.Context, source, postID string, 
 	}
 	// Cancellation evidence must not retire a source's existing schedules.
 	if result.classification == "schedule" && result.action != "cancel" && (len(scheduled) > 0 || len(cancellations) == 0) {
-		if err = e.replaceAutomaticEvents(ctx, tx, source, postID, extractionID, scheduled, targets); err != nil {
+		// The rows a cancellation matched keep their evidence, whatever shown
+		// event the overlay lands on.
+		if err = e.replaceAutomaticEvents(ctx, tx, source, postID, extractionID, scheduled, append(slices.Clone(targets), matched...)); err != nil {
 			return err
 		}
 	}
@@ -162,8 +164,10 @@ func normalizedCancellationTitle(value string) string {
 // queue show; rows of the same shown event count once. A row whose chain ends
 // at a deleted or missing event, or loops, stands for no event: an exact
 // match on it selects nothing, and it does not count as an event of the day.
-// Ambiguity selects nothing.
-func findCancellationTargets(ctx context.Context, q queryer, candidates []normalizedEvent) ([]string, error) {
+// Ambiguity selects nothing. matched lists the rows that selected each
+// target, merged ones included, so the caller keeps the evidence a
+// cancellation names even when the overlay lands on another row.
+func findCancellationTargets(ctx context.Context, q queryer, candidates []normalizedEvent) (targets, matched []string, err error) {
 	type activeEvent struct {
 		id       string
 		root     string
@@ -178,7 +182,7 @@ func findCancellationTargets(ctx context.Context, q queryer, candidates []normal
 	}
 	rows, err := q.QueryContext(ctx, `SELECT id, title, starts_on, starts_at, merged_into, deleted_at IS NOT NULL FROM events`)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	stored := map[string]*storedEvent{}
 	order := []string{}
@@ -187,7 +191,7 @@ func findCancellationTargets(ctx context.Context, q queryer, candidates []normal
 		var title, startsOn, startsAt, mergedInto sql.NullString
 		if err = rows.Scan(&event.id, &title, &startsOn, &startsAt, &mergedInto, &event.deleted); err != nil {
 			rows.Close()
-			return nil, err
+			return nil, nil, err
 		}
 		event.title, event.startsOn, event.startsAt = title.String, startsOn.String, startsAt.String
 		event.mergedInto = mergedInto.String
@@ -195,7 +199,7 @@ func findCancellationTargets(ctx context.Context, q queryer, candidates []normal
 		order = append(order, event.id)
 	}
 	if err = errors.Join(rows.Err(), rows.Close()); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// rootOf follows merged_into to the shown event, or reports none.
 	rootOf := func(event *storedEvent) (string, bool) {
@@ -234,7 +238,16 @@ func findCancellationTargets(ctx context.Context, q queryer, candidates []normal
 		}
 		return found
 	}
-	targets := []string{}
+	// selected records target and the rows of events that stand for it.
+	selected := func(target string, events []activeEvent) {
+		targets = append(targets, target)
+		for _, event := range events {
+			if event.root == target && !slices.Contains(matched, event.id) {
+				matched = append(matched, event.id)
+			}
+		}
+	}
+	targets, matched = []string{}, []string{}
 	for _, candidate := range candidates {
 		title := normalizedCancellationTitle(candidate.title)
 		var instant int64
@@ -270,12 +283,12 @@ func findCancellationTargets(ctx context.Context, q queryer, candidates []normal
 		exactRoots, dayRoots := roots(exact), roots(sameDate)
 		switch {
 		case len(exactRoots) == 1:
-			targets = append(targets, exactRoots[0])
+			selected(exactRoots[0], exact)
 		case len(exact) == 0 && len(dayRoots) == 1:
-			targets = append(targets, dayRoots[0])
+			selected(dayRoots[0], sameDate)
 		}
 	}
-	return targets, nil
+	return targets, matched, nil
 }
 
 const upsertEventSQL = `INSERT INTO events (

@@ -127,8 +127,14 @@ event identity.
 Every public reader excludes merged rows, and the events
 [hidden by their posts](posts.md#events-of-hidden-posts): the dashboard events,
 totals, upcoming counts and summary/spotlight candidates, calendar items,
-totals, pagination, day counts and adjacent dates, and MCP `schedule_list`. The
-operator console lists them with their target and can undo a merge. Startup
+totals, pagination, day counts and adjacent dates, and MCP `schedule_list`. A
+video that a merged duplicate names (by the video's entry, its source item,
+its event sources or its stream URL) is linked to the event the duplicate is
+merged into: the board's linked event, the video's end, its place among the
+active videos and its operator-confirmed cancellation follow that event, and
+a duplicate whose target is deleted links the video to no event. An
+operator-confirmed cancellation of the duplicate itself still names the
+video. The operator console lists them with their target and can undo a merge. Startup
 adds the columns and the partial `events_merged_into_idx` index to existing
 snapshots without rewriting events.
 

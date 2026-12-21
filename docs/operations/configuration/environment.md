@@ -8,6 +8,7 @@ Each environment variable and the admin one-time code.
 | `ADMIN_PASSWORD`                          | Empty                               | Production startup requires at least 12 non-padding characters        |
 | `ADMIN_ORIGIN`                            | Empty                               | Optional explicit origin accepted for admin mutations                 |
 | `ADMIN_TOTP_SECRET`                       | Empty                               | Optional one-time code secret; empty keeps password-only login        |
+| `ADMIN_TRUSTED_PROXIES`                   | Empty                               | Reverse proxies whose `X-Forwarded-For` names the login client        |
 | `PUBLIC_ORIGIN`                           | Empty                               | Optional public origin for absolute share-tag and feed links          |
 | `CDN_PUBLIC_BASE`                         | Empty                               | Optional CDN base for the build's assets and cached media             |
 | `LLM_SECRETS_KEY`                         | Empty                               | Required non-blank encryption master key at startup in every mode     |
@@ -56,6 +57,16 @@ needs up to about 350 MB at once for two 40-megapixel originals, which fits
 under the soft limit. On a larger host raise both values together, keeping
 `GOMEMLIMIT` about 300 MB below `KANO_MEM_LIMIT`; `GOMEMLIMIT=off` removes
 the soft limit.
+
+`ADMIN_TRUSTED_PROXIES` lists the reverse proxies in front of the server as
+IP addresses or CIDR ranges, such as `192.0.2.10` or `10.0.0.0/8,fd00::/8`,
+separated by commas or spaces. A request from one of them is counted toward
+the failed-login limit by the client its `X-Forwarded-For` names, as
+[Deployment security](../security.md#admin-authentication) describes; empty
+trusts no proxy and never reads forwarded headers. Name only addresses that
+nothing but the proxy can connect from. A host name, port, zone or other
+malformed entry stops `kano-go serve` in every mode before SQLite opens. See
+[Reverse proxy](../docker.md#reverse-proxy) for the address to set.
 
 `SKIP_LLM=1` skips both model steps, `schedule` and `translate`. The
 translate step reads only the translation queue set in `/admin` → Detection, so

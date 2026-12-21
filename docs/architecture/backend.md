@@ -218,7 +218,12 @@ need, so a snapshot from an earlier release is first upgraded by a writable
 start. `backend/Dockerfile` packages this mode, and
 `scripts/go-docker-smoke.mjs` (`make go-container-check`) mounts a synthetic
 `data/` tree read-only and verifies that no database sidecar, WAL, journal or
-directory is created. Its `-enable-*` and `-initialize` flags are
+directory is created. It attaches no admin API unless one of `APP_MODE`,
+`ADMIN_PASSWORD`, `ADMIN_ORIGIN`, `ADMIN_TOTP_SECRET` or
+`ADMIN_TRUSTED_PROXIES` is set; any of them validates the admin environment
+as `kano-go serve` does, production by default, so without
+`APP_MODE=development` a missing password or a malformed value refuses
+startup. Its `-enable-*` and `-initialize` flags are
 development test switches: they require `APP_MODE=development` and a
 disposable database.
 

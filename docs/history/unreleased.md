@@ -1,5 +1,12 @@
 # Unreleased
 
+> [!IMPORTANT]
+> Behind a reverse proxy, set `ADMIN_TRUSTED_PROXIES` to the address the
+> server sees the proxy connect from (see
+> [Reverse proxy](../operations/docker.md#reverse-proxy)) and have the proxy
+> append the client to `X-Forwarded-For`. Until then every login through the
+> proxy shares one failed-login limit.
+
 <details>
 <summary><strong>Upgrade notes</strong></summary>
 
@@ -45,6 +52,10 @@
   read completed.
 - The stale-source alert also checks the related X accounts while one is
   configured, and the Bilibili dynamics while the Bilibili login can read.
+- Failed admin logins and one-time code changes are limited per client
+  behind a reverse proxy listed in `ADMIN_TRUSTED_PROXIES`, so strangers'
+  wrong passwords no longer lock the operator out. Forwarded headers count
+  only from a listed proxy, and an IPv6 client is limited by its whole /64.
 
 </details>
 

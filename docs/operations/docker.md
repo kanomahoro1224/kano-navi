@@ -46,6 +46,20 @@ Same-origin browser mutations work even if the proxy rewrites Host. Clients
 without Fetch Metadata need the original public Host and forwarded protocol
 to match any supplied `Origin`.
 
+Have the proxy append the client's address to `X-Forwarded-For` (nginx's
+`$proxy_add_x_forwarded_for`; Caddy and Traefik set it by default) and set
+`ADMIN_TRUSTED_PROXIES` to the address the server sees the proxy connect
+from, so the [failed-login limit](security.md#admin-authentication) counts
+each client apart. Without it every login arrives from the proxy and shares
+one limit: anyone's wrong passwords then also refuse the operator's correct
+one for five minutes. A proxy on the host reaching the published port
+connects from the Compose network's gateway, which
+`docker network inspect <project>_default` shows, such as
+`ADMIN_TRUSTED_PROXIES=<gateway address>`; a proxy container on that network
+connects from its own address, so name the network's subnet. Publish the
+port on loopback only (`KANO_PORT=127.0.0.1:7657`) when the proxy runs on
+the host, so clients cannot bypass it.
+
 To enable the optional mainland China site suggestion, enter the provider name,
 provider website and mirror site, turn on the setting on `/admin` → Site, then configure the proxy to overwrite `CF-IPCountry`,
 `X-Country-Code`, `X-Geo-Country` or `X-Visitor-Country` with its country code.

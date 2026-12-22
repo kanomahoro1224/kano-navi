@@ -1,32 +1,10 @@
 /*
  * Sales on sale now or opening soon: a kicker over a few cards in the sale
- * tone, filling the shorter stage column on wide screens. Beside a full
- * ticket they stack under the profile card, and the ticket spans both rows;
- * under a compact ticket they run as a row, and the profile card spans both.
- * Narrower, they follow the stage as a row, and on phones the row scrolls
- * sideways. Beyond the cards, an All button opens every sale in a sheet.
+ * tone. On wide screens they close the profile card's column, one card or
+ * two side by side; narrower, they follow the ticket as a row, and on phones
+ * the row scrolls sideways. Beyond the cards, an All button opens every sale
+ * in a sheet.
  */
-.stage > .profile-card,
-.stage > .sale-strip.is-side {
-  grid-column: 2;
-}
-
-.stage.is-full > :first-child,
-.stage.is-compact > .profile-card {
-  grid-row: 1 / span 2;
-}
-
-.stage > .sale-strip.is-main {
-  grid-row: 2;
-  grid-column: 1;
-}
-
-@media (min-width: 981px) {
-  .sale-strip.is-main .sale-strip-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 .sale-strip {
   display: grid;
   min-width: 0;
@@ -71,9 +49,10 @@
 .sale-card {
   position: relative;
   display: grid;
+  align-content: start;
   gap: 6px;
   height: 100%;
-  padding: 10px 34px 11px 12px;
+  padding: 10px 12px 11px;
   border-left: 3px solid var(--tone);
   border-radius: 4px var(--radius-sm) var(--radius-sm) 4px;
   background: var(--tone-wash);
@@ -89,6 +68,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
+  /* The arrow in the corner. */
+  padding-right: 22px;
 }
 
 .sale-card-when {
@@ -104,6 +85,7 @@
   font-size: 13.5px;
   font-weight: 700;
   line-height: 1.4;
+  text-wrap: pretty;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -141,20 +123,46 @@
   margin: 0;
 }
 
+/*
+ * In the profile card's column every row counts: the kicker shows only with
+ * the All button, and of two sales side by side the date line alone says
+ * whether each is open.
+ */
+@media (min-width: 981px) {
+  .sale-strip {
+    gap: 4px;
+  }
+
+  .sale-strip-head:not(:has(.sale-strip-all)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sale-strip .sale-card {
+    gap: 4px;
+    padding-block: 8px 9px;
+    border-radius: 6px var(--radius-md) var(--radius-md) 6px;
+  }
+
+  .sale-strip-list:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sale-strip-list > :not(:only-child) .tag {
+    display: none;
+  }
+
+  .sale-strip-list > :not(:only-child) .sale-card-title {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+}
+
 @media (max-width: 980px) {
-  .stage {
-    grid-template-rows: none;
-  }
-
-  .stage.is-full > :first-child,
-  .stage.is-compact > .profile-card,
-  .stage > .profile-card,
-  .stage > .sale-strip.is-side,
-  .stage > .sale-strip.is-main {
-    grid-row: auto;
-    grid-column: auto;
-  }
-
   .sale-strip-list {
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 12px;

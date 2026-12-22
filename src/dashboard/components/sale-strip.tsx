@@ -15,14 +15,8 @@ import {
 import { SheetDialog } from "./sheet-dialog"
 import { TranslatedTitle } from "./translated-title"
 
-/**
- * Where the sales sit on the stage: `main` under a compact ticket, as a row,
- * or `side` under the profile card beside a full ticket, as a stack.
- */
-export type SalePlacement = "main" | "side"
-
 /** How many sales show in place; every one opens in the sheet. */
-const SALE_LIMIT = { main: 3, side: 2 }
+const SALE_LIMIT = { beside: 2, below: 3 }
 
 /** The width at which the stage has its two columns. */
 const stageColumns = "(min-width: 981px)"
@@ -94,36 +88,31 @@ function SaleCard({
 /**
  * The sales the projection lists, on sale now or opening within a week: what
  * can be bought and until when. The stage keeps to activities, so this is
- * where a period lasting weeks stays visible. On wide screens it fills the
- * shorter stage column; narrower, it follows the stage. A few show in place
- * and every one opens in a sheet. It renders nothing when no sale qualifies.
+ * where a period lasting weeks stays visible. On wide screens it sits under
+ * the profile card, beside the ticket; narrower, it follows the ticket. A few
+ * show in place and every one opens in a sheet. It renders nothing when no
+ * sale qualifies.
  */
 export function SaleStrip({
   events,
   salesIds,
-  placement,
   locale,
   t,
 }: {
   events: ScheduleEvent[]
   salesIds: string[]
-  placement: SalePlacement
   locale: Locale
   t: Translator
 }) {
   const [sheetOpen, setSheetOpen] = useState(false)
-  const columns = useStageColumns()
-  const limit = SALE_LIMIT[columns ? placement : "main"]
+  const limit = SALE_LIMIT[useStageColumns() ? "beside" : "below"]
   const sales = salesIds
     .map((id) => events.find((event) => event.id === id) || null)
     .filter((event): event is ScheduleEvent => event !== null)
   if (!sales.length) return null
   const closeSheet = () => setSheetOpen(false)
   return (
-    <section
-      className={`sale-strip is-${placement}`}
-      aria-labelledby="sale-strip-title"
-    >
+    <section className="sale-strip" aria-labelledby="sale-strip-title">
       <header className="sale-strip-head">
         <h2 className="kicker" id="sale-strip-title">
           {t("sales.title")}

@@ -126,17 +126,18 @@ defaults to "Same as interface", and the operator console shows only the
 interface choice. The LINE BLOG paragraph translations and the schedule
 month grid follow the same content locale, while feed links, history copy
 and the bilibili-first rule follow the interface locale. Translated wording
-is followed by `TranslationToggle`, a translate icon followed by the
-origin's mark (`translationMarkKind`): "AI" for a machine translation, the
-YouTube or bilibili logo for a platform translation, and nothing for a manual
-translation or another platform's (`is-icon`). It is lit (`is-active`,
-`aria-pressed`) while the translation shows; selecting it shows the source
-and turns it off. Its
-tooltip and accessible name spell out the origin (AI, platform or editor),
+is followed by `TranslationToggle`, which shows the origin's mark
+(`translationMarkKind`): "AI" for a machine translation, a translate icon with
+the YouTube or bilibili logo for a platform translation, and that icon alone
+for a manual translation or another platform's (`is-icon`). While the
+translation shows it is `is-active` with `aria-pressed`; selecting it shows the
+source and strikes the mark through. In a week-guide entry the switch sits in
+the time row, so titles keep their full width. Its tooltip and accessible name spell out the origin (AI, platform or editor),
 and on a title the tooltip holds the source. A post's switch follows its
 last word; while the board's six-line clamp hides the end of the post, it
 keeps its hidden place in the text and a copy shows beside Read more. The
-LINE BLOG archive's marks use the same class and states. Video and schedule titles
+LINE BLOG archive's marks use the same class and states, drawn as pills that
+are lit while a translation shows (`src/lineblog/lineblog.css`). Video and schedule titles
 go through `src/dashboard/components/translated-title.tsx`: `TranslatedTitle`
 for a card title (spotlight tickets, shelf tickets, cards and rows, archive
 rows, week-guide entries) and `TranslatedHeading` for the shelf's lead card.

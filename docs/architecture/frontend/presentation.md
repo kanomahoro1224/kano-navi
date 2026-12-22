@@ -99,10 +99,10 @@ hooks and the request modules beside it (see
 [Japan-time formatters](request-ownership.md), `content.ts` holds static public links, and
 `components/` renders the next-up stage and profile card, the on-sale list
 (`sale-strip.tsx`: the IDs from `projection.sales`, rendered in API order,
-open or soon by each event's `view.state`; the stage passes its
-placement, `side` under the profile card beside a full ticket or `main` under
-a compact one, which sets how many show in place, and the rest open in a
-`sheet-dialog.tsx` sheet), the week guide,
+open or soon by each event's `view.state`; it closes the stage's profile
+column at 981px and above, where two show in place, and follows the ticket
+below that, where three do; the rest open in a `sheet-dialog.tsx` sheet), the
+week guide,
 the post wall, the video shelf, and the link directory, plus
 `archive-dialog.tsx`, the native modal sheet that browses one month of the
 schedule or the video timeline, with `ArchiveMonthBar`, the month controls the
@@ -152,7 +152,9 @@ API](../public-api/snapshot.md): `event.view.state` has eight
 values (`upcoming`, `live`, `ongoing`, `open`, `done`, `pending`,
 `cancelled`, `cancellation_review`); the week keeps a `live` or `ongoing`
 entry and the summary's `nextEvent` whole, folds the others of earlier days
-and `done` ones as past, and folds the rest brief. `video.view.phase` has five (`upcoming`, `live`,
+and `done` ones as past, and folds the rest brief. In the seven columns a day
+with one or two entries raises `--title-lines`, the clamp of its titles
+(`week-guide.css`). `video.view.phase` has five (`upcoming`, `live`,
 `started`, `past`, `cancelled`), and `formCode` has six non-null values
 (`short`, `upcoming`, `stream`, `archive`, `premiere`, `video`). The
 filter offers All plus Streams, Works and Shorts for each kind

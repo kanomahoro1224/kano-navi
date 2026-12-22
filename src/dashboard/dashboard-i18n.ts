@@ -16,7 +16,6 @@ export const dashboardMessages = {
     "schedule.imageView": "查看周程图",
     "schedule.imageNote": "本周程图来自 X 的公告，可能早于或晚于上方列表更新。",
     "nav.schedule": "日程",
-    "hero.kicker": "Virtual Artist · ミリプロ SONA",
     "hero.catchphrase": "みんなの毎日を、まほろばに。",
     "spotlight.next": "下一场",
     "spotlight.ongoing": "进行中",
@@ -151,7 +150,6 @@ export const dashboardMessages = {
     "schedule.imageNote":
       "X で告知された週間スケジュール画像です。上の一覧と更新のタイミングが異なる場合があります。",
     "nav.schedule": "予定",
-    "hero.kicker": "Virtual Artist · ミリプロ SONA",
     "hero.catchphrase": "みんなの毎日を、まほろばに。",
     "spotlight.next": "次の予定",
     "spotlight.ongoing": "開催中",
@@ -288,7 +286,6 @@ export const dashboardMessages = {
     "schedule.imageNote":
       "The weekly schedule image as announced on X. It may update before or after the list above.",
     "nav.schedule": "Schedule",
-    "hero.kicker": "Virtual Artist · ミリプロSONA",
     "hero.catchphrase": "みんなの毎日を、まほろばに。",
     "spotlight.next": "Up next",
     "spotlight.ongoing": "Happening now",

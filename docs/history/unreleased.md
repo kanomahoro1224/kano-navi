@@ -64,6 +64,22 @@
 - In such a row the last day's number takes its own weekend colour, so Sunday
   is no longer shown in Saturday's blue.
 - On phones, closing the page menu with Escape no longer scrolls the page up.
+- The top of the board is shorter, so the weekly schedule starts on the first
+  screen of a desktop window: the ticket shows its artwork beside its text at
+  a fixed size, and the profile card and the sales share the column beside it,
+  ending level with it. The card no longer names her role above her name.
+- The profile card's banner fades into the card behind her name instead of
+  ending in a hard edge. On tablets the card is a low strip above the ticket
+  with the banner as its background.
+- On phones the ticket shows its artwork as a thumbnail beside the title.
+- Weekly schedule entries show more of their titles: two lines where past
+  entries had one, and up to eight for a day's only entry on wide screens. The
+  strike through a cancelled title follows its wording.
+- Titles leave out her own name and agency in translations too, as they did in
+  the Japanese wording; credits naming anyone else stay.
+- The AI translation mark is two small letters without an icon or a pill, and
+  every translation mark is struck through while the original shows. In the
+  weekly schedule it sits beside the entry's time.
 
 </details>
 

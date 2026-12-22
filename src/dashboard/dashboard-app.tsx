@@ -380,15 +380,14 @@ export function DashboardApp() {
             locale={locale}
             now={now}
             t={t}
-            sales={(placement) => (
+            sales={
               <SaleStrip
                 events={dashboard.events}
                 salesIds={dashboard.projection.sales}
-                placement={placement}
                 locale={locale}
                 t={t}
               />
-            )}
+            }
           />
         </SectionBoundary>
 

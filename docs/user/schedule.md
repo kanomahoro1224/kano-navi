@@ -10,9 +10,10 @@ air, TBA, or cancelled, and an icon for whether it is Auto-detected
 (sparkles) or Confirmed (check badge). Only the stream or event the top of
 the board shows (the one on air or under way, else the next), a stream still
 on air, and an event under way stay whole. Other entries fold to their time, activity icon,
-and the start of their title: entries of earlier days, and today's once they
-end, fade to a single line, and later entries keep two. The legend under the
-guide and the month names both marks, then each activity icon.
+and the start of their title, two lines of it; on wide screens a day with one
+or two entries shows more of it. Entries of earlier days, and today's once they
+end, fade, and the title of a cancelled entry is struck through. The legend
+under the guide and the month names both marks, then each activity icon.
 The entry's color follows its type, so members-only streams stand apart.
 When the announcement, the title, or the maintainer says what the activity
 is, an icon and label name it: gameplay, talk, singing, a stream, or an

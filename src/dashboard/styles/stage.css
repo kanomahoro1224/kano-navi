@@ -1,11 +1,33 @@
+/*
+ * Two columns ending level: the ticket, whatever it shows, beside the profile
+ * card over the sales. The profile's banner gives or takes the height the
+ * sales leave. Up to 980px the parts stack, the profile first.
+ */
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
-  grid-template-rows: auto 1fr;
-  align-items: start;
-  gap: 20px;
-  padding-top: 28px;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 32%, 384px);
+  grid-template-rows: 1fr auto;
+  gap: 12px 18px;
+  padding-top: 24px;
   scroll-margin-top: 72px;
+}
+
+.stage > :first-child {
+  grid-row: 1 / span 2;
+}
+
+.stage > .profile-card {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.stage > .profile-card:last-child {
+  grid-row: 1 / span 2;
+}
+
+.stage > .sale-strip {
+  grid-row: 2;
+  grid-column: 2;
 }
 
 .ticket {
@@ -51,33 +73,37 @@
   height: 22px;
 }
 
-/* Two lines of .ticket-title, a typical title's wrap beside the profile. */
+/* Two lines of .ticket-title, a typical title's wrap beside the artwork. */
 .ticket-placeholder.is-title {
   width: 85%;
-  height: calc(clamp(20px, 2.2vw, 27px) * 2.5);
+  height: 50px;
 }
 
-/* The time sits closer under the title, as in .ticket-copy. */
 .ticket-placeholder.is-when {
-  width: 20%;
-  height: 18px;
-  margin-top: -8px;
+  width: 40%;
+  height: 54px;
 }
 
 .ticket.is-live {
   border: 2px solid var(--berry);
 }
 
+/* The artwork is 16:9 at its full width, so words on a thumbnail stay whole. */
+.ticket.has-art {
+  grid-template-columns: minmax(0, 504px) minmax(288px, 1fr);
+}
+
 .ticket-art {
   position: relative;
   display: block;
-  aspect-ratio: 16 / 9;
-  max-height: 420px;
+  min-height: 283px;
   overflow: hidden;
   background: var(--sunken);
 }
 
 .ticket-art img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -97,11 +123,11 @@
 
 .ticket-play {
   position: absolute;
-  right: 18px;
-  bottom: 18px;
+  right: 14px;
+  bottom: 14px;
   display: grid;
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
   place-items: center;
   border-radius: 50%;
   background: var(--berry);
@@ -115,27 +141,22 @@
   margin-left: 3px;
 }
 
-.ticket.is-empty .ticket-art,
-.ticket:not(.has-art) .ticket-art {
-  aspect-ratio: auto;
-  height: 96px;
-}
-
 .ticket-stub {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
   align-items: end;
   gap: 14px 24px;
   padding: 22px 26px 24px;
-  border-top: 2px dashed var(--rule);
+  border-left: 2px dashed var(--rule);
 }
 
 /* Ticket perforation notches. */
 .ticket-stub::before,
 .ticket-stub::after {
   position: absolute;
-  top: -11px;
+  left: -11px;
   width: 20px;
   height: 20px;
   border: 1px solid var(--rule);
@@ -145,16 +166,16 @@
 }
 
 .ticket-stub::before {
-  left: -11px;
+  top: -11px;
 }
 
 .ticket-stub::after {
-  right: -11px;
+  bottom: -11px;
 }
 
 .ticket.is-empty .ticket-stub {
   grid-template-columns: 1fr;
-  border-top: 0;
+  border-left: 0;
 }
 
 .ticket.is-empty .ticket-stub::before,
@@ -251,6 +272,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The day in words, for assistive technology while the date block shows it. */
+.ticket-when-day {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .ticket-when small,
 .ticket-note {
   margin: 0;
@@ -332,6 +362,61 @@
   color: var(--berry);
 }
 
+/*
+ * Beside the artwork the stub is narrow: the head and the title take whole
+ * rows over one row of the date, the time and the countdown.
+ */
+.ticket.has-art .ticket-stub {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+}
+
+.ticket.has-art :is(.ticket-body, .ticket-copy) {
+  display: contents;
+}
+
+/* The head keeps clear of the arrow in the corner. */
+.ticket.has-art .ticket-head {
+  order: -2;
+  padding-right: 26px;
+}
+
+.ticket.has-art .ticket-title {
+  grid-column: 1 / -1;
+  order: -1;
+  font-size: 20px;
+}
+
+.ticket.has-art .ticket-date {
+  min-width: 54px;
+  padding: 6px 8px;
+}
+
+.ticket.has-art .ticket-date strong {
+  font-size: 26px;
+}
+
+.ticket.has-art .ticket-when strong {
+  font-size: 13px;
+}
+
+.ticket.has-art .ticket-countdown-cell {
+  min-width: 42px;
+  padding: 5px 6px 4px;
+}
+
+.ticket.has-art .ticket-countdown-cell strong {
+  font-size: 19px;
+}
+
+.ticket.has-art :is(.platform-links, .ticket-note),
+.ticket.is-latest .ticket-when-row {
+  grid-column: 1 / -1;
+  order: 1;
+}
+
 .ticket-provenance {
   display: inline-flex;
   align-items: center;
@@ -354,7 +439,8 @@
 .stage-main {
   display: grid;
   min-width: 0;
-  gap: 16px;
+  grid-template-rows: 1fr;
+  gap: 12px;
 }
 
 .ticket.is-compact {
@@ -390,24 +476,6 @@
 
 .ticket.is-compact .ticket-date small {
   font-size: 12.5px;
-}
-
-.ticket.is-compact .ticket-stub {
-  align-content: center;
-  border-top: 0;
-  border-left: 2px dashed var(--rule);
-}
-
-.ticket.is-compact .ticket-stub::before {
-  top: -11px;
-  left: -11px;
-}
-
-.ticket.is-compact .ticket-stub::after {
-  top: auto;
-  right: auto;
-  bottom: -11px;
-  left: -11px;
 }
 
 .ticket-link {

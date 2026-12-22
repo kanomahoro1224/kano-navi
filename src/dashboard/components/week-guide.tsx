@@ -372,8 +372,8 @@ function revealNearest(element: HTMLElement) {
  * The month's day details show it `full`, with the whole title, and mark
  * the entry picked in the grid. The week folds every entry but the one the
  * board leads with (see `entryFold`): a `brief` one shows its activity icon,
- * time and provenance over two lines of title, a `past` one, faded, over one
- * line, with the rest in its sheet.
+ * time and provenance over its title, a `past` one the same, faded, with the
+ * rest in its sheet.
  */
 function GuideEvent({
   event,

@@ -64,7 +64,6 @@ import { fallbackProfile } from "../content"
 import { profileLinks } from "../profile-links"
 import { TicketImage } from "./media-image"
 import { PlatformBadge, PlatformLinks } from "./platform-links"
-import type { SalePlacement } from "./sale-strip"
 import { TranslatedTitle } from "./translated-title"
 
 /** Each source's mark and brand name; the shop has neither, so its name is
@@ -274,7 +273,9 @@ function TicketWhen({
   return (
     <span className="ticket-when">
       <strong>
-        <span className="sr-only">{formatJapanDay(item.time, locale)} </span>
+        <span className="ticket-when-day">
+          {formatJapanDay(item.time, locale)}{" "}
+        </span>
         {formatJapanTime(item.time)} {t("common.timezoneShort")}
       </strong>
       {!visitorIsInJapan() ? (
@@ -304,7 +305,10 @@ function DateBlock({ item, locale }: { item: SpotlightItem; locale: Locale }) {
   )
 }
 
-/** A stream or video with artwork: the picture leads, the stub follows. */
+/**
+ * A stream or video with artwork: the picture leads and the stub follows
+ * beside it; on phones the picture is a thumbnail beside the title.
+ */
 function FullTicket({
   item,
   isLive,
@@ -326,7 +330,7 @@ function FullTicket({
   const counting = item.mode === "next" && !isLive && !spotlightIsOngoing(item)
   return (
     <div
-      className={`ticket is-${isLive ? "live" : item.mode}${item.thumbnailUrl ? " has-art" : ""}${url ? " link-card" : ""}`}
+      className={`ticket is-${isLive ? "live" : item.mode} has-art${url ? " link-card" : ""}`}
       onClick={url ? followCardLink : undefined}
     >
       <span
@@ -335,7 +339,7 @@ function FullTicket({
       >
         <TicketImage
           url={item.thumbnailUrl}
-          sizes="(max-width: 960px) 100vw, 60vw"
+          sizes="(max-width: 640px) 132px, 504px"
         />
         <PlatformBadge
           platforms={
@@ -397,7 +401,6 @@ function FullTicket({
         ) : null}
         {url ? (
           <span className="ticket-open">
-            <span className="ticket-open-label">{t("spotlight.open")}</span>
             <ArrowUpRight aria-hidden="true" />
           </span>
         ) : null}
@@ -665,7 +668,6 @@ function ProfileCard({
             />
           }
         />
-        <p className="kicker">{t("hero.kicker")}</p>
         <h1 id="profile-name" className="profile-name">
           {profile.displayName}
           <span>{profile.romanizedName}</span>
@@ -786,24 +788,13 @@ export function NowStage(props: {
   locale: Locale
   now: number
   t: Translator
-  /**
-   * The on-sale list for its place on the stage: beside a full ticket it
-   * stacks under the profile card, and under a compact one it takes the
-   * room below the ticket.
-   */
-  sales?: (placement: SalePlacement) => ReactNode
+  /** The on-sale list, which closes the column of the profile card. */
+  sales?: ReactNode
 }) {
   const { summary, projection, liveNow, isLoading, locale, now, t, sales } =
     props
-  // The loading placeholder has a full ticket's shape.
-  const full =
-    isLoading || pickSpotlight(summary, liveNow, projection)?.layout === "full"
   return (
-    <section
-      className={`stage ${full ? "is-full" : "is-compact"}`}
-      id="now"
-      aria-label={t("nav.now")}
-    >
+    <section className="stage" id="now" aria-label={t("nav.now")}>
       <NextTicket
         summary={summary}
         projection={projection}
@@ -815,7 +806,7 @@ export function NowStage(props: {
         t={t}
       />
       <ProfileCard {...props} />
-      {sales?.(full ? "side" : "main")}
+      {sales}
     </section>
   )
 }

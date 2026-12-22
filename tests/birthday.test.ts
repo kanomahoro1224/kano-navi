@@ -20,11 +20,14 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true, include: [] },
   resolve: { alias: { "@": path.resolve("src") } },
 })
-const { BirthdayLead } = await vite.ssrLoadModule(
+const { BirthdayLead, BirthdayYears } = await vite.ssrLoadModule(
   "/src/dashboard/components/birthday.tsx",
 )
 const { BirthdayCake, useBalloons } = await vite.ssrLoadModule(
   "/src/dashboard/components/birthday-balloons.tsx",
+)
+const { AppSettingsProvider } = await vite.ssrLoadModule(
+  "/src/app-settings.tsx",
 )
 const { ProfilePortrait } = await vite.ssrLoadModule(
   "/src/dashboard/components/profile-portrait.tsx",
@@ -105,6 +108,74 @@ test("the day's own words are Kano's first post naming her birthday in Japan's d
     ]),
     null,
   )
+})
+
+test("the day's picture is the first photo a post naming her birthday holds", () => {
+  const photo = (url: string, more = {}) => ({
+    id: null,
+    url,
+    status: "ready",
+    sourceUrl: null,
+    width: 900,
+    ...more,
+  })
+  const pictureOf = (posts: Post[]) =>
+    birthdayTimeline("2026-12-24", posts)[0].words?.picture
+  const words = post("words", "2026-12-23T15:00:00Z")
+  const later = post("later", "2026-12-24T03:00:00Z", {
+    media: [photo("/media/later")],
+  })
+  assert.equal(pictureOf([words]), undefined)
+  // The words' own photo needs no link of its own; another post's opens it.
+  assert.deepEqual(
+    pictureOf([{ ...words, media: [photo("/media/words")] }, later]),
+    { src: "/media/words", width: 900, href: undefined },
+  )
+  assert.deepEqual(pictureOf([words, later]), {
+    src: "/media/later",
+    width: 900,
+    href: later.url,
+  })
+  // A video's still and a photo not fetched yet are no pictures.
+  const media = [
+    photo("/media/still", { kind: "video" }),
+    photo("/media/pending", { status: "pending" }),
+  ]
+  assert.equal(pictureOf([{ ...words, media }]), undefined)
+})
+
+test("a year shows its picture, and its words alone where the image is missing", async () => {
+  const root = await mount(
+    createElement(
+      AppSettingsProvider,
+      null,
+      createElement(BirthdayYears, {
+        day: "2026-12-24",
+        posts: [],
+        locale: "ja",
+        t,
+      }),
+    ),
+  )
+  const years = [...root.container.querySelectorAll(".birthday-year")]
+  const [waiting, own] = years
+  assert.equal(waiting.querySelector("img"), null)
+  assert.ok(waiting.querySelector(".birthday-year-picture"))
+  // A picture from another post is a link to it.
+  const { picture } = birthdayTimeline("2026-12-24", [])[1].words!
+  assert.equal(
+    own.querySelector("a.birthday-year-picture")?.getAttribute("href"),
+    picture!.href,
+  )
+  const image = own.querySelector("img")!
+  assert.match(image.getAttribute("src")!, /^\/media\/[a-f0-9]{64}$/u)
+  assert.match(image.getAttribute("srcset")!, /w=320 320w/u)
+  await act(async () => {
+    image.dispatchEvent(new browser.Event("error") as unknown as Event)
+  })
+  assert.equal(own.querySelector(".birthday-year-picture"), null)
+  assert.ok(own.querySelector(".birthday-year-words"))
+  await act(async () => root.unmount())
 })
 
 test("the sleigh runs once per page load, then stays parked", async () => {

@@ -83,7 +83,7 @@
 - On December 24, Japan time, the board celebrates Kano's birthday: a deer
   pulls a sleigh with a cake along the top of the first cards and uncovers a
   greeting, and a row of years below them holds what she wrote on each
-  birthday since 2013. The candle on the cake burns down through the day, and
+  birthday since 2013, with a picture she posted that day. The candle on the cake burns down through the day, and
   selecting her avatar lets balloons rise over the profile card. The weekly
   schedule marks the day with a slice of cake.
 

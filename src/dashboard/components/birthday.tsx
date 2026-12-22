@@ -1,9 +1,17 @@
 import { useRef, useState } from "react"
 import { CakeSlice, ChevronLeft, ChevronRight } from "lucide-react"
 
+import { useImageFailure } from "@/components/fallback-image"
+import { cdnUrl } from "@/lib/cdn"
+import { mediaSrcSet } from "@/lib/media"
 import { ExternalLink, followCardLink } from "@/site/links"
 import type { Locale, Post, Translator } from "@/types"
-import { birthdayTimeline, dayLeft, sleighPostUrl } from "../birthday"
+import {
+  birthdayTimeline,
+  dayLeft,
+  sleighPostUrl,
+  type BirthdayPicture,
+} from "../birthday"
 import { formatJapanTime } from "../format"
 import { BirthdaySleigh } from "./birthday-sleigh"
 import { TranslatedTitle } from "./translated-title"
@@ -59,7 +67,56 @@ export function BirthdayLead({ now, t }: { now: number; t: Translator }) {
   )
 }
 
-/** What Kano wrote on each birthday, one column a year, newest first. */
+/**
+ * A year's picture, every one cropped to the same frame. It opens its own
+ * post where the words are from another. An instance without that post has no
+ * copy of it, and the words stand alone.
+ */
+function YearPicture({
+  year,
+  picture,
+  t,
+}: {
+  year: number
+  picture: BirthdayPicture
+  t: Translator
+}) {
+  const src = cdnUrl(picture.src)
+  const { failed, onError } = useImageFailure(src)
+  if (failed) return null
+  const image = (
+    <img
+      src={src}
+      srcSet={mediaSrcSet(src, picture.width)}
+      sizes="180px"
+      alt=""
+      loading="lazy"
+      style={{ objectPosition: picture.focus }}
+      onError={onError}
+    />
+  )
+  if (!picture.href)
+    return (
+      <span className="birthday-year-picture" title={picture.credit}>
+        {image}
+      </span>
+    )
+  return (
+    <ExternalLink
+      className="birthday-year-picture"
+      href={picture.href}
+      aria-label={t("birthday.picture", { year })}
+      title={picture.credit}
+    >
+      {image}
+    </ExternalLink>
+  )
+}
+
+/**
+ * What Kano wrote on each birthday under a picture she posted that day, one
+ * column a year, newest first.
+ */
 export function BirthdayYears({
   day,
   posts,
@@ -125,6 +182,9 @@ export function BirthdayYears({
                 </time>
               ) : null}
             </p>
+            {words?.picture ? (
+              <YearPicture year={year} picture={words.picture} t={t} />
+            ) : null}
             {words ? (
               <TranslatedTitle
                 key={`${locale}-${words.url}`}
@@ -136,7 +196,7 @@ export function BirthdayYears({
                 t={t}
               />
             ) : (
-              <span className="birthday-year-words" aria-hidden="true">
+              <span className="birthday-year-picture" aria-hidden="true">
                 …
               </span>
             )}

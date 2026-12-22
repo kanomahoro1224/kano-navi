@@ -228,15 +228,23 @@ not read this response.
 and the packaged posts of past birthdays; `components/birthday.tsx` renders
 them. `dashboard-app.tsx` compares the Japan date of `useNow`, so a page left
 open changes within half a minute of midnight. On that day `BirthdayLead`
-stands above the stage and `BirthdayYears` below it. The current year's words
-are the first own post in the snapshot that names her birthday that day;
-nothing is requested for it. The candle on the sleigh's cake takes its height
-from `dayLeft`, the share of the Japan day still to come at that same clock.
+stands above the stage and `BirthdayYears` below it. The birthday is never an
+event, so the API, the calendar feed and MCP do not carry it.
+
+The current year's words are the first own post in the snapshot that names her
+birthday that day, and its picture the first photo such a post holds; nothing
+is requested for them. A past year's picture is `/media/<id>` of the image in
+the server's own cache. The [ID](../media-cache/layout-and-model.md) is the
+SHA-256 of the image's address on X, the same on every instance; one that
+never kept the post answers `404`, and the words then stand alone. After each
+birthday, add that year's post to `pastBirthdays`, choosing one X still shows,
+with the media ID of a picture she posted that day.
+
+The candle on the sleigh's cake takes its height from `dayLeft`, the share of
+the Japan day still to come at the same clock.
 `components/birthday-balloons.tsx` owns the balloons over the profile card:
 `useBalloons` holds the ones in flight, up to four bunches, and drops each
 when its rise ends; `ProfilePortrait` is the button that releases them on the
-day and a plain portrait otherwise. After each birthday, add that year's post to
-`pastBirthdays`, choosing one X still shows. `DayNumber` puts the cake on
-December 24 in every week, and `standsAlone` keeps that day out of a folded
-run of empty days. The birthday is never an event, so the API, the calendar
-feed and MCP do not carry it.
+day and a plain portrait otherwise. `DayNumber` puts the cake on December 24
+in every week, and `standsAlone` keeps that day out of a folded run of empty
+days.

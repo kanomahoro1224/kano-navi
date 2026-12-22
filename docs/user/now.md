@@ -81,8 +81,11 @@ posted from hers. For readers who ask their system for less motion they
 appear in place, and leave when selected again.
 
 Under the first cards, a row of years holds what she wrote on each birthday
-since 2013, newest first, with its time in Japan and a link to the post. The
-current year waits with a dashed dot until she posts about her birthday.
+since 2013, newest first, with its time in Japan and a link to the post. Above
+the words is a picture she posted that day, where there is one: a gift, the
+announcement of her birthday stream, or X's balloons over her own profile.
+The current year waits with a dashed dot and an empty frame until she posts
+about her birthday.
 
 ## Links
 

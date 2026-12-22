@@ -15,6 +15,18 @@ export function dayLeft(value: DateInput) {
   return 1 - (hours * 60 + minutes) / 1440
 }
 
+/** A picture Kano posted on one of her birthdays. */
+export interface BirthdayPicture {
+  src: string
+  width?: number | null
+  /** The post that shows it, when that is not the one with the words. */
+  href?: string
+  /** The `object-position` that keeps its subject in the frame. */
+  focus?: string
+  /** Whoever her post names as its artist. */
+  credit?: string
+}
+
 /** What Kano wrote on one birthday, in her words. */
 export interface BirthdayWords {
   year: number
@@ -23,6 +35,7 @@ export interface BirthdayWords {
   text: string
   sourceLanguage?: string | null
   translations?: Translations
+  picture?: BirthdayPicture
 }
 
 const status = (id: string) => `https://x.com/kano_2525/status/${id}`
@@ -33,14 +46,30 @@ const ai = (en: string | null, zh: string): Translations => ({
 })
 
 /**
+ * A post's image in the server's media cache. Its ID is the SHA-256 of the
+ * image's address on X, so every instance that keeps the post has it there.
+ */
+const picture = (
+  id: string,
+  width: number,
+  more?: Omit<BirthdayPicture, "src" | "width">,
+): BirthdayPicture => ({ src: `/media/${id}`, width, ...more })
+
+/**
  * One of Kano's own posts for each birthday, newest first, or a passage of a
- * longer one. Only posts X still shows belong here.
+ * longer one, with a picture she posted that day where there is one. Only
+ * posts X still shows belong here.
  */
 const pastBirthdays: BirthdayWords[] = [
   {
     year: 2025,
     publishedAt: "2025-12-23T16:15:04Z",
     url: status("2003499606861316487"),
+    picture: picture(
+      "a7b8c8f70456e6a86aec71928677e5ffbb7bad865bf0f39230f114c0c174493a",
+      1200,
+      { href: status("2003605839496818776") },
+    ),
     text: "お誕生日おめでとう私！",
     sourceLanguage: "ja",
     translations: ai("Happy birthday to me!", "祝我生日快乐！"),
@@ -49,6 +78,11 @@ const pastBirthdays: BirthdayWords[] = [
     year: 2024,
     publishedAt: "2024-12-23T20:12:44Z",
     url: status("1871287850060349874"),
+    picture: picture(
+      "07e1371a4711a4b3a6ffe16a48dad24a0e5f6f5be5653b9e800aafe8c3d0621a",
+      1200,
+      { focus: "50% 34%" },
+    ),
     text: "お誕生日おめでとう自分",
     sourceLanguage: "ja",
     translations: ai("Happy birthday to me", "祝自己生日快乐"),
@@ -57,6 +91,11 @@ const pastBirthdays: BirthdayWords[] = [
     year: 2023,
     publishedAt: "2023-12-23T20:18:06Z",
     url: status("1738655237857329432"),
+    picture: picture(
+      "4bbb8e80078be2fb9dc226be2a9f69dba6c45255b429cca409b0230b6aa89fa4",
+      1200,
+      { href: status("1738907132442075623") },
+    ),
     text: "Happy Birthday to me〜🎄",
     sourceLanguage: "en",
     translations: ai(null, "祝我生日快乐〜🎄"),
@@ -65,6 +104,11 @@ const pastBirthdays: BirthdayWords[] = [
     year: 2022,
     publishedAt: "2022-12-23T15:11:10Z",
     url: status("1606306428330704896"),
+    picture: picture(
+      "5bf824be387e7a0d26f58e1d4169ddc04b021420f7a2359aabb8f3e27f821d42",
+      1142,
+      { focus: "50% 12%" },
+    ),
     text: "Merry Christmas＆Happy birthday",
     sourceLanguage: "en",
     translations: ai(null, "圣诞快乐＆生日快乐"),
@@ -73,6 +117,11 @@ const pastBirthdays: BirthdayWords[] = [
     year: 2021,
     publishedAt: "2021-12-24T04:20:51Z",
     url: status("1474233584680845313"),
+    picture: picture(
+      "eb78f698269c63ca12dc589c37af6e6d8fbb3680d4c6109768804a4b58025390",
+      1050,
+      { focus: "50% 4%" },
+    ),
     text: "Happy birthday to me!!",
     sourceLanguage: "en",
     translations: ai(null, "祝我生日快乐！！"),
@@ -81,6 +130,15 @@ const pastBirthdays: BirthdayWords[] = [
     year: 2020,
     publishedAt: "2020-12-23T15:49:12Z",
     url: status("1341772854879252480"),
+    picture: picture(
+      "bfd310e93569a74e2f5c748a92a51393bd7c5dfa79de4c8abc601e9023ad8197",
+      400,
+      {
+        href: status("1342034964762652672"),
+        focus: "50% 42%",
+        credit: "絵 @hechima10040",
+      },
+    ),
     text: "お誕生日おめでとうありがとう",
     sourceLanguage: "ja",
     translations: ai(
@@ -92,6 +150,11 @@ const pastBirthdays: BirthdayWords[] = [
     year: 2019,
     publishedAt: "2019-12-23T18:33:15Z",
     url: status("1209180183120371712"),
+    picture: picture(
+      "fec22080c4ec1eff010c0a3f18b41090338b48581db4c75eb21b6e9d21c306fd",
+      1200,
+      { href: "https://x.com/kano_hanayori/status/1209386967978274817" },
+    ),
     text: "たくさんのお誕生日おめでとうありがとうございます。一年で一番幸せな日だね。",
     sourceLanguage: "ja",
     translations: ai(
@@ -125,6 +188,10 @@ const pastBirthdays: BirthdayWords[] = [
     year: 2016,
     publishedAt: "2016-12-24T13:41:56Z",
     url: status("812654545226514436"),
+    picture: picture(
+      "7ecf5a637c80c07e78ce70e11f26d10a84e92d8986f13b220b5558ba7a3dbe9e",
+      2048,
+    ),
     text: "お誕生日プレゼントにPS4とトリコもらったあああずっと欲しくて迷いに迷ってたから本当に嬉しい〜お兄ちゃんありがとう！ケーキ食べたらやるぞお(*'▽'*)",
     sourceLanguage: "ja",
     translations: ai(
@@ -169,12 +236,19 @@ export const sleighPostUrl = status("415268042617012224")
 
 const birthdayWords = /誕生日|バースデ|birth\s?day|生日/iu
 
+const photoOf = (post: Post) =>
+  post.media.find(
+    ({ kind = "photo", status, url }) =>
+      kind === "photo" && status === "ready" && url,
+  )
+
 /**
  * The first of Kano's own posts on the board that names her birthday on the
- * day itself; the snapshot gives it as soon as she has written it.
+ * day itself, with the first photo such a post holds; the snapshot gives them
+ * as soon as she has written them.
  */
 function wordsOn(day: string, posts: Post[]): BirthdayWords | null {
-  const [post] = posts
+  const own = posts
     .filter(
       (item) =>
         !item.promoted &&
@@ -183,16 +257,25 @@ function wordsOn(day: string, posts: Post[]): BirthdayWords | null {
         birthdayWords.test(item.text),
     )
     .sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt))
-  return post
-    ? {
-        year: Number(day.slice(0, 4)),
-        publishedAt: post.publishedAt,
-        url: post.url,
-        text: post.text,
-        sourceLanguage: post.sourceLanguage,
-        translations: post.translations,
-      }
-    : null
+  const [post] = own
+  if (!post) return null
+  const pictured = own.find(photoOf) ?? post
+  const photo = photoOf(pictured)
+  return {
+    year: Number(day.slice(0, 4)),
+    publishedAt: post.publishedAt,
+    url: post.url,
+    text: post.text,
+    sourceLanguage: post.sourceLanguage,
+    translations: post.translations,
+    picture: photo?.url
+      ? {
+          src: photo.url,
+          width: photo.width,
+          href: pictured === post ? undefined : pictured.url,
+        }
+      : undefined,
+  }
 }
 
 /**

@@ -63,7 +63,7 @@ builds are unsigned. Cards then credit
 the people who have contributed to the project, the sources of the LINE BLOG archive, the help behind the
 Works page, and the provider of the mainland China server site. The page
 lists the AI models and technologies that built the site, with the less
-used models behind a "+4" button, and states the license.
+used models behind a "+" button, and states the license.
 
 ## Freshness and Sources
 

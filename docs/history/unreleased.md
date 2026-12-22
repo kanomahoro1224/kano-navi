@@ -52,6 +52,8 @@
 - Moving between public pages, back and forward included, moves keyboard
   focus to the new page's content, or to the part the address names, so
   screen readers announce the page and Tab continues from there.
+- Claude Opus 5.6 joins the About page's shown development models, and
+  Claude Opus 5.5 moves behind the "+7" button.
 
 </details>
 

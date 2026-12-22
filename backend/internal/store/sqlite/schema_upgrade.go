@@ -22,12 +22,18 @@ import (
 // and indexes are added and their documented backfills run. The only rebuild
 // is the events table of a snapshot that predates event sources, which keeps
 // every row. No snapshot is cleared, and an unrecognized schema is left
-// untouched.
+// untouched. A snapshot whose schema changes is backed up beside itself first;
+// without that backup it is not upgraded (ErrUpgradeBackup).
 func OpenStandalone(filename string) (*Store, error) {
+	backup, err := backupBeforeUpgrade(filename)
+	if err != nil {
+		return nil, err
+	}
 	store, err := openInitialized(filename, true, true, true)
 	if err != nil {
 		return nil, err
 	}
+	store.upgradeBackup = backup
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err = store.repairSelectedProfiles(ctx); err != nil {
@@ -96,10 +102,8 @@ func upgradeSchema(ctx context.Context, tx *sql.Tx) error {
 		return fault.Wrap(ErrSchema, "", err)
 	}
 	// Only a recognizable snapshot is upgraded.
-	for _, table := range []string{"profiles", "posts", "events", "videos", "app_settings", "sync_runs"} {
-		if _, ok := existingTables[table]; !ok {
-			return fmt.Errorf("%w: snapshot is not a recognized schema", ErrSchema)
-		}
+	if missingCoreTable(existingTables) != "" {
+		return fmt.Errorf("%w: snapshot is not a recognized schema", ErrSchema)
 	}
 	reference, err := sql.Open("sqlite", ":memory:")
 	if err != nil {

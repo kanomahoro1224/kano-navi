@@ -82,9 +82,12 @@ func runStandalone(cfg config.Config) int {
 	}
 	store, err := sqlite.OpenStandalone(cfg.DatabasePath)
 	if err != nil {
-		return failWith("database unavailable", err, 1)
+		return databaseFailure(err)
 	}
 	defer store.Close()
+	if backup := store.UpgradeBackup(); backup != "" {
+		fmt.Fprintf(os.Stderr, "kano-go: the database schema was upgraded; %s beside the database holds it from before the upgrade, without media\n", backup)
+	}
 	// Read bounds once set in the environment become stored sync settings on
 	// the first start that sees them; /admin owns them from then on.
 	if err = store.ImportSyncSettings(context.Background(), os.Getenv); err != nil {

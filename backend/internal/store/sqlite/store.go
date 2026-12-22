@@ -44,6 +44,9 @@ type Store struct {
 	sourceChain bool
 	// scheduleOffset draws a source schedule's jitter; nil draws at random.
 	scheduleOffset func(spread int64) int64
+	// upgradeBackup names the backup that holds the snapshot from before this
+	// opening upgraded it; empty without an upgrade.
+	upgradeBackup string
 }
 
 // OpenReadOnly opens an existing snapshot without creating directories,

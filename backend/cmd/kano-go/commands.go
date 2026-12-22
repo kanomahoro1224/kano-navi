@@ -124,7 +124,7 @@ func runResponses(args []string) int {
 func runSeed(database string, overwrite bool) int {
 	store, err := sqlite.OpenStandalone(database)
 	if err != nil {
-		return failWith("database unavailable", err, 1)
+		return databaseFailure(err)
 	}
 	defer store.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -160,7 +160,7 @@ func runSync(database string) int {
 	}
 	store, err := sqlite.OpenStandalone(database)
 	if err != nil {
-		return failWith("database unavailable", err, 1)
+		return databaseFailure(err)
 	}
 	defer store.Close()
 	signing := webbotauth.NewHolder()
@@ -212,7 +212,7 @@ func runMigrateLLM(database string, force bool) int {
 	}
 	store, err := sqlite.OpenStandalone(database)
 	if err != nil {
-		return failWith("database unavailable", err, 1)
+		return databaseFailure(err)
 	}
 	defer store.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

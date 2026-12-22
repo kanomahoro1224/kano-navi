@@ -109,6 +109,13 @@
   unavailable.
 - A panic in a step or a background task fails that step or pass instead of
   ending the process; the run and the queue go on.
+- `kano-go backup <output file>` copies the database into one verified file
+  while the service runs. Media and `LLM_SECRETS_KEY` still need their own
+  backup (see
+  [Online database backup](../operations/database.md#online-database-backup)).
+- A start that changes the database schema first backs the database up beside
+  itself, keeps the newest three such files, and refuses to upgrade when the
+  backup fails. Leave free disk space for a copy of the database.
 - CI and the Docker images use Node 24.24.0, with the security fixes released
   since 24.22.1.
 - `make node-check` accepts only the Node 24 line from 24.24.0. Node 26

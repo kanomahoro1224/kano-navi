@@ -75,6 +75,36 @@ differs from the schema's (`redefinedIndexes` in
 created again, and a stored post index the schema does not define
 (`retiredIndexes` in the same file) is dropped.
 
+### Backup before an Upgrade
+
+`OpenStandalone` backs up an existing snapshot before it upgrades it
+(`upgrade_backup.go`), outside the upgrade's transaction, in which `VACUUM`
+cannot run. `needsUpgrade` compares the stored schema with the embedded one
+and counts as an upgrade:
+
+- a table, column or index that startup adds, a redefined index, a retired
+  index, and an `events` table without `starts_on`;
+- a workflow table, column or index that `migrateWorkflowSchema` adds, and an
+  older workflow version;
+- the one-time rewrites of the operator's model queues: rows of the
+  per-stage routes, and targets without a model before
+  `llm_default_model_retired`.
+
+Seeding and the backfills that run on every start do not count, since they
+repair synchronized rows under an unchanged schema. A one-time rewrite of
+operator data that comes without a schema change belongs in `needsUpgrade`.
+After an upgrade `needsUpgrade` must report nothing, or every start would make
+a backup.
+
+A failed backup refuses the upgrade (`ErrUpgradeBackup`). When an upgrade
+fails and is rolled back, the next start reuses the newest backup if neither
+the database file nor its WAL changed since and both hold the same schema
+version and dashboard revision, so a restarting container does not push out
+older backups. The operator's side is in
+[Backup and recovery](../../operations/database.md#backup-and-recovery).
+
+### Schema Ownership
+
 backend/internal/store/sqlite owns the schema (`bootstrap.sql`), the
 additive upgrade behavior (`schema_upgrade.go`) and the workflow tables
 (`workflow_migrations.go`). Update this

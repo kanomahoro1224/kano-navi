@@ -83,7 +83,7 @@ func runXArchiveImport(ctx context.Context, args []string) int {
 	}
 	store, err := sqlite.OpenStandalone(*database)
 	if err != nil {
-		return failWith("database unavailable", err, 1)
+		return databaseFailure(err)
 	}
 	defer store.Close()
 	result, err := store.ImportXArchive(ctx, archive, sqlite.XArchiveOptions{DryRun: *dryRun, KeepStored: *keepStored})
@@ -164,7 +164,7 @@ func runXArchiveCheck(ctx context.Context, args []string) int {
 	}
 	store, err := sqlite.OpenStandalone(*database)
 	if err != nil {
-		return failWith("database unavailable", err, 1)
+		return databaseFailure(err)
 	}
 	candidates, err := store.XReconcileCandidates(ctx)
 	control, controlErr := store.XArchiveControl(ctx)
@@ -423,7 +423,7 @@ func runXArchiveApply(ctx context.Context, args []string) int {
 	slices.SortFunc(outcomes, func(a, b sqlite.XReconcileOutcome) int { return strings.Compare(a.ID, b.ID) })
 	store, err := sqlite.OpenStandalone(*database)
 	if err != nil {
-		return failWith("database unavailable", err, 1)
+		return databaseFailure(err)
 	}
 	defer store.Close()
 	applied, err := store.ApplyXReconcile(ctx, outcomes, *dryRun)

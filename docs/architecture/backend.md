@@ -16,6 +16,7 @@ routes are in the [Admin API](admin-api.md).
 kano-go serve        Serve the whole site (API, console, workflows, MCP, frontend)
 kano-go seed         Create the database if missing and add missing static records
 kano-go sync         Run one full synchronization and exit
+kano-go backup       Copy the database into a new file while the service runs
 kano-go responses    List capture metadata or export a captured source response
 kano-go migrate-llm  Seal OPENAI_API_KEY as the key of the openai-default provider
 kano-go variants     Make the resized copies of the LINE BLOG, Works and Journey images
@@ -26,9 +27,11 @@ kano-go healthcheck  Probe the local service and exit
 ```
 
 `serve`, `seed`, `sync` and `migrate-llm` read `.env` from the working
-directory; variables already in the environment win. `responses` opens the
-database read-only and does not read `.env`; its `-database` flag overrides
-`data/database/kano.sqlite`. The other database commands also accept
+directory; variables already in the environment win. `backup` and `responses`
+open the database read-only and do not read `.env`; their `-database` flag
+overrides `data/database/kano.sqlite`. `backup` takes the output file after its
+flags (see
+[Online database backup](../operations/database.md#online-database-backup)). The other database commands also accept
 `-database`, and
 `serve` also accepts `-static` (default `dist`) and `-listen` (default `PORT`,
 `7657`). `seed -overwrite` restores the shipped profile, timeline and resource
@@ -83,7 +86,9 @@ is occupied.
 2. A missing database is created from the embedded schema
    (`internal/store/sqlite/bootstrap.sql`) and public static seeds. Source
    snapshots, Featured data and providers start empty.
-3. An existing snapshot is upgraded in one transaction
+3. An existing snapshot whose schema is about to change is
+   [backed up](data-model/seeds-and-schema.md#backup-before-an-upgrade)
+   first, then upgraded in one transaction
    (`internal/store/sqlite/schema_upgrade.go`): missing tables, columns and
    indexes are added from the embedded schema, followed by the backfills
    (schedule periods, post account handles, focus video IDs, provider

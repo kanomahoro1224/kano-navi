@@ -17,6 +17,25 @@ var ErrWorkflowSchema = errors.New("workflow schema invalid")
 // errNewerWorkflowSchema refuses a database a later release has upgraded.
 var errNewerWorkflowSchema = fault.Wrap(ErrWorkflowSchema, "written by a newer release", nil)
 
+// workflowColumns are the columns startup adds to older workflow tables. The
+// v1 constrained table and its rows stay: new adapter names use an additive
+// field, while the constrained capability column keeps its values.
+var workflowColumns = []struct{ table, name, ddl string }{
+	{"workflow_runs", "source_lookback_json", `ALTER TABLE workflow_runs ADD COLUMN source_lookback_json TEXT NOT NULL DEFAULT '{}'`},
+	{"workflow_run_steps", "adapter_capability", `ALTER TABLE workflow_run_steps ADD COLUMN adapter_capability TEXT`},
+	// Version 3 freezes an operator's source windows on the run.
+	{"workflow_runs", "fetch_windows_json", `ALTER TABLE workflow_runs ADD COLUMN fetch_windows_json TEXT`},
+	// A per-source sync, frozen on runs. The workflows column
+	// stays unread. Added without a version bump so a version 3
+	// reader still opens the database; reads check for the column instead.
+	{"workflows", "source_sync_json", `ALTER TABLE workflows ADD COLUMN source_sync_json TEXT NOT NULL DEFAULT '{}'`},
+	{"workflow_runs", "source_sync_json", `ALTER TABLE workflow_runs ADD COLUMN source_sync_json TEXT NOT NULL DEFAULT '{}'`},
+	// Method fallback chains: stored per schedule and frozen
+	// on runs, added the same way.
+	{"source_schedules", "chain_json", `ALTER TABLE source_schedules ADD COLUMN chain_json TEXT NOT NULL DEFAULT '{}'`},
+	{"workflow_runs", "source_chain_json", `ALTER TABLE workflow_runs ADD COLUMN source_chain_json TEXT NOT NULL DEFAULT '{}'`},
+}
+
 // DDL, version recording and column validation all commit together.
 func migrateWorkflowSchema(ctx context.Context, db *sql.DB) error {
 	tx, err := db.BeginTx(ctx, nil)
@@ -112,23 +131,7 @@ func migrateWorkflowSchema(ctx context.Context, db *sql.DB) error {
 			return fault.Wrap(ErrWorkflowSchema, "", err)
 		}
 	}
-	// Preserve the v1 constrained table and its rows. New adapter names use an
-	// additive field, while the constrained capability column keeps its values.
-	for _, column := range []struct{ table, name, ddl string }{
-		{"workflow_runs", "source_lookback_json", `ALTER TABLE workflow_runs ADD COLUMN source_lookback_json TEXT NOT NULL DEFAULT '{}'`},
-		{"workflow_run_steps", "adapter_capability", `ALTER TABLE workflow_run_steps ADD COLUMN adapter_capability TEXT`},
-		// Version 3 freezes an operator's source windows on the run.
-		{"workflow_runs", "fetch_windows_json", `ALTER TABLE workflow_runs ADD COLUMN fetch_windows_json TEXT`},
-		// A per-source sync, frozen on runs. The workflows column
-		// stays unread. Added without a version bump so a version 3
-		// reader still opens the database; reads check for the column instead.
-		{"workflows", "source_sync_json", `ALTER TABLE workflows ADD COLUMN source_sync_json TEXT NOT NULL DEFAULT '{}'`},
-		{"workflow_runs", "source_sync_json", `ALTER TABLE workflow_runs ADD COLUMN source_sync_json TEXT NOT NULL DEFAULT '{}'`},
-		// Method fallback chains: stored per schedule and frozen
-		// on runs, added the same way.
-		{"source_schedules", "chain_json", `ALTER TABLE source_schedules ADD COLUMN chain_json TEXT NOT NULL DEFAULT '{}'`},
-		{"workflow_runs", "source_chain_json", `ALTER TABLE workflow_runs ADD COLUMN source_chain_json TEXT NOT NULL DEFAULT '{}'`},
-	} {
+	for _, column := range workflowColumns {
 		rows, e := tx.QueryContext(ctx, "PRAGMA table_info("+column.table+")")
 		if e != nil {
 			return fault.Wrap(ErrWorkflowSchema, "", e)

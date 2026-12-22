@@ -230,7 +230,12 @@ them. `dashboard-app.tsx` compares the Japan date of `useNow`, so a page left
 open changes within half a minute of midnight. On that day `BirthdayLead`
 stands above the stage and `BirthdayYears` below it. The current year's words
 are the first own post in the snapshot that names her birthday that day;
-nothing is requested for it. After each birthday, add that year's post to
+nothing is requested for it. The candle on the sleigh's cake takes its height
+from `dayLeft`, the share of the Japan day still to come at that same clock.
+`components/birthday-balloons.tsx` owns the balloons over the profile card:
+`useBalloons` holds the ones in flight, up to four bunches, and drops each
+when its rise ends; `ProfilePortrait` is the button that releases them on the
+day and a plain portrait otherwise. After each birthday, add that year's post to
 `pastBirthdays`, choosing one X still shows. `DayNumber` puts the cake on
 December 24 in every week, and `standsAlone` keeps that day out of a folded
 run of empty days. The birthday is never an event, so the API, the calendar

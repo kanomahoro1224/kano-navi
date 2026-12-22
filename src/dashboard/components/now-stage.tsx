@@ -62,11 +62,11 @@ import {
   VideoTagChip,
 } from "./event-tag"
 import { isBirthday } from "../birthday"
-import { fallbackProfile } from "../content"
 import { profileLinks } from "../profile-links"
-import { BirthdayMark } from "./birthday"
+import { BirthdayCake, useBalloons } from "./birthday-balloons"
 import { TicketImage } from "./media-image"
 import { PlatformBadge, PlatformLinks } from "./platform-links"
+import { ProfilePortrait } from "./profile-portrait"
 import { TranslatedTitle } from "./translated-title"
 
 /** Each source's mark and brand name; the shop has neither, so its name is
@@ -654,28 +654,22 @@ function ProfileCard({
   t: Translator
 }) {
   const { xUrls, youtube, bilibili } = profileLinks(profile, resources)
+  const birthday = isBirthday(dateKey(now))
+  const balloons = useBalloons()
   return (
     <aside className="profile-card" aria-labelledby="profile-name">
       <div className="profile-banner">
         <FallbackImage src={profile.bannerUrl} alt={t("header.bannerAlt")} />
       </div>
       <div className="profile-body">
-        <FallbackImage
-          className="profile-avatar"
-          src={profile.avatarUrl}
-          alt=""
-          fallback={
-            <FallbackImage
-              className="profile-avatar"
-              src={fallbackProfile.avatarUrl}
-              alt=""
-              fallback={<span className="profile-avatar" aria-hidden="true" />}
-            />
-          }
+        <ProfilePortrait
+          avatarUrl={profile.avatarUrl}
+          release={birthday ? balloons.release : null}
+          t={t}
         />
         <h1 id="profile-name" className="profile-name">
           {profile.displayName}
-          {isBirthday(dateKey(now)) ? <BirthdayMark /> : null}
+          {birthday ? <BirthdayCake release={balloons.release} /> : null}
           <span>{profile.romanizedName}</span>
         </h1>
         <p className="profile-catchphrase">{t("hero.catchphrase")}</p>
@@ -773,6 +767,7 @@ function ProfileCard({
           ) : null}
         </div>
       </div>
+      {birthday ? balloons.sky : null}
     </aside>
   )
 }

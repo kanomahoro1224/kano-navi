@@ -1,13 +1,54 @@
 import assert from "node:assert/strict"
 import path from "node:path"
 import test from "node:test"
-import { act, createElement } from "react"
+import { act, createElement, type ReactNode } from "react"
 import { createServer } from "vite"
-import { browser, render, type Rendered } from "./dom.ts"
+import { browser, click, render, type Rendered } from "./dom.ts"
 import type { Post } from "../src/types.ts"
-import { birthdayTimeline, isBirthday } from "../src/dashboard/birthday.ts"
+import {
+  birthdayTimeline,
+  dayLeft,
+  isBirthday,
+} from "../src/dashboard/birthday.ts"
 import { standsAlone } from "../src/dashboard/week-days.ts"
 import { tokyoDay } from "../src/lib/tokyo-time.ts"
+
+const vite = await createServer({
+  configFile: false,
+  envDir: false,
+  server: { middlewareMode: true, watch: null, ws: false },
+  optimizeDeps: { noDiscovery: true, include: [] },
+  resolve: { alias: { "@": path.resolve("src") } },
+})
+const { BirthdayLead } = await vite.ssrLoadModule(
+  "/src/dashboard/components/birthday.tsx",
+)
+const { BirthdayCake, useBalloons } = await vite.ssrLoadModule(
+  "/src/dashboard/components/birthday-balloons.tsx",
+)
+const { ProfilePortrait } = await vite.ssrLoadModule(
+  "/src/dashboard/components/profile-portrait.tsx",
+)
+await vite.close()
+;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
+
+const t = (key: string) => key
+
+async function mount(element: ReactNode) {
+  let root!: Rendered
+  await act(async () => {
+    root = render(element)
+  })
+  return root
+}
+
+/** Ends an animation on an element, as the browser reports it. */
+const ended = (element: Element) =>
+  act(async () => {
+    element.dispatchEvent(
+      new browser.Event("animationend", { bubbles: true }) as unknown as Event,
+    )
+  })
 
 const post = (id: string, publishedAt: string, more: Partial<Post> = {}) =>
   ({
@@ -67,50 +108,106 @@ test("the day's own words are Kano's first post naming her birthday in Japan's d
 })
 
 test("the sleigh runs once per page load, then stays parked", async () => {
-  const vite = await createServer({
-    configFile: false,
-    envDir: false,
-    server: { middlewareMode: true, watch: null, ws: false },
-    optimizeDeps: { noDiscovery: true, include: [] },
-    resolve: { alias: { "@": path.resolve("src") } },
-  })
-  const previousAct = (globalThis as any).IS_REACT_ACT_ENVIRONMENT
-  ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
-  let root: Rendered | undefined
-  try {
-    const { BirthdayLead } = await vite.ssrLoadModule(
-      "/src/dashboard/components/birthday.tsx",
-    )
-    const mount = () =>
-      act(async () => {
-        root = render(createElement(BirthdayLead, { t: (key: string) => key }))
-      })
-    const running = () =>
-      root!.container
-        .querySelector(".birthday-lead")!
-        .classList.contains("is-running")
-    const ended = (selector: string) =>
-      act(async () => {
-        root!.container.querySelector(selector)!.dispatchEvent(
-          new browser.Event("animationend", {
-            bubbles: true,
-          }) as unknown as Event,
-        )
-      })
-    await mount()
-    assert.equal(running(), true)
-    // A part's own animation ending inside the sleigh does not stop the run.
-    await ended(".sleigh-deer")
-    assert.equal(running(), true)
-    await ended(".birthday-sleigh")
-    assert.equal(running(), false)
+  const lead = () => createElement(BirthdayLead, { now: Date.now(), t })
+  let root = await mount(lead())
+  const running = () =>
+    root.container
+      .querySelector(".birthday-lead")!
+      .classList.contains("is-running")
+  assert.equal(running(), true)
+  // A part's own animation ending inside the sleigh does not stop the run.
+  await ended(root.container.querySelector(".sleigh-deer")!)
+  assert.equal(running(), true)
+  await ended(root.container.querySelector(".birthday-sleigh")!)
+  assert.equal(running(), false)
 
-    await act(async () => root!.unmount())
-    await mount()
-    assert.equal(running(), false)
-  } finally {
-    await act(async () => root?.unmount())
-    ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = previousAct
-    await vite.close()
+  await act(async () => root.unmount())
+  root = await mount(lead())
+  assert.equal(running(), false)
+  await act(async () => root.unmount())
+})
+
+test("the candle burns down with Japan's day and is out in its last minute", async () => {
+  assert.equal(dayLeft("2026-12-24T00:00:00+09:00"), 1)
+  assert.equal(dayLeft("2026-12-24T18:00:00+09:00"), 0.25)
+
+  const candleAt = async (time: string) => {
+    const now = Date.parse(`2026-12-24T${time}+09:00`)
+    const root = await mount(createElement(BirthdayLead, { now, t }))
+    const candle = root.container.querySelector(".sleigh-candle")!
+    const seen = {
+      height: Number(candle.querySelector("svg")!.getAttribute("height")),
+      lit: Boolean(candle.querySelector(".sleigh-flame")),
+    }
+    await act(async () => root.unmount())
+    return seen
   }
+  const [midnight, noon, late, last] = [
+    await candleAt("00:00:00"),
+    await candleAt("12:00:00"),
+    await candleAt("23:58:59"),
+    await candleAt("23:59:00"),
+  ]
+  assert.ok(midnight.height > noon.height && noon.height > late.height)
+  assert.ok(last.height > 0)
+  assert.deepEqual(
+    [midnight, noon, late, last].map(({ lit }) => lit),
+    [true, true, true, false],
+  )
+})
+
+function Card() {
+  const { release, sky } = useBalloons()
+  return createElement(
+    "div",
+    null,
+    createElement(ProfilePortrait, { avatarUrl: null, release, t }),
+    createElement(BirthdayCake, { release }),
+    sky,
+  )
+}
+
+test("her portrait and the cake let balloons up, and each leaves as it passes", async () => {
+  const root = await mount(createElement(Card))
+  const balloons = () => [...root.container.querySelectorAll(".balloon")]
+  assert.equal(balloons().length, 0)
+  await click(root.container.querySelector(".profile-portrait"))
+  const bunch = balloons().length
+  assert.ok(bunch > 0)
+  await click(root.container.querySelector(".birthday-cake"))
+  assert.equal(balloons().length, bunch * 2)
+
+  // The sway inside a balloon ends no flight; its own rise does.
+  await ended(balloons()[0].querySelector("svg")!)
+  assert.equal(balloons().length, bunch * 2)
+  await ended(balloons()[0])
+  assert.equal(balloons().length, bunch * 2 - 1)
+
+  // Tapping on and on fills the card only so far.
+  for (let tap = 0; tap < 10; tap += 1)
+    await click(root.container.querySelector(".profile-portrait"))
+  assert.ok(balloons().length <= bunch * 4)
+  while (balloons().length) await ended(balloons()[0])
+  assert.equal(root.container.querySelector(".balloons"), null)
+  await act(async () => root.unmount())
+})
+
+test("on any other day her portrait is no button", async () => {
+  const root = await mount(
+    createElement(ProfilePortrait, { avatarUrl: null, release: null, t }),
+  )
+  assert.ok(root.container.querySelector("span.profile-portrait"))
+  assert.equal(root.container.querySelector("button"), null)
+  await act(async () => root.unmount())
+})
+
+test("with less motion the balloons hang until asked away", async (context) => {
+  context.mock.method(browser, "matchMedia", () => ({ matches: true }))
+  const root = await mount(createElement(Card))
+  const portrait = root.container.querySelector(".profile-portrait")
+  await click(portrait)
+  assert.ok(root.container.querySelector(".balloon"))
+  await click(portrait)
+  assert.equal(root.container.querySelector(".balloon"), null)
+  await act(async () => root.unmount())
 })

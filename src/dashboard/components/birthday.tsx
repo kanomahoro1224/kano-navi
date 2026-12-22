@@ -3,7 +3,7 @@ import { CakeSlice, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { ExternalLink, followCardLink } from "@/site/links"
 import type { Locale, Post, Translator } from "@/types"
-import { birthdayTimeline, sleighPostUrl } from "../birthday"
+import { birthdayTimeline, dayLeft, sleighPostUrl } from "../birthday"
 import { formatJapanTime } from "../format"
 import { BirthdaySleigh } from "./birthday-sleigh"
 import { TranslatedTitle } from "./translated-title"
@@ -27,9 +27,10 @@ let hasRun = false
 
 /**
  * The birthday's opening: the sleigh runs along the top edge of the stage's
- * cards, uncovering the greeting as it passes, and parks at their end.
+ * cards, uncovering the greeting as it passes, and parks at their end. The
+ * candle on its cake shows how much of the day is left at `now`.
  */
-export function BirthdayLead({ t }: { t: Translator }) {
+export function BirthdayLead({ now, t }: { now: number; t: Translator }) {
   const [running, setRunning] = useState(!hasRun)
   return (
     <section
@@ -52,7 +53,7 @@ export function BirthdayLead({ t }: { t: Translator }) {
           setRunning(false)
         }}
       >
-        <BirthdaySleigh />
+        <BirthdaySleigh dayLeft={dayLeft(now)} />
       </ExternalLink>
     </section>
   )

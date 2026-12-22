@@ -26,11 +26,74 @@ function Leg({ x, y, className }: { x: number; y: number; className: string }) {
   )
 }
 
+/** The candle's height over its foot, at 00:00 and once it has burnt down. */
+const CANDLE = { x: 58, foot: 32, tall: 31, stub: 7 }
+
+/**
+ * The cake's one candle: it burns down with the Japan day, `left` being the
+ * share of it still to come, and is out in the last minute.
+ */
+function Candle({ left }: { left: number }) {
+  const { x, foot, tall, stub } = CANDLE
+  const height = Number((stub + (tall - stub) * left).toFixed(1))
+  const top = foot - height
+  return (
+    <g className="sleigh-candle">
+      {/* The stripes count from the foot, so they burn away from the top. */}
+      <svg
+        x={x - 2.6}
+        y={top}
+        width="5.2"
+        height={height}
+        viewBox={`0 ${-height} 5.2 ${height}`}
+      >
+        <path d="M0 0V-40H5.2V0Z" fill="#fffaf2" />
+        <path
+          d="M-1-5 7-10M-1-12 7-17M-1-19 7-24M-1-26 7-31M-1-33 7-38"
+          stroke={SCARF}
+          strokeWidth="2.4"
+        />
+      </svg>
+      <path
+        d={`M${x - 2.6} ${foot}V${top}H${x + 2.6}V${foot}M${x} ${top}v-2.6`}
+        fill="none"
+        stroke={COCOA}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+      <g transform={`translate(${x} ${top - 2.4})`}>
+        {left > 0.001 ? (
+          <g className="sleigh-flame">
+            <path
+              d="M0 1.6Q-4.6 1-4.3-3.2Q-4-6.6 0-12Q4-6.6 4.3-3.2Q4.6 1 0 1.6Z"
+              fill="#f59a23"
+            />
+            <path
+              d="M0 1Q-2.4.4-2.2-2Q-2-4 0-6.8Q2-4 2.2-2Q2.4.4 0 1Z"
+              fill="#ffe08a"
+            />
+          </g>
+        ) : (
+          <path
+            className="sleigh-smoke"
+            d="M0 -1.5Q-3 -4 0 -6.5T0 -12"
+            fill="none"
+            strokeLinecap="round"
+            strokeWidth="1.8"
+          />
+        )}
+      </g>
+    </g>
+  )
+}
+
 /**
  * The deer of `KanoSeal`, red scarf and all, drawing a sleigh that carries a
- * strawberry cake. It faces right, its hooves and runners on the bottom edge.
+ * strawberry cake. It faces right, its hooves and runners on the bottom edge;
+ * a tall candle stands above the box.
  */
-export function BirthdaySleigh() {
+export function BirthdaySleigh({ dayLeft }: { dayLeft: number }) {
   return (
     <svg
       className="sleigh"
@@ -48,6 +111,7 @@ export function BirthdaySleigh() {
         strokeWidth="2.4"
       />
       <g className="sleigh-car">
+        <Candle left={dayLeft} />
         {/* The cake rides where Santa would sit. */}
         <g stroke={COCOA} strokeLinejoin="round" strokeWidth="2.6">
           <path d="M27 34H67V56H27Z" fill={SPONGE} />

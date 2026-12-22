@@ -95,7 +95,8 @@
 }
 
 .sleigh-leg,
-.sleigh-scarf {
+.sleigh-scarf,
+.sleigh-flame {
   transform-box: fill-box;
 }
 
@@ -105,6 +106,19 @@
 
 .sleigh-scarf {
   transform-origin: 100% 50%;
+}
+
+/* The flame stands still on the parked cake and glows after dark. */
+.sleigh-flame {
+  transform-origin: 50% 100%;
+}
+
+.dark .sleigh-flame {
+  filter: drop-shadow(0 0 5px rgb(255 176 64 / 0.75));
+}
+
+.sleigh-smoke {
+  stroke: var(--soft);
 }
 
 /* A parked deer hops when pointed at. */
@@ -139,6 +153,10 @@
 
 .birthday-lead.is-running .sleigh-scarf {
   animation: sleigh-flutter 0.23s ease-in-out infinite alternate;
+}
+
+.birthday-lead.is-running .sleigh-flame {
+  animation: sleigh-flame 0.23s ease-in-out infinite alternate;
 }
 
 @keyframes sleigh-run {
@@ -198,9 +216,145 @@
   }
 }
 
+/* Blown back by the run. */
+@keyframes sleigh-flame {
+  from {
+    transform: rotate(-30deg);
+  }
+
+  to {
+    transform: rotate(-44deg) scaleY(1.16);
+  }
+}
+
 @keyframes sleigh-hop {
   45% {
     transform: translateY(-9px);
+  }
+}
+
+/* ---------------------------------------------------------------- balloons */
+
+/* On the day her portrait and the cake beside her name let the balloons up. */
+button.profile-portrait,
+.birthday-cake {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button.profile-portrait:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.birthday-cake {
+  display: inline-flex;
+  align-self: center;
+}
+
+:is(button.profile-portrait, .birthday-cake) > * {
+  transition: transform 180ms ease;
+}
+
+:is(button.profile-portrait, .birthday-cake):hover > * {
+  transform: translateY(-2px) rotate(-4deg);
+}
+
+/* They cross the whole card, over its words, and take no pointer from it. */
+.balloons {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* As tall as the card, so its own height is the way from edge to edge. */
+.balloon {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: var(--size);
+  margin-left: calc(var(--size) / -2);
+  animation: balloon-rise var(--rise) cubic-bezier(0.35, 0.2, 0.6, 0.9)
+    var(--wait) both;
+}
+
+.balloon svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 20%;
+  animation: balloon-sway 1.7s ease-in-out infinite alternate;
+}
+
+/* Drawn like the sleigh, in colours of their own on both themes. */
+.balloon.is-berry {
+  --tone: #ef6b7b;
+}
+
+.balloon.is-leaf {
+  --tone: #58bd87;
+}
+
+.balloon.is-lavender {
+  --tone: #a287e6;
+}
+
+.balloon.is-honey {
+  --tone: #f4bb45;
+}
+
+.balloon.is-sky {
+  --tone: #67a1ef;
+}
+
+.balloon-skin {
+  fill: var(--tone);
+  fill-opacity: 0.92;
+}
+
+.balloon-string {
+  stroke: color-mix(in oklab, var(--tone) 60%, var(--soft));
+}
+
+.balloon-shine {
+  stroke: rgb(255 255 255 / 0.6);
+}
+
+@keyframes balloon-rise {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    /* The longest string, 2.3 times the width, clears the top edge. */
+    transform: translateY(calc(var(--size) * -2.4));
+  }
+}
+
+@keyframes balloon-sway {
+  from {
+    transform: rotate(calc(var(--sway) * -1)) translateX(-3px);
+  }
+
+  to {
+    transform: rotate(var(--sway)) translateX(3px);
+  }
+}
+
+/* Without motion they hang by the banner until asked away. */
+@media (prefers-reduced-motion: reduce) {
+  .balloon,
+  .balloon svg {
+    animation: none;
+  }
+
+  .balloon {
+    transform: translateY(var(--rest));
   }
 }
 
@@ -392,7 +546,7 @@
 
 /* The name and its romanization fill the row on the narrowest phones. */
 @media (max-width: 374px) {
-  .profile-name .birthday-mark {
+  .birthday-cake {
     display: none;
   }
 }

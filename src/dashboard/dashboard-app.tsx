@@ -369,7 +369,7 @@ export function DashboardApp() {
             </button>
           </div>
         ) : null}
-        {birthday ? <BirthdayLead t={t} /> : null}
+        {birthday ? <BirthdayLead now={now} t={t} /> : null}
         <SectionBoundary resetKey={snapshotVersion} t={t}>
           <NowStage
             profile={profile}

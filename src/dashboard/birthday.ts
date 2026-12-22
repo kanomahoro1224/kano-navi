@@ -1,5 +1,5 @@
 import type { Post, Translations } from "../types.ts"
-import { tokyoDay } from "../lib/tokyo-time.ts"
+import { tokyoClock, tokyoDay, type DateInput } from "../lib/tokyo-time.ts"
 
 /** Kano's birthday, as the month and day of a "YYYY-MM-DD" key. */
 const BIRTHDAY = "12-24"
@@ -7,6 +7,12 @@ const BIRTHDAY = "12-24"
 /** Whether a "YYYY-MM-DD" Japan date is Kano's birthday. */
 export function isBirthday(key: string) {
   return key.slice(5) === BIRTHDAY
+}
+
+/** The share of an instant's Japan day still to come: 1 at 00:00, then less. */
+export function dayLeft(value: DateInput) {
+  const [hours, minutes] = tokyoClock(value).split(":").map(Number)
+  return 1 - (hours * 60 + minutes) / 1440
 }
 
 /** What Kano wrote on one birthday, in her words. */

@@ -71,8 +71,14 @@ red scarf pulls a sleigh with a strawberry cake along the top of the first
 cards, uncovering a greeting on its way, and parks above them; it runs once
 each time the site loads, and stands parked from the start for readers who
 ask their system for less motion. Selecting it opens the post in which she
-calls pulling Santa's sleigh her once-a-year job. A slice of cake marks her
-name.
+calls pulling Santa's sleigh her once-a-year job. The one candle on the cake
+is tallest at midnight, burns down through the day in Japan, and goes out in
+its last minute. A slice of cake marks her name.
+
+Selecting her avatar, or the cake beside her name, lets balloons rise over
+the profile card, like the ones X shows on a profile's birthday and Kano has
+posted from hers. For readers who ask their system for less motion they
+appear in place, and leave when selected again.
 
 Under the first cards, a row of years holds what she wrote on each birthday
 since 2013, newest first, with its time in Japan and a link to the post. The

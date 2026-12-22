@@ -32,8 +32,12 @@ introduce a separate token system for a single page.
   state when a request fails.
   On Kano's birthday the stage's top edge is the ground for one motion, a
   sleigh that runs once and parks; the greeting is uncovered by its passing,
-  not by an effect of its own. Christmas stays in the sleigh: no seasonal
-  palette, no falling snow, and no age anywhere.
+  not by an effect of its own. Balloons cross the profile card only when a
+  reader lets them up, so nothing else moves unasked; the candle's flame
+  stands still once the sleigh is parked. Sleigh, candle and balloons are one
+  set of drawings with their own colours on both themes. Christmas stays in
+  the sleigh: no seasonal palette, no falling snow, and no age anywhere, which
+  leaves the cake a single candle.
 - /posts is the post archive on the public shell: one newest-first column
   grouped by month and day, the day's date in the display face beside its
   posts, which lie on the paper between hairlines rather than in cards; a

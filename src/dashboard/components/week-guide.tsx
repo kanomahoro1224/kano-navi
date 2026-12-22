@@ -21,7 +21,6 @@ import {
 import { EmptyNote, Placeholder, SectionTitle } from "@/site/site-shell"
 import { ExternalLink, followCardLink } from "@/site/links"
 import { eventDetailText } from "@/lib/event-text"
-import { mediaSrcSet } from "@/lib/media"
 import { useAppSettings } from "@/app-settings"
 import { pickTranslation } from "@/components/translated-text"
 import {
@@ -54,6 +53,7 @@ import { emptyRuns } from "../week-days"
 import { ArchiveMore, ArchiveState } from "./archive-dialog"
 import { CalendarSubscribe } from "./calendar-subscribe"
 import { EventTagIcon } from "./event-tag"
+import { MediaImage } from "./media-image"
 import { LiveLinks, PlatformLinks } from "./platform-links"
 import { SheetDialog } from "./sheet-dialog"
 import { TranslatedTitle } from "./translated-title"
@@ -1164,12 +1164,11 @@ export function WeekGuide({
                 onClick={() => onOpenImage(scheduleImage)}
                 aria-label={t("schedule.imageView")}
               >
-                <img
-                  src={scheduleImage.url ?? undefined}
-                  srcSet={mediaSrcSet(scheduleImage.url)}
-                  sizes="240px"
+                <MediaImage
+                  item={scheduleImage}
                   alt={scheduleImage.alt || t("schedule.imageAlt")}
-                  loading="lazy"
+                  sizes="240px"
+                  t={t}
                 />
               </button>
               <div className="guide-image-copy">

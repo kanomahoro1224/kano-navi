@@ -46,6 +46,9 @@
   of the browser's languages it supports; the console does the same. The
   browser's own bars take the colour of the theme shown. Devices that opened
   the site before keep the theme and language stored then.
+- Images that fail to load on the board and the posts page show a
+  placeholder instead of the browser's broken-image icon, and load again
+  when a new address arrives.
 
 </details>
 

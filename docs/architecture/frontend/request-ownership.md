@@ -168,6 +168,17 @@ and Journey images load through `srcset`: `src/lib/media.ts` lists the server's
 and each card or thumbnail passes a `sizes` hint for its layout. The
 full-image viewers, profile media and other bundled assets keep their single
 URL.
+
+A stored snapshot may name an image that no longer resolves. Board and post
+images therefore go through `src/components/fallback-image.tsx`, which swaps
+one that fails to load for its missing state and tries again only when the URL
+changes. The frame keeps its size and its opener or link: tickets show the
+gingham band, the profile card its gingham banner, the card and the header
+the build's own portrait, a sticker its caption, and every other image the
+unavailable state
+(`MissingMedia` in `src/dashboard/components/media-image.tsx`). None falls
+back to the address the image came from.
+
 The schedule header's Subscribe menu (`calendar-subscribe.tsx`) offers the
 [calendar feed](../public-api/feeds-and-endpoints.md#public-feeds) as a `webcal:` link and a copyable
 `https` address built by `src/lib/feeds.ts` from the page's origin. Both carry

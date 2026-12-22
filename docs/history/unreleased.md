@@ -57,6 +57,13 @@
   retry; the rest of the board stays, and new data tries the part again.
 - Claude Opus 5.6 joins the About page's shown development models, and
   Claude Opus 5.5 moves behind the "+7" button.
+- The sticky header and the posts page's bars blur the page scrolling beneath
+  them instead of letting its text show through.
+- On narrow screens, a row of consecutive empty days in the weekly schedule
+  keeps its dash clear of the last day's name.
+- In such a row the last day's number takes its own weekend colour, so Sunday
+  is no longer shown in Saturday's blue.
+- On phones, closing the page menu with Escape no longer scrolls the page up.
 
 </details>
 

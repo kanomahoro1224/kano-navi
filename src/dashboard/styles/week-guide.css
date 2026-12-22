@@ -91,12 +91,13 @@
   line-height: 1;
 }
 
-.guide-day.is-weekend:last-child .guide-day-number {
-  color: var(--berry);
+/* The number carries its own weekday: a folded run's row holds two. */
+.guide-day .guide-day-number.is-saturday {
+  color: var(--sky);
 }
 
-.guide-day.is-weekend:nth-child(6) .guide-day-number {
-  color: var(--sky);
+.guide-day .guide-day-number.is-sunday {
+  color: var(--berry);
 }
 
 .guide-day-today {
@@ -607,7 +608,8 @@
 }
 
 /* An empty day folds to one line, and a run of them to one row naming its
-   first and last day; today keeps its full date. */
+   first and last day, whose label widens the date column so the dash stays
+   clear of it; today keeps its full date. */
 @media (max-width: 1040px) {
   .guide-day.is-folded {
     display: none;
@@ -630,6 +632,7 @@
   }
 
   .guide-day.is-empty:not(.is-today) {
+    grid-template-columns: minmax(64px, max-content) minmax(0, 1fr);
     padding-block: 2px;
   }
 
@@ -648,6 +651,10 @@
   .guide-day {
     grid-template-columns: 48px minmax(0, 1fr);
     padding: 10px;
+  }
+
+  .guide-day.is-empty:not(.is-today) {
+    grid-template-columns: minmax(48px, max-content) minmax(0, 1fr);
   }
 
   .guide-day-events {

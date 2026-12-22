@@ -225,7 +225,6 @@
   padding: 4px var(--gutter);
   background: color-mix(in oklab, hsl(var(--background)) 84%, transparent);
   backdrop-filter: saturate(1.4) blur(14px);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
 }
 
 .posts-bar::after {
@@ -579,7 +578,6 @@
     border-bottom: 1px solid var(--rule);
     background: color-mix(in oklab, hsl(var(--background)) 84%, transparent);
     backdrop-filter: saturate(1.4) blur(14px);
-    -webkit-backdrop-filter: saturate(1.4) blur(14px);
   }
 
   .posts-latest {

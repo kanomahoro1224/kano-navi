@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ArrowUp, ArrowUpRight, Check, Info } from "lucide-react"
 
 import { useAppSettings } from "@/app-settings"
@@ -75,10 +75,12 @@ function useScrolled() {
 /** Narrow screens fold the page links into the seal button. */
 function PageMenu({ page }: { page: PublicPage }) {
   const { t } = useAppSettings()
+  const buttonRef = useRef<HTMLButtonElement>(null)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
+          ref={buttonRef}
           type="button"
           className="site-menu-button"
           aria-label={t("header.pages")}
@@ -86,7 +88,17 @@ function PageMenu({ page }: { page: PublicPage }) {
           <KanoSeal />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="site-page-menu">
+      <DropdownMenuContent
+        align="end"
+        className="site-page-menu"
+        // Focus returns to the button without the browser scrolling it into
+        // view, which would move the page under the sticky header. Opening
+        // another page removes the button, and that page takes the focus.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          buttonRef.current?.focus({ preventScroll: true })
+        }}
+      >
         {pages.map((item) => (
           <DropdownMenuItem asChild key={item.id}>
             <a

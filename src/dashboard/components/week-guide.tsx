@@ -52,6 +52,7 @@ import { archiveRange } from "../use-dashboard"
 import { emptyRuns } from "../week-days"
 import { ArchiveMore, ArchiveState } from "./archive-dialog"
 import { CalendarSubscribe } from "./calendar-subscribe"
+import { DayNumber } from "./day-number"
 import { EventTagIcon } from "./event-tag"
 import { MediaImage } from "./media-image"
 import { LiveLinks, PlatformLinks } from "./platform-links"
@@ -529,7 +530,8 @@ function WeekDays({
         const isToday = key === todayKey
         const isPast = key < todayKey
         const run = runs[index]
-        const last = run > 1 ? days[index + run - 1].day : null
+        const lastIndex = index + run - 1
+        const last = run > 1 ? days[lastIndex].day : null
         return (
           <li
             key={key}
@@ -546,9 +548,7 @@ function WeekDays({
               <span className="guide-day-name" aria-hidden="true">
                 {t("schedule.weekdays")[index]}
               </span>
-              <span className="guide-day-number" aria-hidden="true">
-                {day.getDate()}
-              </span>
+              <DayNumber day={day} weekday={index} />
               {last ? (
                 <span className="guide-day-through">
                   <span className="sr-only">
@@ -558,8 +558,8 @@ function WeekDays({
                     })}
                   </span>
                   <span aria-hidden="true">
-                    – {t("schedule.weekdays")[index + run - 1]}{" "}
-                    <span className="guide-day-number">{last.getDate()}</span>
+                    – {t("schedule.weekdays")[lastIndex]}{" "}
+                    <DayNumber day={last} weekday={lastIndex} />
                   </span>
                 </span>
               ) : null}

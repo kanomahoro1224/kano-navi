@@ -3,7 +3,8 @@ package sqlite
 import (
 	"context"
 	"database/sql"
-	"fmt"
+
+	"github.com/yexca/kano-navi/backend/internal/fault"
 )
 
 const publicReadConnections = 4
@@ -17,17 +18,17 @@ func (s *Store) openReadPool(ctx context.Context) error {
 		return ErrUnavailable
 	}
 	if _, err := s.db.ExecContext(ctx, "PRAGMA journal_mode=WAL"); err != nil {
-		return fmt.Errorf("%w: WAL could not be enabled", ErrUnavailable)
+		return fault.Wrap(ErrUnavailable, "WAL could not be enabled", err)
 	}
 	reader, err := sql.Open("sqlite", "file:"+s.databasePath+"?mode=ro&_pragma=busy_timeout(5000)")
 	if err != nil {
-		return fmt.Errorf("%w: read pool could not be opened", ErrUnavailable)
+		return fault.Wrap(ErrUnavailable, "read pool could not be opened", err)
 	}
 	reader.SetMaxOpenConns(publicReadConnections)
 	reader.SetMaxIdleConns(publicReadConnections)
 	if err = reader.PingContext(ctx); err != nil {
 		_ = reader.Close()
-		return fmt.Errorf("%w: read pool could not be read", ErrUnavailable)
+		return fault.Wrap(ErrUnavailable, "read pool could not be read", err)
 	}
 	s.readDB = reader
 	return nil

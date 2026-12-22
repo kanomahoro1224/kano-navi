@@ -100,6 +100,15 @@
 <details>
 <summary><strong>Runtime and development</strong></summary>
 
+- The server logs why something failed on standard error: a step's own code
+  and cause with its run ID, the cause behind a `database_unavailable` or
+  `internal_error` answer, and failing background work. Credentials, query
+  strings and directories are left out, and responses show the same codes as
+  before.
+- `kano-go` names the reason when the database or another startup step is
+  unavailable.
+- A panic in a step or a background task fails that step or pass instead of
+  ending the process; the run and the queue go on.
 - CI and the Docker images use Node 24.24.0, with the security fixes released
   since 24.22.1.
 - `make node-check` accepts only the Node 24 line from 24.24.0. Node 26

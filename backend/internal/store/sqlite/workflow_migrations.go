@@ -6,17 +6,22 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/yexca/kano-navi/backend/internal/fault"
 )
 
 const WorkflowSchemaVersion = 3
 
 var ErrWorkflowSchema = errors.New("workflow schema invalid")
 
+// errNewerWorkflowSchema refuses a database a later release has upgraded.
+var errNewerWorkflowSchema = fault.Wrap(ErrWorkflowSchema, "written by a newer release", nil)
+
 // DDL, version recording and column validation all commit together.
 func migrateWorkflowSchema(ctx context.Context, db *sql.DB) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return ErrWorkflowSchema
+		return fault.Wrap(ErrWorkflowSchema, "", err)
 	}
 	defer tx.Rollback()
 	statements := []string{
@@ -57,7 +62,7 @@ func migrateWorkflowSchema(ctx context.Context, db *sql.DB) error {
 		`CREATE INDEX IF NOT EXISTS workflow_attempts_step_idx ON workflow_step_attempts(step_id,attempt_number)`,
 	}
 	if _, err = tx.ExecContext(ctx, statements[0]); err != nil {
-		return ErrWorkflowSchema
+		return fault.Wrap(ErrWorkflowSchema, "", err)
 	}
 	for _, statement := range []string{
 		"CREATE TABLE IF NOT EXISTS source_response_captures (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, endpoint TEXT NOT NULL, method TEXT NOT NULL, status_code INTEGER NOT NULL, content_type TEXT NOT NULL, captured_at TEXT NOT NULL, run_id TEXT, workflow_id TEXT, step_id TEXT, attempt INTEGER, body_sha256 TEXT NOT NULL, body_bytes INTEGER NOT NULL, stored_bytes INTEGER NOT NULL, body_gzip BLOB NOT NULL, truncated INTEGER NOT NULL DEFAULT 0 CHECK(truncated IN (0,1)))",
@@ -65,21 +70,24 @@ func migrateWorkflowSchema(ctx context.Context, db *sql.DB) error {
 		"CREATE INDEX IF NOT EXISTS source_response_captures_source_idx ON source_response_captures(source,captured_at DESC,id DESC)",
 	} {
 		if _, err = tx.ExecContext(ctx, statement); err != nil {
-			return ErrWorkflowSchema
+			return fault.Wrap(ErrWorkflowSchema, "", err)
 		}
 	}
 	var version int
-	if err = tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(version),0) FROM workflow_migrations`).Scan(&version); err != nil || version > WorkflowSchemaVersion {
-		return ErrWorkflowSchema
+	if err = tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(version),0) FROM workflow_migrations`).Scan(&version); err != nil {
+		return fault.Wrap(ErrWorkflowSchema, "", err)
+	}
+	if version > WorkflowSchemaVersion {
+		return errNewerWorkflowSchema
 	}
 	for _, statement := range statements[1:] {
 		if _, err = tx.ExecContext(ctx, statement); err != nil {
-			return ErrWorkflowSchema
+			return fault.Wrap(ErrWorkflowSchema, "", err)
 		}
 	}
 	rows, err := tx.QueryContext(ctx, "PRAGMA table_info(workflows)")
 	if err != nil {
-		return ErrWorkflowSchema
+		return fault.Wrap(ErrWorkflowSchema, "", err)
 	}
 	found := false
 	for rows.Next() {
@@ -88,7 +96,7 @@ func migrateWorkflowSchema(ctx context.Context, db *sql.DB) error {
 		var def any
 		if err = rows.Scan(&cid, &name, &typ, &nn, &def, &pk); err != nil {
 			rows.Close()
-			return ErrWorkflowSchema
+			return fault.Wrap(ErrWorkflowSchema, "", err)
 		}
 		if name == "source_lookback_json" {
 			found = true
@@ -97,11 +105,11 @@ func migrateWorkflowSchema(ctx context.Context, db *sql.DB) error {
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
-		return ErrWorkflowSchema
+		return fault.Wrap(ErrWorkflowSchema, "", err)
 	}
 	if !found {
 		if _, err = tx.ExecContext(ctx, `ALTER TABLE workflows ADD COLUMN source_lookback_json TEXT NOT NULL DEFAULT '{}'`); err != nil {
-			return ErrWorkflowSchema
+			return fault.Wrap(ErrWorkflowSchema, "", err)
 		}
 	}
 	// Preserve the v1 constrained table and its rows. New adapter names use an
@@ -123,16 +131,16 @@ func migrateWorkflowSchema(ctx context.Context, db *sql.DB) error {
 	} {
 		rows, e := tx.QueryContext(ctx, "PRAGMA table_info("+column.table+")")
 		if e != nil {
-			return ErrWorkflowSchema
+			return fault.Wrap(ErrWorkflowSchema, "", e)
 		}
 		found := false
 		for rows.Next() {
 			var cid, nn, pk int
 			var name, typ string
 			var def any
-			if rows.Scan(&cid, &name, &typ, &nn, &def, &pk) != nil {
+			if e = rows.Scan(&cid, &name, &typ, &nn, &def, &pk); e != nil {
 				rows.Close()
-				return ErrWorkflowSchema
+				return fault.Wrap(ErrWorkflowSchema, "", e)
 			}
 			if name == column.name {
 				found = true
@@ -141,11 +149,11 @@ func migrateWorkflowSchema(ctx context.Context, db *sql.DB) error {
 		e = rows.Err()
 		rows.Close()
 		if e != nil {
-			return ErrWorkflowSchema
+			return fault.Wrap(ErrWorkflowSchema, "", e)
 		}
 		if !found {
 			if _, e = tx.ExecContext(ctx, column.ddl); e != nil {
-				return ErrWorkflowSchema
+				return fault.Wrap(ErrWorkflowSchema, "", e)
 			}
 		}
 	}
@@ -154,11 +162,11 @@ func migrateWorkflowSchema(ctx context.Context, db *sql.DB) error {
 	}
 	if version < WorkflowSchemaVersion {
 		if _, err = tx.ExecContext(ctx, `INSERT INTO workflow_migrations VALUES(?,?,'applied')`, WorkflowSchemaVersion, workflowTime(time.Now())); err != nil {
-			return ErrWorkflowSchema
+			return fault.Wrap(ErrWorkflowSchema, "", err)
 		}
 	}
 	if err = tx.Commit(); err != nil {
-		return ErrWorkflowSchema
+		return fault.Wrap(ErrWorkflowSchema, "", err)
 	}
 	return nil
 }
@@ -178,8 +186,11 @@ func verifyWorkflowSchema(ctx context.Context, q workflowQuerier) error {
 		`SELECT version,applied_at,result FROM workflow_migrations LIMIT 0`,
 	}
 	var version int
-	if q.QueryRowContext(ctx, `SELECT COALESCE(MAX(version),0) FROM workflow_migrations`).Scan(&version) != nil || version > WorkflowSchemaVersion {
-		return ErrWorkflowSchema
+	if err := q.QueryRowContext(ctx, `SELECT COALESCE(MAX(version),0) FROM workflow_migrations`).Scan(&version); err != nil {
+		return fault.Wrap(ErrWorkflowSchema, "", err)
+	}
+	if version > WorkflowSchemaVersion {
+		return errNewerWorkflowSchema
 	}
 	if version >= 2 {
 		checks = append(checks, `SELECT source_lookback_json FROM workflow_runs LIMIT 0`, `SELECT adapter_capability FROM workflow_run_steps LIMIT 0`)
@@ -190,7 +201,7 @@ func verifyWorkflowSchema(ctx context.Context, q workflowQuerier) error {
 	for _, query := range checks {
 		rows, e := q.QueryContext(ctx, query)
 		if e != nil {
-			return ErrWorkflowSchema
+			return fault.Wrap(ErrWorkflowSchema, "", e)
 		}
 		rows.Close()
 	}

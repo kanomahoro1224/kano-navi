@@ -397,7 +397,7 @@ func (a *api) sources(w http.ResponseWriter, r *http.Request) {
 	for _, account := range a.XHandles {
 		oldest, err := a.Store.OldestSourceTimestamp(ctx, "x", account)
 		if err != nil {
-			httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+			httpx.DatabaseUnavailable(w, err)
 			return
 		}
 		accounts = append(accounts, map[string]any{"account": account, "oldest": oldest})
@@ -406,32 +406,32 @@ func (a *api) sources(w http.ResponseWriter, r *http.Request) {
 	// the console's post filter offers them after the synchronized ones.
 	archived, err := a.Store.XArchiveAccounts(ctx)
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	oldest, err := a.Store.OldestSourceTimestamp(ctx, "youtube", "")
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	probe, err := a.liveProbeState(ctx)
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	bilibili, err := a.bilibiliStatus(ctx)
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	schedules, err := a.sourceSchedules(ctx)
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	shop, err := a.Store.ShopStatus(ctx)
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
@@ -544,7 +544,7 @@ func (a *api) updateLiveProbeVideo(w http.ResponseWriter, r *http.Request) {
 func (a *api) liveProbe(w http.ResponseWriter, r *http.Request) {
 	state, err := a.liveProbeState(r.Context())
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, state)
@@ -560,7 +560,7 @@ func (a *api) updateLiveProbe(w http.ResponseWriter, r *http.Request) {
 	}
 	settings, err := a.Store.LiveProbeSettings(r.Context())
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	for key, raw := range body {
@@ -622,22 +622,22 @@ func (a *api) overview(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	visitorRegion, err := a.visitorRegionSettingsValue(ctx)
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	counts, err := a.Store.AdminCounts(ctx, japantime.Date(a.Now()))
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	backlog, err := a.Store.AdminBacklog(ctx, a.Now())
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	lastSuccess, err := a.Store.SourceLastSuccess(ctx)
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	// The timers are the source schedules; those SKIP_* disables
@@ -742,7 +742,7 @@ func lastStep(runs []jobs.Job, step string) map[string]any {
 func (a *api) runRetention(w http.ResponseWriter, r *http.Request) {
 	settings, err := a.Store.RunRetention(r.Context())
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	pruner := map[string]any{"available": false}
@@ -765,7 +765,7 @@ func (a *api) updateRunRetention(w http.ResponseWriter, r *http.Request) {
 	}
 	settings, err := a.Store.RunRetention(r.Context())
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	for key, raw := range body {

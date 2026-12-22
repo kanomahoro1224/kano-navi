@@ -136,6 +136,8 @@ is occupied.
 | Built frontend and SPA fallback                | `internal/httpapi/static.go`                                    |
 | LINE BLOG archive for the public reads         | `internal/lineblog`                                             |
 | Japan time zone, dates and wall-clock parsing  | `internal/japantime`                                            |
+| Error causes and their redaction               | `internal/fault`                                                |
+| Failure log and panic guards                   | `internal/oplog`                                                |
 | JavaScript value semantics                     | `internal/jsvalue`                                              |
 | SHA-256 hex digests for stored IDs             | `internal/digest`                                               |
 
@@ -156,7 +158,8 @@ original JavaScript server: `internal/jsvalue` reproduces its `JSON.parse`,
 Packages call these instead of keeping their own copies.
 
 Responses stay stable and sanitized: `raw_json`, stack traces, credentials and
-absolute local paths never reach the browser. Ready runtime media is served
+absolute local paths never reach the browser; the causes of failures go to
+the [server log](server-log.md). Ready runtime media is served
 only through the opaque-ID `/media/:id` route; the recovered LINE BLOG files
 in `data/lineblog/` and the discography covers in `data/works/` are served by
 archive name through `/media/lineblog/:name` and `/media/works/:name` (see

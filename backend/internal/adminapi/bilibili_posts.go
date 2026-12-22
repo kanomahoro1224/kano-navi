@@ -37,7 +37,7 @@ func (a *api) addBilibiliPost(w http.ResponseWriter, r *http.Request) {
 	account := a.Bilibili.Options.Account
 	state, err := a.Store.BilibiliState(ctx, account)
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	force, err := forceFlag(body)
@@ -61,12 +61,12 @@ func (a *api) addBilibiliPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err = a.Store.WriteBilibiliDynamic(ctx, account, dynamic, next); err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	post, err := a.Store.AdminPostByID(ctx, dynamic.PostID())
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	response := map[string]any{"post": post, "started": false, "run": nil}

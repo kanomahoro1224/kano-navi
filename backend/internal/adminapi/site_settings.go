@@ -64,7 +64,7 @@ func settingEnabled(value string) bool {
 func (a *api) visitorRegionSettings(w http.ResponseWriter, r *http.Request) {
 	settings, err := a.visitorRegionSettingsValue(r.Context())
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, settings)
@@ -118,7 +118,7 @@ func (a *api) updateVisitorRegionSettings(w http.ResponseWriter, r *http.Request
 	}
 	current, err := a.visitorRegionSettingsValue(r.Context())
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	current.Enabled = enabled
@@ -156,7 +156,7 @@ func (a *api) updateVisitorRegionSettings(w http.ResponseWriter, r *http.Request
 	}
 	tx, err := a.Store.DB().BeginTx(r.Context(), nil)
 	if err != nil {
-		httpx.WriteCode(w, http.StatusInternalServerError, "internal_error")
+		httpx.InternalError(w, err)
 		return
 	}
 	defer tx.Rollback()
@@ -169,12 +169,12 @@ func (a *api) updateVisitorRegionSettings(w http.ResponseWriter, r *http.Request
 	}
 	for key, value := range stored {
 		if err := setVisitorRegionSetting(r.Context(), tx, key, value, stamp); err != nil {
-			httpx.WriteCode(w, http.StatusInternalServerError, "internal_error")
+			httpx.InternalError(w, err)
 			return
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		httpx.WriteCode(w, http.StatusInternalServerError, "internal_error")
+		httpx.InternalError(w, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, current)

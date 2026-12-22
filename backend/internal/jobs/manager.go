@@ -8,6 +8,7 @@ import (
 	"os"
 	"slices"
 
+	"github.com/yexca/kano-navi/backend/internal/fault"
 	"github.com/yexca/kano-navi/backend/internal/source/history"
 	"github.com/yexca/kano-navi/backend/internal/store/sqlite"
 	"github.com/yexca/kano-navi/backend/internal/workflow"
@@ -137,7 +138,7 @@ func (m *QueueManager) Start(ctx context.Context, kind, triggeredBy string, opti
 	// The run is already queued, so a missing label only changes how its
 	// history reads; the operator still gets the accepted job.
 	if labelErr := m.Store.LabelSyncRun(ctx, run.ID, source, triggeredBy); labelErr != nil {
-		m.logf("run %s history label not saved: %v", run.ID, labelErr)
+		m.logf("run %s history label not saved: %s", run.ID, fault.Describe(labelErr))
 	}
 	job, err := m.Get(ctx, run.ID)
 	if err != nil {

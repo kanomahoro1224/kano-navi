@@ -3,8 +3,9 @@ package sqlite
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"time"
+
+	"github.com/yexca/kano-navi/backend/internal/fault"
 )
 
 // DB exposes the store's single writer connection to sibling feature packages
@@ -50,14 +51,14 @@ func (s *Store) BumpDashboardRevision(ctx context.Context) error {
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("%w: transaction", ErrUnavailable)
+		return fault.Wrap(ErrUnavailable, "transaction", err)
 	}
 	defer tx.Rollback()
 	if err = bumpRevision(ctx, tx, ISOTime(time.Now())); err != nil {
-		return fmt.Errorf("%w: revision", ErrUnavailable)
+		return fault.Wrap(ErrUnavailable, "revision", err)
 	}
 	if err = tx.Commit(); err != nil {
-		return fmt.Errorf("%w: revision", ErrUnavailable)
+		return fault.Wrap(ErrUnavailable, "revision", err)
 	}
 	return nil
 }

@@ -16,6 +16,13 @@ starts that load), then the pages cross-fade under a fixed header with the
 View Transition API. Back and forward restore each entry's scroll position,
 including after a reload and for the entries the browser adds for fragment
 links within a page; a remembered position wins over the address's fragment.
+Opening another page this way, back and forward included, also moves focus
+into it without scrolling (`src/lib/page-focus.ts`): to the fragment's target
+when the address names one, and otherwise to the page's `<main>`, which
+carries the document title as its label until focus leaves it, so a screen
+reader announces the page and Tab continues from its content. Focus the page
+places itself, such as in a dialog it opens, stays there; a first load and
+moves within one page leave focus alone.
 `/admin`, other paths, modified clicks and links
 with a target load normally; back and forward within `/admin` or another path
 stay with that page, which keeps the browser's own scroll restoration and

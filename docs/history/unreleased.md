@@ -49,6 +49,9 @@
 - Images that fail to load on the board and the posts page show a
   placeholder instead of the browser's broken-image icon, and load again
   when a new address arrives.
+- Moving between public pages, back and forward included, moves keyboard
+  focus to the new page's content, or to the part the address names, so
+  screen readers announce the page and Tab continues from there.
 
 </details>
 

@@ -206,7 +206,11 @@ func verifyWorkflowSchema(ctx context.Context, q workflowQuerier) error {
 		if e != nil {
 			return fault.Wrap(ErrWorkflowSchema, "", e)
 		}
+		e = rows.Err()
 		rows.Close()
+		if e != nil {
+			return fault.Wrap(ErrWorkflowSchema, "", e)
+		}
 	}
 	return nil
 }

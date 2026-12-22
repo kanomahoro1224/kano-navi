@@ -63,6 +63,8 @@
 - The failing-runs alert opens for a source whose scheduled reads keep
   failing; its runs used to count as partial because the steps after the
   read completed.
+- The failing-runs alert reports a failed check when its list of schedules
+  cannot be read to the end, instead of leaving the rest out.
 - The stale-source alert also checks the related X accounts while one is
   configured, and the Bilibili dynamics while the Bilibili login can read.
 - Failed admin logins and one-time code changes are limited per client
@@ -118,6 +120,10 @@
 - A start that changes the database schema first backs the database up beside
   itself, keeps the newest three such files, and refuses to upgrade when the
   backup fails. Leave free disk space for a copy of the database.
+- yt-dlp starts with only the environment variables it needs (paths, locale,
+  CA certificates and proxies) instead of the server's whole environment, so
+  the admin password, `LLM_SECRETS_KEY` and source credentials no longer reach
+  it (see [yt-dlp](../architecture/outbound-proxy.md#yt-dlp)).
 - The console's overview poll, its run lists and the public visitor-region
   check read through the read-only pool, so they no longer wait for
   synchronization writes or hold them up. The overview's counts look failed

@@ -11,6 +11,7 @@ linters:
     - forbidigo
     - govet
     - ineffassign
+    - rowserrcheck
     - staticcheck
     - unused
   settings:
@@ -48,3 +49,7 @@ linters:
       - path: internal/japantime/
         linters:
           - forbidigo
+      # A test's assertions already fail on rows that ended early.
+      - path: _test\.go$
+        linters:
+          - rowserrcheck

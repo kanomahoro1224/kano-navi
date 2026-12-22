@@ -86,7 +86,8 @@ card, like the ones X shows on a profile's birthday and Kano has posted from
 hers: once as the board opens, then every 45 seconds. Selecting her avatar,
 or the hopping slice of cake beside her name, lets up more. For readers who
 ask their system for less motion none rises unasked; those they ask for
-appear in place, and leave when selected again.
+appear in place, and leave when selected again. On every other page the avatar
+at the top left, which leads back to the board, wears the crown that day.
 
 Under the first cards, a row of years holds what she wrote on each birthday
 since 2013, newest first, with its time in Japan and a link to the post. Above

@@ -34,6 +34,7 @@ export const postMessages = {
     "feed.openQuoteMedia": "查看引用动态的图片",
     "feed.archive": "历史动态",
 
+    "birthday.day": "鹿乃的生日",
     "feed.monthCount": ({ count }: { count: any }) => `共 ${count} 条`,
 
     "common.previousMonth": "上个月",
@@ -99,6 +100,7 @@ export const postMessages = {
     "feed.openQuoteMedia": "引用元の画像を開く",
     "feed.archive": "過去のポスト",
 
+    "birthday.day": "鹿乃さんの誕生日",
     "feed.monthCount": ({ count }: { count: any }) => `${count} 件`,
 
     "common.previousMonth": "前の月",
@@ -164,6 +166,7 @@ export const postMessages = {
     "feed.openQuoteMedia": "Open quoted image",
     "feed.archive": "Past posts",
 
+    "birthday.day": "Kano’s birthday",
     "feed.monthCount": ({ count }: { count: any }) =>
       `${count} ${count === 1 ? "post" : "posts"}`,
 

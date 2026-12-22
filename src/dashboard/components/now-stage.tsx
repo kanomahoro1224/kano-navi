@@ -19,6 +19,7 @@ import {
   XLogo,
   YouTubeLogo,
 } from "@/site/links"
+import { isBirthday } from "@/lib/birthday"
 import { eventDetailText } from "@/lib/event-text"
 import {
   confirmedLiveStatus,
@@ -61,7 +62,6 @@ import {
   VideoAvailabilityChip,
   VideoTagChip,
 } from "./event-tag"
-import { isBirthday } from "../birthday"
 import { profileLinks } from "../profile-links"
 import { BirthdayCake, useBalloons } from "./birthday-balloons"
 import { TicketImage } from "./media-image"

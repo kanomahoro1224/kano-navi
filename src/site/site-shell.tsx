@@ -5,8 +5,9 @@ import { ArrowUp, ArrowUpRight, Check, Info } from "lucide-react"
 import { useAppSettings } from "@/app-settings"
 import { FallbackImage } from "@/components/fallback-image"
 import { PreferenceControls } from "@/components/preference-controls"
+import { isBirthday } from "@/lib/birthday"
 import { cdnUrl } from "@/lib/cdn"
-import { tokyoClock } from "@/lib/tokyo-time"
+import { tokyoClock, tokyoDay } from "@/lib/tokyo-time"
 import { useMainlandSite } from "@/lib/visitor-region"
 import {
   DropdownMenu,
@@ -14,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { BirthdayCrown } from "./birthday-crown"
 import { KanoSeal } from "./kano-seal"
 import { ExternalLink } from "./links"
 import { NoticeDialog } from "./site-notice"
@@ -36,13 +38,13 @@ function defaultAvatar() {
   return cdnUrl("/assets/kano-avatar.jpg")
 }
 
-/** Minute-aligned Japan clock: every time on the site is Japan time. */
-function JapanClock() {
-  const { t } = useAppSettings()
+/** The time, as each minute starts and when the page is seen again. */
+function useMinute() {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     let timer: number
     const tick = () => {
+      window.clearTimeout(timer)
       setNow(Date.now())
       timer = window.setTimeout(tick, 60000 - (Date.now() % 60000) + 50)
     }
@@ -53,12 +55,25 @@ function JapanClock() {
       document.removeEventListener("visibilitychange", tick)
     }
   }, [])
+  return now
+}
+
+/** Minute-aligned Japan clock: every time on the site is Japan time. */
+function JapanClock() {
+  const { t } = useAppSettings()
+  const now = useMinute()
   return (
     <span className="site-clock" title={t("header.japanTime")}>
       <span className="site-clock-zone">JST</span>
       <time dateTime={new Date(now).toISOString()}>{tokyoClock(now)}</time>
     </span>
   )
+}
+
+/** Her portrait's crown while it is her birthday in Japan. */
+function BrandCrown() {
+  const now = useMinute()
+  return isBirthday(tokyoDay(now)) ? <BirthdayCrown /> : null
 }
 
 function useScrolled() {
@@ -137,6 +152,8 @@ export function SiteHeader({
             alt=""
             fallback={<FallbackImage src={defaultAvatar()} alt="" />}
           />
+          {/* The board's profile card already wears one. */}
+          {page === "board" ? null : <BrandCrown />}
           <span className="site-brand-copy">
             <strong>{t("site.name")}</strong>
             <small>{t("header.unofficial")}</small>

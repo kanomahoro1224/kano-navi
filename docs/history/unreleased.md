@@ -88,7 +88,9 @@
   and balloons rise over the profile card now and then, or when her avatar or
   the cake beside her name is selected. The evening before, the deer waits for
   midnight beside the packed sleigh; the day after, it sleeps. The weekly
-  schedule marks the day with a slice of cake.
+  schedule marks the day with a slice of cake, as the post archive does every
+  December 24, and on the other pages the avatar in the header wears the crown
+  that day.
 
 </details>
 

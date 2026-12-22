@@ -224,15 +224,16 @@ not read this response.
 
 ## Kano's Birthday
 
-`src/dashboard/birthday.ts` owns the date (`isBirthday` on a Japan date key),
-its scenes and the packaged posts of past birthdays; `components/birthday.tsx`
-renders them. `birthdayScene` names the part of the birthday an instant falls
-in: `eve` from 18:00 on December 23, `day`, and `after` on December 25, all in
-Japan. `dashboard-app.tsx` asks it with `useNow`, so a page left open changes
-within half a minute of midnight. `BirthdayLead` stands above the stage in
-every scene, `BirthdayYears` below it on the day only. A lead mounted on the
-eve starts the sleigh's run from where the deer waited. The birthday is never
-an event, so the API, the calendar feed and MCP do not carry it.
+`src/lib/birthday.ts` owns the date (`isBirthday` on a Japan date key), and
+`src/dashboard/birthday.ts` its scenes and the packaged posts of past
+birthdays, which only the board loads; `components/birthday.tsx` renders them.
+`birthdayScene` names the part of the birthday an instant falls in: `eve` from
+18:00 on December 23, `day`, and `after` on December 25, all in Japan.
+`dashboard-app.tsx` asks it with `useNow`, so a page left open changes within
+half a minute of midnight. `BirthdayLead` stands above the stage in every
+scene, `BirthdayYears` below it on the day only. A lead mounted on the eve
+starts the sleigh's run from where the deer waited. The birthday is never an
+event, so the API, the calendar feed and MCP do not carry it.
 
 The current year's words are the first own post in the snapshot that names her
 birthday that day, and its picture the first photo such a post holds; nothing
@@ -254,3 +255,8 @@ the page is seen. `ProfilePortrait` is the button that releases them on the
 day, dressed in `birthday-wear.tsx`'s crown and sash, and a plain portrait
 otherwise. `DayNumber` puts the cake on December 24 in every week, and
 `standsAlone` keeps that day out of a folded run of empty days.
+
+Two traces reach the other pages, drawn by `src/site/`: `SiteHeader` puts
+`birthday-crown.tsx`'s crown on its portrait through the Japan day, except on
+the board, whose profile card wears the same drawing, and the posts page puts
+`birthday-mark.tsx`'s cake under the date of every December 24.

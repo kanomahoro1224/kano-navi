@@ -107,7 +107,8 @@ Japan month and day (`groupBlocksByDay` in `src/posts/blocks.ts`): a heading
 per month with its count from the index, and per day a date that sticks
 beside its posts; on phones the date is a small label at the start of the
 day's rule, heading its posts and scrolling with them, since the month
-controls name the day. The posts
+controls name the day. December 24 carries Kano's birthday cake, and the
+day's accessible name says so. The posts
 are the board's post cards in full, with the time alone, while a quoted post
 keeps its date; the page takes away their boxes, so they lie between rules
 (one across each day, a fainter one between a day's posts) and a quote hangs

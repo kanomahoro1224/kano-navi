@@ -4,17 +4,6 @@
  * far end. Under the stage, one column a year holds what she wrote that day.
  */
 
-/* The slice of cake beside the date in the week and beside her name. */
-.birthday-mark {
-  display: inline-flex;
-  color: var(--berry);
-}
-
-.birthday-mark svg {
-  width: 17px;
-  height: 17px;
-}
-
 .profile-name .birthday-mark {
   align-self: center;
   color: var(--berry);
@@ -342,9 +331,10 @@ button.profile-portrait:focus-visible {
   overflow: visible;
 }
 
-.birthday-wear-rim {
+.birthday-wear-rim * {
   fill: var(--paper);
   stroke: var(--paper);
+  stroke-width: 10px;
 }
 
 .birthday-wear text {

@@ -1,4 +1,4 @@
-import { isBirthday } from "./birthday.ts"
+import { isBirthday } from "../lib/birthday.ts"
 
 /** Whether a day keeps a row of its own even when it is empty. */
 export function standsAlone(key: string, todayKey: string) {

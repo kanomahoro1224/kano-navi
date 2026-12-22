@@ -860,6 +860,10 @@ button.posts-map-cell:focus-visible {
   font-size: 12px;
 }
 
+.posts-day-date .birthday-mark {
+  margin-top: 6px;
+}
+
 .posts-day-list {
   display: grid;
   min-width: 0;
@@ -972,5 +976,14 @@ button.posts-map-cell:focus-visible {
   .posts-day-weekday {
     margin-top: 0;
     font-size: 12px;
+  }
+
+  .posts-day-date .birthday-mark {
+    margin-top: -2px;
+  }
+
+  .posts-day-date .birthday-mark svg {
+    width: 15px;
+    height: 15px;
   }
 }

@@ -131,6 +131,7 @@
 }
 
 .site-brand {
+  position: relative;
   display: inline-flex;
   flex: 0 1 auto;
   min-width: 0;
@@ -148,6 +149,28 @@
   box-shadow:
     0 0 0 2px hsl(var(--background)),
     0 0 0 3.5px var(--berry);
+}
+
+/* On her birthday the portrait wears a crown, clear of the header's top. */
+.site-brand-crown {
+  position: absolute;
+  top: -11px;
+  left: 3px;
+  width: 29px;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The slice of cake beside a December 24 and beside her name. */
+.birthday-mark {
+  display: inline-flex;
+  color: var(--berry);
+}
+
+.birthday-mark svg {
+  width: 17px;
+  height: 17px;
 }
 
 .site-brand-copy {

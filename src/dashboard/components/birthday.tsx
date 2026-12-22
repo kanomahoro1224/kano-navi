@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { CakeSlice, ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { useImageFailure } from "@/components/fallback-image"
 import { cdnUrl } from "@/lib/cdn"
@@ -18,19 +18,6 @@ import {
 import { formatJapanTime } from "../format"
 import { BirthdaySleigh } from "./birthday-sleigh"
 import { TranslatedTitle } from "./translated-title"
-
-/**
- * The slice of cake that marks Kano's birthday beside a date or her name.
- * Without a `label` it is decoration, as in her name's heading.
- */
-export function BirthdayMark({ label }: { label?: string }) {
-  return (
-    <span className="birthday-mark" title={label}>
-      <CakeSlice aria-hidden="true" />
-      {label ? <span className="sr-only">{label}</span> : null}
-    </span>
-  )
-}
 
 // The sleigh makes its run once per page load; coming back to the board finds
 // it already parked.

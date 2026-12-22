@@ -40,7 +40,9 @@ introduce a separate token system for a single page.
   set of drawings with their own colours on both themes. The portrait's crown
   and sash are those of a Japanese birthday party; a red cap or vest would say
   she turns 60. Christmas stays in the sleigh: no seasonal palette, no falling
-  snow, and no age anywhere, which leaves the cake a single candle.
+  snow, and no age anywhere, which leaves the cake a single candle. The other
+  pages keep to two still marks: the crown on the header's portrait on the
+  day, and a slice of cake at each December 24 in the post archive.
 - /posts is the post archive on the public shell: one newest-first column
   grouped by month and day, the day's date in the display face beside its
   posts, which lie on the paper between hairlines rather than in cards; a

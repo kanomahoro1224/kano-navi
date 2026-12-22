@@ -8,6 +8,8 @@ import type {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ChevronUp } from "lucide-react"
 
+import { isBirthday } from "@/lib/birthday"
+import { BirthdayMark } from "@/site/birthday-mark"
 import { EmptyNote } from "@/site/site-shell"
 import {
   ArchiveMore,
@@ -308,12 +310,14 @@ export function PostTimeline({
             </h2>
             {days.map(({ day, blocks }) => {
               const date = dayFromKey(day)
+              const longDate = formatLongDate(date, locale)
+              const birthday = isBirthday(day) ? t("birthday.day") : null
               return (
                 <section
                   key={day}
                   className="posts-day"
                   data-day={day}
-                  aria-label={formatLongDate(date, locale)}
+                  aria-label={birthday ? `${longDate} · ${birthday}` : longDate}
                 >
                   <time
                     className="posts-day-date"
@@ -324,6 +328,7 @@ export function PostTimeline({
                     <span className="posts-day-weekday">
                       {formatWeekday(date, locale)}
                     </span>
+                    {birthday ? <BirthdayMark label={birthday} /> : null}
                   </time>
                   <div className="posts-day-list">
                     {blocks.map((block) =>

@@ -9,12 +9,19 @@ import {
   birthdayScene,
   birthdayTimeline,
   dayLeft,
-  isBirthday,
   readyPostUrl,
   sleighPostUrl,
 } from "../src/dashboard/birthday.ts"
 import { standsAlone } from "../src/dashboard/week-days.ts"
+import { isBirthday } from "../src/lib/birthday.ts"
 import { tokyoDay } from "../src/lib/tokyo-time.ts"
+
+// The archive's timeline reads this as a global, which the test window does
+// not set.
+Object.defineProperty(globalThis, "getComputedStyle", {
+  configurable: true,
+  value: browser.getComputedStyle.bind(browser),
+})
 
 const vite = await createServer({
   configFile: false,
@@ -34,6 +41,10 @@ const { AppSettingsProvider } = await vite.ssrLoadModule(
 )
 const { ProfilePortrait } = await vite.ssrLoadModule(
   "/src/dashboard/components/profile-portrait.tsx",
+)
+const { SiteHeader } = await vite.ssrLoadModule("/src/site/site-shell.tsx")
+const { PostTimeline } = await vite.ssrLoadModule(
+  "/src/posts/post-timeline.tsx",
 )
 await vite.close()
 ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
@@ -384,6 +395,99 @@ test("on any other day her portrait is no button and wears no crown", async () =
   assert.ok(root.container.querySelector("span.profile-portrait"))
   assert.equal(root.container.querySelector("button"), null)
   assert.equal(root.container.querySelector(".birthday-wear"), null)
+  await act(async () => root.unmount())
+})
+
+test("the other pages' header portrait wears the crown through Japan's day", async (context) => {
+  // 23:59:30 on December 23 in Japan.
+  context.mock.timers.enable({
+    apis: ["Date", "setTimeout"],
+    now: Date.parse("2026-12-23T14:59:30Z"),
+  })
+  // The header's clock asks the window for its timers.
+  for (const name of ["setTimeout", "clearTimeout"] as const)
+    context.mock.method(browser, name, globalThis[name])
+  const header = (page: string) =>
+    createElement(
+      AppSettingsProvider,
+      null,
+      createElement(SiteHeader, { page }),
+    )
+  const crowned = (root: Rendered) =>
+    Boolean(root.container.querySelector(".site-brand .site-brand-crown"))
+  const pass = (ms: number) =>
+    act(async () => {
+      context.mock.timers.tick(ms)
+    })
+  const works = await mount(header("works"))
+  const board = await mount(header("board"))
+  // The clock never stops by itself, so a failure must stop it too.
+  context.after(() =>
+    act(async () => {
+      works.unmount()
+      board.unmount()
+    }),
+  )
+  assert.equal(crowned(works), false)
+  await pass(31_000)
+  assert.equal(crowned(works), true)
+  // The board's profile card wears its own.
+  assert.equal(crowned(board), false)
+
+  context.mock.timers.setTime(Date.parse("2026-12-24T14:59:30Z"))
+  await pass(0)
+  assert.equal(crowned(works), true)
+  await pass(31_000)
+  assert.equal(crowned(works), false)
+})
+
+test("the archive marks every December 24, by Japan's day", async () => {
+  const root = await mount(
+    createElement(
+      AppSettingsProvider,
+      null,
+      createElement(PostTimeline, {
+        archive: {
+          items: [
+            // 00:30 on December 25 in Japan, still the 24th in UTC.
+            post("after", "2024-12-24T15:30:00Z"),
+            post("day", "2024-12-24T12:00:00Z"),
+            post("eve", "2024-12-23T12:00:00Z"),
+            post("earlier", "2016-12-23T15:10:00Z"),
+          ],
+        },
+        isLoading: false,
+        error: null,
+        moreFailed: false,
+        onRetry() {},
+        onLoadMore() {},
+        onNewer() {},
+        monthCounts: null,
+        jump: null,
+        onVisibleMonth() {},
+        emptyTitle: "",
+        avatarUrl: null,
+        locale: "en",
+        now: Date.parse("2026-12-20T00:00:00Z"),
+        t,
+        onOpenMedia() {},
+      }),
+    ),
+  )
+  const days = [...root.container.querySelectorAll<HTMLElement>(".posts-day")]
+  assert.deepEqual(
+    days.map((day) => [
+      day.dataset.day,
+      Boolean(day.querySelector(".posts-day-date .birthday-mark")),
+      day.getAttribute("aria-label")!.includes("birthday.day"),
+    ]),
+    [
+      ["2024-12-25", false, false],
+      ["2024-12-24", true, true],
+      ["2024-12-23", false, false],
+      ["2016-12-24", true, true],
+    ],
+  )
   await act(async () => root.unmount())
 })
 

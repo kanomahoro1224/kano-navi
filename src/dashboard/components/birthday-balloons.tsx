@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import type { Translator } from "@/types"
 
-import { BirthdayMark } from "./birthday"
+import { BirthdayMark } from "@/site/birthday-mark"
 
 const TONES = ["berry", "leaf", "lavender", "honey", "sky"]
 const BUNCH = 11

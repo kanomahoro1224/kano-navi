@@ -49,7 +49,7 @@ import {
   visitorIsInJapan,
 } from "../format"
 import { archiveRange } from "../use-dashboard"
-import { emptyRuns } from "../week-days"
+import { emptyRuns, standsAlone } from "../week-days"
 import { ArchiveMore, ArchiveState } from "./archive-dialog"
 import { CalendarSubscribe } from "./calendar-subscribe"
 import { DayNumber } from "./day-number"
@@ -522,7 +522,7 @@ function WeekDays({
     return { day, key, items, count: dayCounts[key] ?? items.length }
   })
   const runs = emptyRuns(
-    days.map(({ key, count }) => !count && key !== todayKey),
+    days.map(({ key, count }) => !count && !standsAlone(key, todayKey)),
   )
   return (
     <ol className="guide-days">

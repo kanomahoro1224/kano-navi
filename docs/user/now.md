@@ -64,6 +64,20 @@ On phones the ticket shows its artwork as a thumbnail beside the title, with
 the date, time and countdown under them, and the latest video card puts its
 labels above the thumbnail and title.
 
+## Birthday
+
+On December 24, Japan time, the board celebrates Kano's birthday. A deer in a
+red scarf pulls a sleigh with a strawberry cake along the top of the first
+cards, uncovering a greeting on its way, and parks above them; it runs once
+each time the site loads, and stands parked from the start for readers who
+ask their system for less motion. Selecting it opens the post in which she
+calls pulling Santa's sleigh her once-a-year job. A slice of cake marks her
+name.
+
+Under the first cards, a row of years holds what she wrote on each birthday
+since 2013, newest first, with its time in Japan and a link to the post. The
+current year waits with a dashed dot until she posts about her birthday.
+
 ## Links
 
 The last section of the board is a row of the official and community

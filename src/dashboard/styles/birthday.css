@@ -1,0 +1,398 @@
+/*
+ * Kano's birthday (12.24). The cards' top edges are the ground: a sleigh runs
+ * along them once, uncovering the greeting, and parks at the profile card's
+ * far end. Under the stage, one column a year holds what she wrote that day.
+ */
+
+/* The slice of cake beside the date in the week and beside her name. */
+.birthday-mark {
+  display: inline-flex;
+  color: var(--berry);
+}
+
+.birthday-mark svg {
+  width: 17px;
+  height: 17px;
+}
+
+.profile-name .birthday-mark {
+  align-self: center;
+  color: var(--berry);
+  letter-spacing: 0;
+}
+
+.profile-name .birthday-mark svg {
+  width: 19px;
+  height: 19px;
+}
+
+.guide-day-head .birthday-mark {
+  align-self: center;
+}
+
+.guide-day.is-today .guide-day-head .birthday-mark {
+  color: var(--on-tone);
+}
+
+/*
+ * It ends on the stage's cards: the stage's own top padding is taken back
+ * and stands above the greeting instead.
+ */
+.birthday-lead {
+  --stage-top: 24px;
+  --sleigh-width: 154px;
+  --sleigh-end: 22px;
+  /* A whole number of 0.92s strides, so the hooves land as it stops. */
+  --run: 4.6s cubic-bezier(0.3, 0.55, 0.45, 1);
+  --run-from: calc(100vw + 40px);
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  height: 82px;
+  margin-bottom: calc(var(--stage-top) * -1);
+  pointer-events: none;
+}
+
+.birthday-greeting {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  padding: 0 4px 12px;
+}
+
+.birthday-greeting h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(19px, 2.4vw, 26px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.birthday-sleigh {
+  position: absolute;
+  right: var(--sleigh-end);
+  bottom: -1px;
+  width: var(--sleigh-width);
+  border-radius: var(--radius-sm);
+  pointer-events: auto;
+}
+
+.sleigh {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* What stands on the cards, the hooves and the runners, shows on both themes. */
+.sleigh-ground {
+  stroke: #4b1f0e;
+}
+
+.dark .sleigh-ground {
+  stroke: #a5694a;
+}
+
+.sleigh-leg,
+.sleigh-scarf {
+  transform-box: fill-box;
+}
+
+.sleigh-leg {
+  transform-origin: 50% 0;
+}
+
+.sleigh-scarf {
+  transform-origin: 100% 50%;
+}
+
+/* A parked deer hops when pointed at. */
+.birthday-lead:not(.is-running) .birthday-sleigh:hover .sleigh-deer {
+  animation: sleigh-hop 420ms ease-out;
+}
+
+.birthday-lead.is-running .birthday-sleigh {
+  animation: sleigh-run var(--run) both;
+}
+
+/* The words end where the sleigh's tail is, at every width. */
+.birthday-lead.is-running .birthday-greeting {
+  animation: greeting-uncover var(--run) both;
+}
+
+.birthday-lead.is-running .sleigh-deer {
+  animation: sleigh-bound 0.46s ease-in-out infinite;
+}
+
+.birthday-lead.is-running .sleigh-car {
+  animation: sleigh-sway 0.92s ease-in-out infinite;
+}
+
+.birthday-lead.is-running .sleigh-leg.is-front {
+  animation: sleigh-stride 0.46s ease-in-out infinite;
+}
+
+.birthday-lead.is-running .sleigh-leg.is-back {
+  animation: sleigh-stride-back 0.46s ease-in-out infinite;
+}
+
+.birthday-lead.is-running .sleigh-scarf {
+  animation: sleigh-flutter 0.23s ease-in-out infinite alternate;
+}
+
+@keyframes sleigh-run {
+  from {
+    transform: translateX(calc(var(--run-from) * -1));
+  }
+}
+
+@keyframes greeting-uncover {
+  from {
+    clip-path: inset(
+      -4px calc(var(--run-from) + var(--sleigh-end) + var(--sleigh-width)) -4px
+        0
+    );
+  }
+
+  to {
+    clip-path: inset(-4px calc(var(--sleigh-end) + var(--sleigh-width)) -4px 0);
+  }
+}
+
+@keyframes sleigh-bound {
+  50% {
+    transform: translateY(-7px) rotate(-2deg);
+  }
+}
+
+@keyframes sleigh-sway {
+  50% {
+    transform: translateY(-1.5px) rotate(-1deg);
+  }
+}
+
+@keyframes sleigh-stride {
+  25% {
+    transform: rotate(-34deg);
+  }
+
+  75% {
+    transform: rotate(30deg);
+  }
+}
+
+@keyframes sleigh-stride-back {
+  25% {
+    transform: rotate(30deg);
+  }
+
+  75% {
+    transform: rotate(-34deg);
+  }
+}
+
+@keyframes sleigh-flutter {
+  to {
+    transform: rotate(9deg) scaleX(1.12);
+  }
+}
+
+@keyframes sleigh-hop {
+  45% {
+    transform: translateY(-9px);
+  }
+}
+
+/* ------------------------------------------------------------------- years */
+
+.birthday-years {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding-top: 26px;
+}
+
+.birthday-years + .guide {
+  padding-top: 28px;
+}
+
+.birthday-years-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.birthday-years-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.birthday-years-nav .round-button {
+  width: 30px;
+  height: 30px;
+}
+
+/* One gingham ribbon runs behind every year's knot. */
+.birthday-years-list {
+  position: relative;
+  display: grid;
+  grid-auto-columns: 196px;
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0 0 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  list-style: none;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.birthday-years-list::-webkit-scrollbar {
+  display: none;
+}
+
+.birthday-year {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 20px 22px 4px 0;
+  scroll-snap-align: start;
+}
+
+.birthday-year::before {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  left: 0;
+  height: 6px;
+  background: var(--gingham);
+  background-size: 6px 6px;
+  content: "";
+  opacity: 0.6;
+}
+
+.birthday-year::after {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border: 3px solid hsl(var(--background));
+  border-radius: 50%;
+  background: var(--berry);
+  content: "";
+}
+
+.birthday-year-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.birthday-year-head strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.birthday-year-head time {
+  color: var(--soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.birthday-year-words {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13.5px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.birthday-year-words.translated-title {
+  display: flex;
+}
+
+.birthday-year.link-card:hover :is(strong, .card-link) {
+  color: var(--berry);
+}
+
+.birthday-year.is-waiting::after {
+  border: 2px dashed var(--berry);
+  background: hsl(var(--background));
+}
+
+.birthday-year.is-waiting {
+  color: var(--soft);
+}
+
+/* The list layout has no berry head: the mark sits on the row's own paper. */
+@media (max-width: 1040px) {
+  .guide-day.is-today .guide-day-head .birthday-mark {
+    color: var(--berry);
+  }
+
+  .guide-day-head .birthday-mark svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+@media (max-width: 980px) {
+  .birthday-lead {
+    --stage-top: 18px;
+    --sleigh-width: 138px;
+    height: 74px;
+  }
+}
+
+@media (max-width: 640px) {
+  .birthday-lead {
+    --stage-top: 12px;
+    --sleigh-width: 118px;
+    --sleigh-end: 12px;
+    --run: 3.68s cubic-bezier(0.3, 0.55, 0.45, 1);
+    height: 66px;
+  }
+
+  .birthday-greeting {
+    padding-bottom: 10px;
+  }
+
+  .birthday-years {
+    padding-top: 20px;
+  }
+
+  /* Swiping moves the years. */
+  .birthday-years-nav {
+    display: none;
+  }
+
+  .profile-name .birthday-mark {
+    margin-inline: -2px;
+  }
+
+  .profile-name .birthday-mark svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .birthday-years-list {
+    grid-auto-columns: 172px;
+  }
+}
+
+/* The name and its romanization fill the row on the narrowest phones. */
+@media (max-width: 374px) {
+  .profile-name .birthday-mark {
+    display: none;
+  }
+}

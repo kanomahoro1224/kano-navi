@@ -23,6 +23,7 @@ import { eventDetailText } from "@/lib/event-text"
 import {
   confirmedLiveStatus,
   countdownParts,
+  dateKey,
   eventIsManual,
   eventKinds,
   eventTagKey,
@@ -60,8 +61,10 @@ import {
   VideoAvailabilityChip,
   VideoTagChip,
 } from "./event-tag"
+import { isBirthday } from "../birthday"
 import { fallbackProfile } from "../content"
 import { profileLinks } from "../profile-links"
+import { BirthdayMark } from "./birthday"
 import { TicketImage } from "./media-image"
 import { PlatformBadge, PlatformLinks } from "./platform-links"
 import { TranslatedTitle } from "./translated-title"
@@ -638,6 +641,7 @@ function ProfileCard({
   postWindowDays,
   videoWindowDays,
   syncState,
+  now,
   t,
 }: {
   profile: Profile
@@ -646,6 +650,7 @@ function ProfileCard({
   postWindowDays: number
   videoWindowDays: number
   syncState: SyncState
+  now: number
   t: Translator
 }) {
   const { xUrls, youtube, bilibili } = profileLinks(profile, resources)
@@ -670,6 +675,7 @@ function ProfileCard({
         />
         <h1 id="profile-name" className="profile-name">
           {profile.displayName}
+          {isBirthday(dateKey(now)) ? <BirthdayMark /> : null}
           <span>{profile.romanizedName}</span>
         </h1>
         <p className="profile-catchphrase">{t("hero.catchphrase")}</p>

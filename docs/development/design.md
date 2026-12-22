@@ -30,6 +30,10 @@ introduce a separate token system for a single page.
 
 - / is the public snapshot board. Refresh reads the local API and preserves known
   state when a request fails.
+  On Kano's birthday the stage's top edge is the ground for one motion, a
+  sleigh that runs once and parks; the greeting is uncovered by its passing,
+  not by an effect of its own. Christmas stays in the sleigh: no seasonal
+  palette, no falling snow, and no age anywhere.
 - /posts is the post archive on the public shell: one newest-first column
   grouped by month and day, the day's date in the display face beside its
   posts, which lie on the paper between hairlines rather than in cards; a

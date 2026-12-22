@@ -221,3 +221,17 @@ when the response also reports mainland China, the root app shows a
 dismissible Toast offering the site, once per browser session. About's credit
 for the mainland China server site is static copy in `src/about/` and does
 not read this response.
+
+## Kano's Birthday
+
+`src/dashboard/birthday.ts` owns the date (`isBirthday` on a Japan date key)
+and the packaged posts of past birthdays; `components/birthday.tsx` renders
+them. `dashboard-app.tsx` compares the Japan date of `useNow`, so a page left
+open changes within half a minute of midnight. On that day `BirthdayLead`
+stands above the stage and `BirthdayYears` below it. The current year's words
+are the first own post in the snapshot that names her birthday that day;
+nothing is requested for it. After each birthday, add that year's post to
+`pastBirthdays`, choosing one X still shows. `DayNumber` puts the cake on
+December 24 in every week, and `standsAlone` keeps that day out of a folded
+run of empty days. The birthday is never an event, so the API, the calendar
+feed and MCP do not carry it.

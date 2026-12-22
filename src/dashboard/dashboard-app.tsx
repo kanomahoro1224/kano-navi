@@ -15,8 +15,10 @@ import { usePageMeta } from "@/site/page-meta"
 import { SiteFooter, SiteHeader, SkipLink } from "@/site/site-shell"
 import { POST_WINDOW_DAYS, VIDEO_WINDOW_DAYS } from "./content"
 import { syncStateFor } from "./freshness"
+import { isBirthday } from "./birthday"
 import {
   addDays,
+  dateKey,
   japanToday,
   localDateKey,
   monthStartOf,
@@ -31,6 +33,7 @@ import {
   useNow,
 } from "./use-dashboard"
 import { ArchiveDialog } from "./components/archive-dialog"
+import { BirthdayLead, BirthdayYears } from "./components/birthday"
 import { monthKeyOf } from "./components/month-picker"
 import { LinkDirectory } from "./components/link-directory"
 import { NowStage } from "./components/now-stage"
@@ -339,6 +342,8 @@ export function DashboardApp() {
   )
 
   const { profile, summary, meta } = dashboard
+  const today = dateKey(now)
+  const birthday = isBirthday(today)
   const windowDays = meta.postWindowDays || POST_WINDOW_DAYS
   const syncState = syncStateFor(meta, now)
   const counts = isUnavailable
@@ -364,6 +369,7 @@ export function DashboardApp() {
             </button>
           </div>
         ) : null}
+        {birthday ? <BirthdayLead t={t} /> : null}
         <SectionBoundary resetKey={snapshotVersion} t={t}>
           <NowStage
             profile={profile}
@@ -390,6 +396,16 @@ export function DashboardApp() {
             }
           />
         </SectionBoundary>
+        {birthday ? (
+          <SectionBoundary resetKey={snapshotVersion} t={t}>
+            <BirthdayYears
+              day={today}
+              posts={dashboard.posts}
+              locale={locale}
+              t={t}
+            />
+          </SectionBoundary>
+        ) : null}
 
         <SectionBoundary
           id="schedule"

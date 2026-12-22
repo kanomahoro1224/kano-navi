@@ -48,6 +48,9 @@ marked; while it is on air, its **On air** label carries the logos of the
 platforms it is live on, each opening that stream. So does an entry on one platform whose announcement is a post, and
 the arrow then opens that post.
 
+A slice of cake marks Kano's birthday, December 24. It is a mark on the date,
+not an entry, so the counts and calendar subscriptions leave it out.
+
 Use the arrows to move between weeks, **Today** to return to the current
 week, or the shortcut to the nearest week that has events. When Kano posts a
 weekly schedule image on X, it appears beside the guide and opens in full

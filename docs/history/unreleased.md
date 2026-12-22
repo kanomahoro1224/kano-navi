@@ -80,6 +80,10 @@
 - The AI translation mark is two small letters without an icon or a pill, and
   every translation mark is struck through while the original shows. In the
   weekly schedule it sits beside the entry's time.
+- On December 24, Japan time, the board celebrates Kano's birthday: a deer
+  pulls a sleigh with a cake along the top of the first cards and uncovers a
+  greeting, and a row of years below them holds what she wrote on each
+  birthday since 2013. The weekly schedule marks the day with a slice of cake.
 
 </details>
 

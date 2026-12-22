@@ -19,8 +19,9 @@ links within a page; a remembered position wins over the address's fragment.
 `/admin`, other paths, modified clicks and links
 with a target load normally; back and forward within `/admin` or another path
 stay with that page, which keeps the browser's own scroll restoration and
-handles its fragment moves (the console's views), and `index.html` applies the saved theme and
-language before the first paint so no load flashes the other theme. History copy and image metadata are
+handles its fragment moves (the console's views), and `index.html` applies the
+[theme and language](request-ownership.md#theme-and-language) before the first
+paint so no load flashes the other theme. History copy and image metadata are
 static; the images are served from `data/journey/` (`/media/journey/<name>`),
 and release milestones show the `/works` covers of the release they name.
 An image still loading keeps its frame under a sweeping sheen and fades in

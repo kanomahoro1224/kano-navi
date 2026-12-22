@@ -41,6 +41,11 @@
   page and MCP once the reference archive records it as deleted on X, as the
   own accounts' deleted posts do; an operator's show keeps it, marked as
   deleted on X, and the console names when X lost it.
+- Until a reader picks a theme or language, the site follows the system's
+  light or dark setting, also while a page is open, and starts in the first
+  of the browser's languages it supports; the console does the same. The
+  browser's own bars take the colour of the theme shown. Devices that opened
+  the site before keep the theme and language stored then.
 
 </details>
 

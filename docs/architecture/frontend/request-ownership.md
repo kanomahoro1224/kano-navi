@@ -58,11 +58,9 @@ cannot be listed there statically: the build
 (`scripts/vite-page-preload.ts`) writes a small script ahead of the entry
 that adds `modulepreload` and style `preload` links for them only when the
 address is the board, so they download alongside the entry. The shared
-settings provider owns persistent theme, interface language (`kano-locale`)
-and content language (`kano-content-locale`, a locale or `interface` to
-follow the interface); page message providers
-extend its translator without duplicating preferences. The base dictionary
-holds the copy shared by pages (header, footer, navigation, page status and
+settings provider owns the [theme and languages](#theme-and-language); page
+message providers extend its translator without duplicating preferences. The
+base dictionary holds the copy shared by pages (header, footer, navigation, page status and
 the translation toggle); the board's own copy is in
 `src/dashboard/dashboard-i18n.ts`, which takes its post wording (the wall's
 filters, cards and media, the month bar, the archive state) from
@@ -84,12 +82,32 @@ History, the LINE BLOG archive and About
 remain static and never mount the dashboard hook or request its API.
 
 English is the base locale. Every message exists in English, a key missing
-from Japanese or Simplified Chinese falls back to it, and a browser language
-that is none of the three selects it. Stored records are not interface copy:
+from Japanese or Simplified Chinese falls back to it, and so does a reader
+whose browser lists none of the three. Stored records are not interface copy:
 event status codes and the generated YouTube details become labels through
 `src/lib/event-text.ts`, which also reads the stored legacy Chinese values,
 while other details and operator notes show as stored (see
 [Stored event text](../data-model/events.md#stored-event-text)).
+
+## Theme and Language
+
+`src/app-settings.tsx` owns three preferences for every page, `/admin`
+included. Each is written to `localStorage` only when the reader picks a
+value, so a missing or unknown value means the default applies:
+
+- `kano-theme` (`light` or `dark`): the system's `prefers-color-scheme`,
+  followed live while the page is open.
+- `kano-locale`: the first entry of `navigator.languages` whose primary
+  subtag is `en`, `ja` or `zh` (any Chinese selects `zh-CN`), else `en`.
+- `kano-content-locale` (a locale, or `interface` to follow the interface):
+  `interface`.
+
+When the browser blocks storage, the defaults apply and a pick lasts for the
+visit. An inline script in `index.html` resolves the same theme and interface
+language before the first paint and stores nothing; change both together,
+since `tests/app-settings.test.ts` runs that script and the provider over the
+same cases. Both also set the `theme-color` meta to the shown theme's colour,
+which the meta carries as `data-light` and `data-dark`.
 
 ## Translations and Media Paths
 
@@ -171,8 +189,8 @@ background and theme colour `#fdf9f6`, the light `--background` token) and
 the icons in `public/assets/icons/`: a 32 px favicon, 192 and 512 px icons, a
 512 px maskable icon with the avatar inside the 80% safe zone on the
 avatar's own pink, and a 180 px `apple-touch-icon`. They are resized copies of
-the bundled `public/assets/kano-avatar.jpg` and follow its provenance; the
-theme-color metas switch between the light and dark backgrounds.
+the bundled `public/assets/kano-avatar.jpg` and follow its provenance. The
+page's `theme-color` meta follows the [shown theme](#theme-and-language).
 There is no service worker or offline mode: an installed app loads the same
 pages, which read the live local API. The Go static server serves
 `.webmanifest` as `application/manifest+json` and, like other unhashed public

@@ -115,10 +115,18 @@ func (h *Handler) WithCDNBase(base string) *Handler {
 	return h
 }
 
+// noSniff keeps browsers to each response's declared type.
+func noSniff(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		next.ServeHTTP(w, r)
+	})
+}
+
 func NewServer(handler http.Handler, cfg config.Config) *http.Server {
 	return &http.Server{
 		Addr:              cfg.ListenAddress,
-		Handler:           handler,
+		Handler:           noSniff(handler),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		ReadTimeout:       cfg.ReadTimeout,
 		WriteTimeout:      cfg.WriteTimeout,

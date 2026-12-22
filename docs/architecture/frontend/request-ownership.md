@@ -71,7 +71,11 @@ page sets its title and link-preview description through `usePageMeta`
 (`src/site/page-meta.ts`). While a page's code loads, the current
 page stays on screen, or on a direct visit a localized loading status
 appears after a short delay; a page error boundary offers a full-page
-reload when a chunk fails (including after a deployment). Direct visits and
+reload when a chunk fails (including after a deployment). On the board, the
+stage, the schedule, the posts, the videos and an open month each have a
+`SectionBoundary` (`src/dashboard/components/section-boundary.tsx`): an error
+while rendering one shows an alert with a retry in its place, under the
+section's own heading and address, and new data tries it again. Direct visits and
 trailing-slash routes work through the existing SPA fallback, and
 `/index.html`, which the server answers as a file, is the board
 (`src/lib/page-path.ts`). Any other path

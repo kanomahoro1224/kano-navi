@@ -52,6 +52,9 @@
 - Moving between public pages, back and forward included, moves keyboard
   focus to the new page's content, or to the part the address names, so
   screen readers announce the page and Tab continues from there.
+- When one entry breaks a part of the board, only that part (the stage, the
+  schedule, the posts, the videos or an open month) shows a message with a
+  retry; the rest of the board stays, and new data tries the part again.
 - Claude Opus 5.6 joins the About page's shown development models, and
   Claude Opus 5.5 moves behind the "+7" button.
 
@@ -129,6 +132,13 @@
   synchronization writes or hold them up. The overview's counts look failed
   and queued posts up instead of reading every post. Startup adds the small
   `posts_refresh_requested_idx` index.
+- Pages and the console refuse to be shown in another site's frame, and every
+  response forbids type sniffing (see
+  [Response headers](../architecture/backend.md#response-headers)). A site
+  that embedded the board in a frame can no longer do so.
+- `make frontend-lint`, part of `make ci-fast` and `make ci-style`, checks the
+  frontend's React hooks, keys and accessibility with oxlint, and `make
+go-lint` limits the complexity of Go functions.
 - CI and the Docker images use Node 24.24.0, with the security fixes released
   since 24.22.1.
 - `make node-check` accepts only the Node 24 line from 24.24.0. Node 26

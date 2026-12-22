@@ -17,15 +17,17 @@ export function useImageFailure(url: string | null | undefined) {
 /** An image that gives way to `fallback` when it is missing or fails to load. */
 export function FallbackImage({
   src,
+  alt,
   fallback = null,
   ...image
-}: Omit<ComponentProps<"img">, "src" | "onError"> & {
+}: Omit<ComponentProps<"img">, "src" | "alt" | "onError"> & {
   src: string | null | undefined
+  alt: string
   fallback?: ReactNode
 }) {
   const { failed, onError } = useImageFailure(src)
   return src && !failed ? (
-    <img {...image} src={src} onError={onError} />
+    <img {...image} src={src} alt={alt} onError={onError} />
   ) : (
     fallback
   )

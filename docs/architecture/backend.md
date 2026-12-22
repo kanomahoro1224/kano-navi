@@ -239,6 +239,17 @@ startup. Its `-enable-*` and `-initialize` flags are
 development test switches: they require `APP_MODE=development` and a
 disposable database.
 
+## Response Headers
+
+Every response carries `X-Content-Type-Options: nosniff`. `index.html`, for a
+page, the console or a missing path, also carries `X-Frame-Options: DENY` and
+the policy `pagePolicy` in `backend/internal/httpapi/static.go`: no other site
+frames the pages, and markup adds no plugin, base address or form that posts
+elsewhere. The policy limits no script, style, image or connection source,
+which depend on the CDN base and the inline theme script. Cached and archived
+media keep their own stricter policy (see
+[Media cache](media-cache/layout-and-model.md)).
+
 ## Text Transfer and Static Caching
 
 Compression precedes the response handlers. Successful GET/HEAD public

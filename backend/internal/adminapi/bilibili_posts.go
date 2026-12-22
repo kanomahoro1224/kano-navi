@@ -81,7 +81,7 @@ func (a *api) addBilibiliPost(w http.ResponseWriter, r *http.Request) {
 // bilibiliLiveProbe is the Bilibili part of the live-status probe as the
 // console sees it: its settings and bounds, whether this process checks the
 // room, and the plan.
-func (a *api) bilibiliLiveProbe(ctx context.Context, settings sqlite.LiveProbeSettings) (map[string]any, error) {
+func (a *api) bilibiliLiveProbe(ctx context.Context, store *sqlite.Store, settings sqlite.LiveProbeSettings) (map[string]any, error) {
 	out := map[string]any{
 		"enabled": settings.BilibiliEnabled, "intervalMinutes": settings.BilibiliIntervalMinutes,
 		"minIntervalMinutes": sqlite.BilibiliLiveMinMinutes, "maxIntervalMinutes": sqlite.BilibiliLiveMaxMinutes,
@@ -94,7 +94,7 @@ func (a *api) bilibiliLiveProbe(ctx context.Context, settings sqlite.LiveProbeSe
 	if a.LiveProbe != nil {
 		available = available && a.LiveProbe()["available"] == true
 	}
-	plan, err := a.Store.BilibiliLivePlan(ctx, a.Bilibili.Options.Account, a.Now(), settings)
+	plan, err := store.BilibiliLivePlan(ctx, a.Bilibili.Options.Account, a.Now(), settings)
 	if err != nil {
 		return nil, err
 	}

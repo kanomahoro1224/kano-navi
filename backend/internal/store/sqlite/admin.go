@@ -1216,33 +1216,44 @@ func (s *Store) attachAdminPlatforms(ctx context.Context, items []AdminEvent) er
 	return nil
 }
 
+// adminCountsSQL reads the console's aggregates; ?1 is today. The console
+// polls it, so it never walks the posts table, whose rows are wide: the live
+// posts are all posts less the deleted ones, each counted from an index, and
+// the failed posts are looked up from the few states that say so
+// (postStateIDsSQL) before their visibility is judged.
+func adminCountsSQL(today string) string {
+	failedTranslation := TranslationFailedSQL(TranslationOwnerPost, "p")
+	failedStates := postStateIDsSQL("status='failed'")
+	failedExtractions := `SELECT post_id FROM post_llm_states WHERE status='failed'`
+	attention := EventAttentionSQL("events", today)
+	return `SELECT
+	  (SELECT COUNT(*) FROM events WHERE deleted_at IS NULL AND merged_into IS NULL AND starts_on >= ? AND cancellation_status <> 'manual_confirmed'),
+	  (SELECT COUNT(*) FROM events WHERE deleted_at IS NULL AND merged_into IS NULL),
+	  (SELECT COUNT(*) FROM posts)-(SELECT COUNT(*) FROM posts WHERE deleted_at IS NOT NULL),
+	  (SELECT COUNT(*) FROM videos),
+	  (SELECT COUNT(*) FROM assets a LEFT JOIN schedule_asset_reviews r ON r.asset_id=a.id WHERE ` + ScheduleImagePendingSQL("a", "r") + `),
+	  (SELECT COUNT(*) FROM events WHERE ` + attention + `='` + AttentionSuspected + `'),
+	  (SELECT COUNT(*) FROM events WHERE ` + attention + `='` + AttentionUnlisted + `'),
+	  (SELECT COUNT(*) FROM events WHERE ` + attention + `='` + AttentionUncertain + `'),
+	  (SELECT COUNT(*) FROM posts p LEFT JOIN post_llm_states s ON s.post_id=p.id WHERE p.id IN (` + failedExtractions + ` UNION ` + failedStates + `) AND p.deleted_at IS NULL AND (s.status='failed' OR (` + TranslatedPostSQL("p") + ` AND ` + failedTranslation + `))),
+	  (SELECT COUNT(*) FROM post_llm_states WHERE status='failed' AND post_id NOT IN (SELECT id FROM posts WHERE deleted_at IS NOT NULL)),
+	  (SELECT COUNT(*) FROM posts p WHERE p.id IN (` + failedStates + `) AND ` + TranslatedPostSQL("p") + ` AND ` + failedTranslation + `)`
+}
+
 // AdminCounts reads the overview aggregates. today is the current Japan date;
 // upcoming events start on or after it and are not confirmed cancellations.
 func (s *Store) AdminCounts(ctx context.Context, today string) (AdminCounts, error) {
 	var c AdminCounts
-	failedTranslation := TranslationFailedSQL(TranslationOwnerPost, "p")
-	attention := EventAttentionSQL("events", today)
-	err := s.db.QueryRowContext(ctx, `SELECT
-	  (SELECT COUNT(*) FROM events WHERE deleted_at IS NULL AND merged_into IS NULL AND starts_on >= ? AND cancellation_status <> 'manual_confirmed'),
-	  (SELECT COUNT(*) FROM events WHERE deleted_at IS NULL AND merged_into IS NULL),
-	  (SELECT COUNT(*) FROM posts WHERE deleted_at IS NULL),
-	  (SELECT COUNT(*) FROM videos),
-	  (SELECT COUNT(*) FROM assets a LEFT JOIN schedule_asset_reviews r ON r.asset_id=a.id WHERE `+ScheduleImagePendingSQL("a", "r")+`),
-	  (SELECT COUNT(*) FROM events WHERE `+attention+`='`+AttentionSuspected+`'),
-	  (SELECT COUNT(*) FROM events WHERE `+attention+`='`+AttentionUnlisted+`'),
-	  (SELECT COUNT(*) FROM events WHERE `+attention+`='`+AttentionUncertain+`'),
-	  (SELECT COUNT(*) FROM posts p LEFT JOIN post_llm_states s ON s.post_id=p.id WHERE p.deleted_at IS NULL AND (s.status='failed' OR (`+TranslatedPostSQL("p")+` AND `+failedTranslation+`))),
-	  (SELECT COUNT(*) FROM post_llm_states WHERE status='failed' AND post_id NOT IN (SELECT id FROM posts WHERE deleted_at IS NOT NULL)),
-	  (SELECT COUNT(*) FROM posts p WHERE `+TranslatedPostSQL("p")+` AND `+failedTranslation+`)`, today).Scan(
+	err := s.db.QueryRowContext(ctx, adminCountsSQL(today), today).Scan(
 		&c.UpcomingEvents, &c.Events, &c.Posts, &c.Videos, &c.PendingImages, &c.SuspectedCancellations, &c.UnlistedEvents, &c.UncertainEvents, &c.FailedPosts, &c.FailedExtractions, &c.FailedTranslations)
 	if err != nil {
-		return AdminCounts{}, fmt.Errorf("%w: admin counts unavailable", ErrUnavailable)
+		return AdminCounts{}, fault.Wrap(ErrUnavailable, "admin counts unavailable", err)
 	}
 	if c.VideoMerges, err = videoMergeDecisions(ctx, s.db); err != nil {
-		return AdminCounts{}, fmt.Errorf("%w: admin counts unavailable", ErrUnavailable)
+		return AdminCounts{}, fault.Wrap(ErrUnavailable, "admin counts unavailable", err)
 	}
 	if c.BilibiliForms, err = bilibiliFormDecisions(ctx, s.db); err != nil {
-		return AdminCounts{}, fmt.Errorf("%w: admin counts unavailable", ErrUnavailable)
+		return AdminCounts{}, fault.Wrap(ErrUnavailable, "admin counts unavailable", err)
 	}
 	return c, nil
 }

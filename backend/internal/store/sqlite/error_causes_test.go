@@ -63,3 +63,23 @@ func TestStorageErrorsKeepTheirCauseBehindTheSentinel(t *testing.T) {
 		t.Fatalf("reason=%q", reason)
 	}
 }
+
+func TestOverviewCountsKeepTheirCause(t *testing.T) {
+	path := testutil.NewSnapshot(t)
+	store, err := OpenWorkflowCore(path, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	testutil.Exec(t, path, `DROP TABLE translation_states`)
+	_, countsErr := store.AdminCounts(context.Background(), "2026-10-11")
+	_, backlogErr := store.AdminBacklog(context.Background(), time.Now())
+	for name, err := range map[string]error{"counts": countsErr, "backlog": backlogErr} {
+		if !errors.Is(err, ErrUnavailable) || strings.Contains(err.Error(), "translation_states") {
+			t.Fatalf("%s: err=%v", name, err)
+		}
+		if reason := fault.Describe(err); !strings.Contains(reason, "no such table") {
+			t.Fatalf("%s: reason=%q", name, reason)
+		}
+	}
+}

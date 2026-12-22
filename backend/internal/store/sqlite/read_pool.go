@@ -9,6 +9,14 @@ import (
 
 const publicReadConnections = 4
 
+// Reader returns a view of the store whose reads use the read-only pool, for
+// a caller outside this package that only reads and is asked often, so that
+// it neither waits for a write transaction nor holds up the next one. The
+// view sees every committed write and no open transaction, and refuses
+// writes. A store without a pool (a read-only snapshot, which reads through
+// its own connections, or a one-off command) is its own reader.
+func (s *Store) Reader() *Store { return s.publicReader() }
+
 // openReadPool enables WAL on the writable runtime database and opens a
 // separate read-only pool for public projections. The writer remains the
 // Store's single connection, so mutations keep their existing single-flight

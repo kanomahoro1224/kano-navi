@@ -105,8 +105,12 @@ is occupied.
    when something changed.
 6. The standalone service enables SQLite WAL, keeps one writer connection for
    operator and workflow mutations, and opens a four-connection read-only pool
-   for public projections. Read-only mode opens its own four-connection pool
-   without enabling WAL or creating sidecars.
+   for public projections and the reads other packages ask for often
+   (`Store.Reader`): the polled admin overview, run lists and details, the
+   live-status probe's state and the visitor-region settings. A pool read sees
+   the last committed state, so it neither waits for a write transaction nor
+   delays one. Read-only mode opens its own four-connection pool without
+   enabling WAL or creating sidecars.
 7. Interrupted workflow runs are recovered, a stored interval of either
    Bilibili timer below `BILIBILI_MIN_INTERVAL_MINUTES` is raised to it (see
    [Source schedules](workflows/source-schedules.md#the-workflows-table)), and the accounts

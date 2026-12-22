@@ -446,22 +446,24 @@ func (a *api) sources(w http.ResponseWriter, r *http.Request) {
 // liveProbeState is the live-status probe as the console sees it: the
 // operator settings and their bounds, whether this process runs the probe,
 // when the newest probe run was queued, the active videos with their phase,
-// the videos it stopped asking about and when the next run is planned.
+// the videos it stopped asking about and when the next run is planned. The
+// polled overview asks for it, so it reads through the store's reader.
 func (a *api) liveProbeState(ctx context.Context) (map[string]any, error) {
-	settings, err := a.Store.LiveProbeSettings(ctx)
+	store := a.Store.Reader()
+	settings, err := store.LiveProbeSettings(ctx)
 	if err != nil {
 		return nil, err
 	}
-	last, err := a.Store.LastLiveProbeAt(ctx)
+	last, err := store.LastLiveProbeAt(ctx)
 	if err != nil {
 		return nil, err
 	}
 	now := a.Now()
-	active, err := a.Store.LiveProbeTargets(ctx, now, settings)
+	active, err := store.LiveProbeTargets(ctx, now, settings)
 	if err != nil {
 		return nil, err
 	}
-	stops, err := a.Store.LiveProbeStopped(ctx)
+	stops, err := store.LiveProbeStopped(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -484,7 +486,7 @@ func (a *api) liveProbeState(ctx context.Context) (map[string]any, error) {
 		available = a.LiveProbe()["available"] == true
 	}
 	available = available && !a.skipped("youtube")
-	bilibili, err := a.bilibiliLiveProbe(ctx, settings)
+	bilibili, err := a.bilibiliLiveProbe(ctx, store, settings)
 	if err != nil {
 		return nil, err
 	}
@@ -618,24 +620,27 @@ func (a *api) pushStatus() map[string]any {
 
 // --- overview ---------------------------------------------------------------
 
+// overview is polled, every 1.5 seconds while a run is active, so all of its
+// reads go through the store's reader and leave the writer connection to the
+// run.
 func (a *api) overview(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
+	ctx, store := r.Context(), a.Store.Reader()
 	visitorRegion, err := a.visitorRegionSettingsValue(ctx)
 	if err != nil {
 		httpx.DatabaseUnavailable(w, err)
 		return
 	}
-	counts, err := a.Store.AdminCounts(ctx, japantime.Date(a.Now()))
+	counts, err := store.AdminCounts(ctx, japantime.Date(a.Now()))
 	if err != nil {
 		httpx.DatabaseUnavailable(w, err)
 		return
 	}
-	backlog, err := a.Store.AdminBacklog(ctx, a.Now())
+	backlog, err := store.AdminBacklog(ctx, a.Now())
 	if err != nil {
 		httpx.DatabaseUnavailable(w, err)
 		return
 	}
-	lastSuccess, err := a.Store.SourceLastSuccess(ctx)
+	lastSuccess, err := store.SourceLastSuccess(ctx)
 	if err != nil {
 		httpx.DatabaseUnavailable(w, err)
 		return
@@ -644,7 +649,7 @@ func (a *api) overview(w http.ResponseWriter, r *http.Request) {
 	// never run here.
 	timers := map[string]any{"scheduled": 0, "nextRunAt": nil}
 	queue := []map[string]any{}
-	if schedules, scheduleErr := a.Store.SourceSchedules(ctx, a.bilibiliFloor()); scheduleErr == nil {
+	if schedules, scheduleErr := store.SourceSchedules(ctx, a.bilibiliFloor()); scheduleErr == nil {
 		var probeNext any
 		if probe, probeErr := a.liveProbeState(ctx); probeErr == nil {
 			probeNext = probe["nextRunAt"]
@@ -685,12 +690,12 @@ func (a *api) overview(w http.ResponseWriter, r *http.Request) {
 	// in the account's state.
 	dynamics := source(sqlite.BilibiliDynamicsSource)
 	if a.Bilibili != nil {
-		if status, statusErr := a.Store.BilibiliStatus(ctx, a.Bilibili.Options.Account); statusErr == nil {
+		if status, statusErr := store.BilibiliStatus(ctx, a.Bilibili.Options.Account); statusErr == nil {
 			dynamics["lastSuccessAt"] = status.Dynamics.LastSuccessAt
 		}
 	}
 	// Open operator alerts badge the Alerts page.
-	openAlerts, _ := a.Store.OpenAlertIncidents(ctx)
+	openAlerts, _ := store.OpenAlertIncidents(ctx)
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"alerts":               map[string]int{"open": openAlerts},
 		"visitorRegionEnabled": visitorRegion.Enabled,

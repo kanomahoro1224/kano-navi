@@ -31,9 +31,9 @@ type visitorRegionSettings struct {
 }
 
 func (a *api) visitorRegionSettingsValue(ctx context.Context) (visitorRegionSettings, error) {
-	values := visitorRegionSettings{}
+	values, db := visitorRegionSettings{}, a.Store.Reader().DB()
 	read := func(key string) (string, error) {
-		return llmadmin.GetAppSetting(ctx, a.Store.DB(), key, "")
+		return llmadmin.GetAppSetting(ctx, db, key, "")
 	}
 	enabled, err := read(visitorRegionSettingKey)
 	if err != nil {

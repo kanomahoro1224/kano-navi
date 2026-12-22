@@ -56,16 +56,19 @@ wording (including `raw_json.search_text`) and applies the existing text/image
 and manual-review gates. The index is non-unique because multiple stored records
 can share a source URL.
 
-Startup also additively creates three partial post indexes:
+Startup also additively creates four partial post indexes:
 `posts_account_instant_idx` on
 `posts(lower(COALESCE(account_handle, '')), julianday(published_at) DESC, id)`
 over the own posts the public pages show (see
 [Post visibility](posts.md#post-visibility)), which lists the accounts and
 each account's newest posts; `posts_bilibili_account_idx` on
 `posts(account_handle)` over the Bilibili posts, which lists the Bilibili
-accounts; and `posts_reply_to_idx` on `posts(reply_to_status_id)` where
-`reply_to_status_id IS NOT NULL` for reply-parent lookups. Startup backfills
-`posts.reply_to_status_id`, `posts.reply_to_handle` and `posts.conversation_id`
+accounts; `posts_reply_to_idx` on `posts(reply_to_status_id)` where
+`reply_to_status_id IS NOT NULL` for reply-parent lookups; and
+`posts_refresh_requested_idx` on `posts(refresh_requested_at, id)` where
+`refresh_requested_at IS NOT NULL`, which holds only the open refresh
+requests, for the overview's count, the refresh queue and the X step. Startup
+backfills `posts.reply_to_status_id`, `posts.reply_to_handle` and `posts.conversation_id`
 from stored X `raw_json` once (`x_reply_fields_backfilled`), fills missing
 `x_reposts.reposted_at` from `retweet_id` Snowflake timestamps or
 `first_seen_at`, and links stored reposted `x_statuses` media once

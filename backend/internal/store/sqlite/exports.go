@@ -12,7 +12,7 @@ import (
 // (LLM configuration, profile media, schedule extraction, MCP). Public read
 // projections use the store's separate read-only pool; callers here still own
 // every *sql.Rows and must never keep a transaction open across a network
-// request.
+// request. On a Reader view it is that pool, for reads only.
 func (s *Store) DB() *sql.DB {
 	if s == nil {
 		return nil

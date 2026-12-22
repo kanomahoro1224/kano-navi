@@ -116,6 +116,11 @@
 - A start that changes the database schema first backs the database up beside
   itself, keeps the newest three such files, and refuses to upgrade when the
   backup fails. Leave free disk space for a copy of the database.
+- The console's overview poll, its run lists and the public visitor-region
+  check read through the read-only pool, so they no longer wait for
+  synchronization writes or hold them up. The overview's counts look failed
+  and queued posts up instead of reading every post. Startup adds the small
+  `posts_refresh_requested_idx` index.
 - CI and the Docker images use Node 24.24.0, with the security fixes released
   since 24.22.1.
 - `make node-check` accepts only the Node 24 line from 24.24.0. Node 26

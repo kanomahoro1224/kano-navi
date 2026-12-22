@@ -73,11 +73,19 @@ each time the site loads, and stands parked from the start for readers who
 ask their system for less motion. Selecting it opens the post in which she
 calls pulling Santa's sleigh her once-a-year job. The one candle on the cake
 is tallest at midnight, burns down through the day in Japan, and goes out in
-its last minute. A slice of cake marks her name.
+its last minute.
 
-Selecting her avatar, or the cake beside her name, lets balloons rise over
-the profile card, like the ones X shows on a profile's birthday and Kano has
-posted from hers. For readers who ask their system for less motion they
+From 18:00 the evening before, the deer sits at the start of the cards beside
+the packed sleigh, its candle unlit; on a page left open it sets off from
+there at midnight. All through December 25 it sleeps under its scarf at the
+end of the cards, with crumbs where the cake was.
+
+On the day her avatar wears the paper crown and the 本日の主役 ("star of the
+day") sash of a Japanese birthday party, and balloons rise over the profile
+card, like the ones X shows on a profile's birthday and Kano has posted from
+hers: once as the board opens, then every 45 seconds. Selecting her avatar,
+or the hopping slice of cake beside her name, lets up more. For readers who
+ask their system for less motion none rises unasked; those they ask for
 appear in place, and leave when selected again.
 
 Under the first cards, a row of years holds what she wrote on each birthday

@@ -224,12 +224,15 @@ not read this response.
 
 ## Kano's Birthday
 
-`src/dashboard/birthday.ts` owns the date (`isBirthday` on a Japan date key)
-and the packaged posts of past birthdays; `components/birthday.tsx` renders
-them. `dashboard-app.tsx` compares the Japan date of `useNow`, so a page left
-open changes within half a minute of midnight. On that day `BirthdayLead`
-stands above the stage and `BirthdayYears` below it. The birthday is never an
-event, so the API, the calendar feed and MCP do not carry it.
+`src/dashboard/birthday.ts` owns the date (`isBirthday` on a Japan date key),
+its scenes and the packaged posts of past birthdays; `components/birthday.tsx`
+renders them. `birthdayScene` names the part of the birthday an instant falls
+in: `eve` from 18:00 on December 23, `day`, and `after` on December 25, all in
+Japan. `dashboard-app.tsx` asks it with `useNow`, so a page left open changes
+within half a minute of midnight. `BirthdayLead` stands above the stage in
+every scene, `BirthdayYears` below it on the day only. A lead mounted on the
+eve starts the sleigh's run from where the deer waited. The birthday is never
+an event, so the API, the calendar feed and MCP do not carry it.
 
 The current year's words are the first own post in the snapshot that names her
 birthday that day, and its picture the first photo such a post holds; nothing
@@ -244,7 +247,10 @@ The candle on the sleigh's cake takes its height from `dayLeft`, the share of
 the Japan day still to come at the same clock.
 `components/birthday-balloons.tsx` owns the balloons over the profile card:
 `useBalloons` holds the ones in flight, up to four bunches, and drops each
-when its rise ends; `ProfilePortrait` is the button that releases them on the
-day and a plain portrait otherwise. `DayNumber` puts the cake on December 24
-in every week, and `standsAlone` keeps that day out of a folded run of empty
-days.
+when its rise ends. On the day it also releases a bunch as the sleigh parks
+and every 45 seconds after, unless some are still up, the reader asks for less
+motion or the page is hidden; a flight that came due while hidden starts when
+the page is seen. `ProfilePortrait` is the button that releases them on the
+day, dressed in `birthday-wear.tsx`'s crown and sash, and a plain portrait
+otherwise. `DayNumber` puts the cake on December 24 in every week, and
+`standsAlone` keeps that day out of a folded run of empty days.

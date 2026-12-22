@@ -15,7 +15,7 @@ import { usePageMeta } from "@/site/page-meta"
 import { SiteFooter, SiteHeader, SkipLink } from "@/site/site-shell"
 import { POST_WINDOW_DAYS, VIDEO_WINDOW_DAYS } from "./content"
 import { syncStateFor } from "./freshness"
-import { isBirthday } from "./birthday"
+import { birthdayScene } from "./birthday"
 import {
   addDays,
   dateKey,
@@ -343,7 +343,7 @@ export function DashboardApp() {
 
   const { profile, summary, meta } = dashboard
   const today = dateKey(now)
-  const birthday = isBirthday(today)
+  const birthday = birthdayScene(now)
   const windowDays = meta.postWindowDays || POST_WINDOW_DAYS
   const syncState = syncStateFor(meta, now)
   const counts = isUnavailable
@@ -369,7 +369,7 @@ export function DashboardApp() {
             </button>
           </div>
         ) : null}
-        {birthday ? <BirthdayLead now={now} t={t} /> : null}
+        {birthday ? <BirthdayLead scene={birthday} now={now} t={t} /> : null}
         <SectionBoundary resetKey={snapshotVersion} t={t}>
           <NowStage
             profile={profile}
@@ -396,7 +396,7 @@ export function DashboardApp() {
             }
           />
         </SectionBoundary>
-        {birthday ? (
+        {birthday === "day" ? (
           <SectionBoundary resetKey={snapshotVersion} t={t}>
             <BirthdayYears
               day={today}

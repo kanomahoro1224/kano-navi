@@ -655,7 +655,7 @@ function ProfileCard({
 }) {
   const { xUrls, youtube, bilibili } = profileLinks(profile, resources)
   const birthday = isBirthday(dateKey(now))
-  const balloons = useBalloons()
+  const balloons = useBalloons(birthday)
   return (
     <aside className="profile-card" aria-labelledby="profile-name">
       <div className="profile-banner">
@@ -669,7 +669,7 @@ function ProfileCard({
         />
         <h1 id="profile-name" className="profile-name">
           {profile.displayName}
-          {birthday ? <BirthdayCake release={balloons.release} /> : null}
+          {birthday ? <BirthdayCake release={balloons.release} t={t} /> : null}
           <span>{profile.romanizedName}</span>
         </h1>
         <p className="profile-catchphrase">{t("hero.catchphrase")}</p>

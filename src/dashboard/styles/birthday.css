@@ -22,8 +22,8 @@
 }
 
 .profile-name .birthday-mark svg {
-  width: 19px;
-  height: 19px;
+  width: 17px;
+  height: 17px;
 }
 
 .guide-day-head .birthday-mark {
@@ -48,6 +48,7 @@
   position: relative;
   z-index: 1;
   display: flex;
+  container-type: inline-size;
   align-items: flex-end;
   height: 82px;
   margin-bottom: calc(var(--stage-top) * -1);
@@ -121,9 +122,49 @@
   stroke: var(--soft);
 }
 
-/* A parked deer hops when pointed at. */
-.birthday-lead:not(.is-running) .birthday-sleigh:hover .sleigh-deer {
+/* A parked deer hops when pointed at; a sleeping one is left alone. */
+.birthday-lead:not(.is-running, .is-after) .birthday-sleigh:hover .sleigh-deer {
   animation: sleigh-hop 420ms ease-out;
+}
+
+/* On the eve it waits at the cards' start, the words beside it. */
+.birthday-lead.is-eve .birthday-sleigh {
+  right: auto;
+  left: 0;
+}
+
+.birthday-lead.is-eve .birthday-greeting {
+  padding-left: calc(var(--sleigh-width) + 18px);
+}
+
+.birthday-lead.is-eve .sleigh-head {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: sleigh-look 6s ease-in-out infinite;
+}
+
+/* From there it leaves at midnight, not from beyond the page's edge. */
+.birthday-lead.has-waited {
+  --run-from: calc(100cqw - var(--sleigh-width) - var(--sleigh-end));
+}
+
+/* The day after it breathes under its blanket. */
+.sleigh-breath {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sleigh-breath 4.6s ease-in-out infinite;
+}
+
+.sleigh-snore {
+  stroke: var(--soft);
+}
+
+.sleigh-snore path {
+  animation: sleigh-snore 4.6s ease-in-out infinite;
+}
+
+.sleigh-snore path:last-child {
+  animation-delay: 0.7s;
 }
 
 .birthday-lead.is-running .birthday-sleigh {
@@ -227,6 +268,41 @@
   }
 }
 
+/* A long wait, then a look back and ahead. */
+@keyframes sleigh-look {
+  0%,
+  62%,
+  100% {
+    transform: none;
+  }
+
+  72%,
+  80% {
+    transform: rotate(-7deg);
+  }
+
+  90% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes sleigh-breath {
+  50% {
+    transform: scaleY(1.05);
+  }
+}
+
+@keyframes sleigh-snore {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
 @keyframes sleigh-hop {
   45% {
     transform: translateY(-9px);
@@ -249,9 +325,66 @@ button.profile-portrait:focus-visible {
   outline-offset: 2px;
 }
 
+.profile-portrait-face {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Over the portrait inside its rim; the crown stands above it and the sash
+ * hangs a little below. */
+.birthday-wear {
+  position: absolute;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  overflow: visible;
+}
+
+.birthday-wear-rim {
+  fill: var(--paper);
+  stroke: var(--paper);
+}
+
+.birthday-wear text {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+/* A tinted disc, which with its hop and ring says it can be tapped. */
 .birthday-cake {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
   align-self: center;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-block: -2px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--berry) 14%, transparent);
+}
+
+.birthday-cake svg {
+  transform-origin: 50% 100%;
+  animation: cake-hop 4.5s ease-in-out 1s infinite;
+}
+
+.birthday-cake::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--berry);
+  border-radius: 50%;
+  content: "";
+  opacity: 0;
+  animation: cake-ring 4.5s ease-out 1s infinite;
+}
+
+.birthday-cake:hover svg,
+.birthday-cake:hover::after {
+  animation: none;
 }
 
 :is(button.profile-portrait, .birthday-cake) > * {
@@ -323,6 +456,48 @@ button.profile-portrait:focus-visible {
 
 .balloon-shine {
   stroke: rgb(255 255 255 / 0.6);
+}
+
+/* Still for most of the time, then a hop whose landing sends out the ring. */
+@keyframes cake-hop {
+  0%,
+  72%,
+  100% {
+    transform: none;
+  }
+
+  77% {
+    transform: scale(1.14, 0.84);
+  }
+
+  83% {
+    transform: translateY(-7px) rotate(-10deg) scale(0.95, 1.08);
+  }
+
+  89% {
+    transform: rotate(7deg) scale(1.1, 0.9);
+  }
+
+  95% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes cake-ring {
+  0%,
+  87% {
+    opacity: 0;
+    transform: none;
+  }
+
+  88% {
+    opacity: 0.7;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
 }
 
 @keyframes balloon-rise {
@@ -568,13 +743,21 @@ button.profile-portrait:focus-visible {
     display: none;
   }
 
-  .profile-name .birthday-mark {
-    margin-inline: -2px;
+  /* Higher on the banner, so the sash clears the catchphrase under it. */
+  .profile-body > button.profile-portrait {
+    margin-top: -52px;
+  }
+
+  /* Small enough to leave the romanized name on the name's row. */
+  .birthday-cake {
+    width: 22px;
+    height: 22px;
+    margin-inline: -4px;
   }
 
   .profile-name .birthday-mark svg {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
   }
 
   .birthday-years-list {

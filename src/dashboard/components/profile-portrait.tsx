@@ -1,11 +1,13 @@
 import { FallbackImage } from "@/components/fallback-image"
 import type { Translator } from "@/types"
 import { fallbackProfile } from "../content"
+import { BirthdayWear } from "./birthday-wear"
 
 /**
  * Kano's portrait on the profile card, falling back to the site's own and
- * then to its empty frame. On her birthday it is the button that lets the
- * balloons up: `release` does so, and is null on every other day.
+ * then to its empty frame. On her birthday it wears a crown and a sash and
+ * is the button that lets the balloons up: `release` does so, and is null on
+ * every other day.
  */
 export function ProfilePortrait({
   avatarUrl,
@@ -40,7 +42,10 @@ export function ProfilePortrait({
       aria-label={t("birthday.balloons")}
       title={t("birthday.balloons")}
     >
-      {avatar}
+      <span className="profile-portrait-face">
+        {avatar}
+        <BirthdayWear />
+      </span>
     </button>
   )
 }

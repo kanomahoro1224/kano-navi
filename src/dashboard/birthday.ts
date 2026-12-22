@@ -9,6 +9,17 @@ export function isBirthday(key: string) {
   return key.slice(5) === BIRTHDAY
 }
 
+/** The evening before, the birthday itself, or the day after. */
+export type BirthdayScene = "eve" | "day" | "after"
+
+/** Which part of the birthday an instant falls in, by Japan time. */
+export function birthdayScene(value: DateInput): BirthdayScene | null {
+  const day = tokyoDay(value)
+  if (isBirthday(day)) return "day"
+  if (day.slice(5) === "12-23" && tokyoClock(value) >= "18:00") return "eve"
+  return day.slice(5) === "12-25" ? "after" : null
+}
+
 /** The share of an instant's Japan day still to come: 1 at 00:00, then less. */
 export function dayLeft(value: DateInput) {
   const [hours, minutes] = tokyoClock(value).split(":").map(Number)
@@ -231,7 +242,9 @@ const pastBirthdays: BirthdayWords[] = [
   },
 ]
 
-/** The post the sleigh opens: the once-a-year job of pulling it. */
+/** The posts the sleigh opens: getting ready for its once-a-year job on the
+ * eve, and the job itself from then on. */
+export const readyPostUrl = status("547650499441197056")
 export const sleighPostUrl = status("415268042617012224")
 
 const birthdayWords = /誕生日|バースデ|birth\s?day|生日/iu

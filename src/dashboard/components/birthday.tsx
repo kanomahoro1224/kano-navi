@@ -4,13 +4,16 @@ import { CakeSlice, ChevronLeft, ChevronRight } from "lucide-react"
 import { useImageFailure } from "@/components/fallback-image"
 import { cdnUrl } from "@/lib/cdn"
 import { mediaSrcSet } from "@/lib/media"
+import { cn } from "@/lib/utils"
 import { ExternalLink, followCardLink } from "@/site/links"
 import type { Locale, Post, Translator } from "@/types"
 import {
   birthdayTimeline,
   dayLeft,
+  readyPostUrl,
   sleighPostUrl,
   type BirthdayPicture,
+  type BirthdayScene,
 } from "../birthday"
 import { formatJapanTime } from "../format"
 import { BirthdaySleigh } from "./birthday-sleigh"
@@ -33,27 +36,53 @@ export function BirthdayMark({ label }: { label?: string }) {
 // it already parked.
 let hasRun = false
 
+/** What stands beside the sleigh in each scene: a date and a line. */
+const LEADS = {
+  eve: { date: "12.24", line: "birthday.eve" },
+  day: { date: "12.24", line: "birthday.greeting" },
+  after: { date: "12.25", line: "birthday.after" },
+} as const
+
 /**
- * The birthday's opening: the sleigh runs along the top edge of the stage's
- * cards, uncovering the greeting as it passes, and parks at their end. The
- * candle on its cake shows how much of the day is left at `now`.
+ * The birthday's opening, on the top edge of the stage's cards. On the eve
+ * the deer waits at their start; on the day the sleigh runs along them,
+ * uncovering the greeting as it passes, and parks at their end; the day after
+ * the deer sleeps there. The candle on the cake shows how much of the day is
+ * left at `now`.
  */
-export function BirthdayLead({ now, t }: { now: number; t: Translator }) {
+export function BirthdayLead({
+  scene,
+  now,
+  t,
+}: {
+  scene: BirthdayScene
+  now: number
+  t: Translator
+}) {
   const [running, setRunning] = useState(!hasRun)
+  // A page open since the eve sees it leave from where it waited.
+  const [waited] = useState(scene === "eve")
+  const { date, line } = LEADS[scene]
+  const title = t(scene === "eve" ? "birthday.ready" : "birthday.sleigh")
   return (
     <section
-      className={`birthday-lead${running ? " is-running" : ""}`}
+      className={cn(
+        "birthday-lead",
+        `is-${scene}`,
+        scene === "day" && running && "is-running",
+        waited && "has-waited",
+      )}
       aria-labelledby="birthday-greeting"
     >
       <div className="birthday-greeting">
-        <p className="kicker">12.24</p>
-        <h2 id="birthday-greeting">{t("birthday.greeting")}</h2>
+        <p className="kicker">{date}</p>
+        <h2 id="birthday-greeting">{t(line)}</h2>
       </div>
       <ExternalLink
         className="birthday-sleigh"
-        href={sleighPostUrl}
-        aria-label={t("birthday.sleigh")}
-        title={t("birthday.sleigh")}
+        href={scene === "eve" ? readyPostUrl : sleighPostUrl}
+        aria-label={title}
+        title={title}
         onAnimationEnd={(event) => {
           // The legs and the scarf end their own animations inside it.
           if (event.target !== event.currentTarget) return
@@ -61,7 +90,7 @@ export function BirthdayLead({ now, t }: { now: number; t: Translator }) {
           setRunning(false)
         }}
       >
-        <BirthdaySleigh dayLeft={dayLeft(now)} />
+        <BirthdaySleigh scene={scene} dayLeft={dayLeft(now)} />
       </ExternalLink>
     </section>
   )

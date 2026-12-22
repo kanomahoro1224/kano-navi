@@ -6,9 +6,12 @@ import { createServer } from "vite"
 import { browser, click, render, type Rendered } from "./dom.ts"
 import type { Post } from "../src/types.ts"
 import {
+  birthdayScene,
   birthdayTimeline,
   dayLeft,
   isBirthday,
+  readyPostUrl,
+  sleighPostUrl,
 } from "../src/dashboard/birthday.ts"
 import { standsAlone } from "../src/dashboard/week-days.ts"
 import { tokyoDay } from "../src/lib/tokyo-time.ts"
@@ -178,8 +181,72 @@ test("a year shows its picture, and its words alone where the image is missing",
   await act(async () => root.unmount())
 })
 
+test("the birthday has an evening before it and a day after it, in Japan", () => {
+  const scenes = [
+    "2026-12-23T17:59:59",
+    "2026-12-23T18:00:00",
+    "2026-12-23T23:59:59",
+    "2026-12-24T00:00:00",
+    "2026-12-24T23:59:59",
+    "2026-12-25T00:00:00",
+    "2026-12-25T23:59:59",
+    "2026-12-26T00:00:00",
+  ].map((time) => birthdayScene(`${time}+09:00`))
+  assert.deepEqual(scenes, [
+    null,
+    "eve",
+    "eve",
+    "day",
+    "day",
+    "after",
+    "after",
+    null,
+  ])
+})
+
+test("a page left open sees the deer wait, set off at midnight and sleep it off", async () => {
+  const lead = (scene: string) =>
+    createElement(BirthdayLead, { scene, now: Date.now(), t })
+  const root = await mount(lead("eve"))
+  const section = root.container.querySelector(".birthday-lead")!
+  const seen = () => ({
+    running: section.classList.contains("is-running"),
+    line: section.querySelector("h2")!.textContent,
+    post: section.querySelector("a")!.getAttribute("href"),
+    candle: Boolean(section.querySelector(".sleigh-candle")),
+  })
+  assert.deepEqual(seen(), {
+    running: false,
+    line: "birthday.eve",
+    post: readyPostUrl,
+    candle: true,
+  })
+  // The candle is lit at midnight, not before.
+  assert.equal(section.querySelector(".sleigh-flame"), null)
+
+  await act(async () => root.update(lead("day")))
+  assert.deepEqual(seen(), {
+    running: true,
+    line: "birthday.greeting",
+    post: sleighPostUrl,
+    candle: true,
+  })
+  // It leaves from where it waited, not from beyond the page's edge.
+  assert.ok(section.classList.contains("has-waited"))
+
+  await act(async () => root.update(lead("after")))
+  assert.deepEqual(seen(), {
+    running: false,
+    line: "birthday.after",
+    post: sleighPostUrl,
+    candle: false,
+  })
+  await act(async () => root.unmount())
+})
+
 test("the sleigh runs once per page load, then stays parked", async () => {
-  const lead = () => createElement(BirthdayLead, { now: Date.now(), t })
+  const lead = () =>
+    createElement(BirthdayLead, { scene: "day", now: Date.now(), t })
   let root = await mount(lead())
   const running = () =>
     root.container
@@ -204,7 +271,9 @@ test("the candle burns down with Japan's day and is out in its last minute", asy
 
   const candleAt = async (time: string) => {
     const now = Date.parse(`2026-12-24T${time}+09:00`)
-    const root = await mount(createElement(BirthdayLead, { now, t }))
+    const root = await mount(
+      createElement(BirthdayLead, { scene: "day", now, t }),
+    )
     const candle = root.container.querySelector(".sleigh-candle")!
     const seen = {
       height: Number(candle.querySelector("svg")!.getAttribute("height")),
@@ -227,13 +296,13 @@ test("the candle burns down with Japan's day and is out in its last minute", asy
   )
 })
 
-function Card() {
-  const { release, sky } = useBalloons()
+function Card({ birthday = false }: { birthday?: boolean }) {
+  const { release, sky } = useBalloons(birthday)
   return createElement(
     "div",
     null,
     createElement(ProfilePortrait, { avatarUrl: null, release, t }),
-    createElement(BirthdayCake, { release }),
+    createElement(BirthdayCake, { release, t }),
     sky,
   )
 }
@@ -242,6 +311,10 @@ test("her portrait and the cake let balloons up, and each leaves as it passes", 
   const root = await mount(createElement(Card))
   const balloons = () => [...root.container.querySelectorAll(".balloon")]
   assert.equal(balloons().length, 0)
+  // Dressed for the day, the button is still named by what it does.
+  const portrait = root.container.querySelector("button.profile-portrait")!
+  assert.equal(portrait.getAttribute("aria-label"), "birthday.balloons")
+  assert.ok(portrait.querySelector('.birthday-wear[aria-hidden="true"]'))
   await click(root.container.querySelector(".profile-portrait"))
   const bunch = balloons().length
   assert.ok(bunch > 0)
@@ -263,19 +336,65 @@ test("her portrait and the cake let balloons up, and each leaves as it passes", 
   await act(async () => root.unmount())
 })
 
-test("on any other day her portrait is no button", async () => {
+test("on the day balloons go up by themselves, for a page in sight", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  const pass = (ms: number) => act(async () => context.mock.timers.tick(ms))
+  let hidden = false
+  context.mock.getter(browser.document, "hidden", () => hidden)
+  const root = await mount(createElement(Card, { birthday: true }))
+  const balloons = () => [...root.container.querySelectorAll(".balloon")]
+  const land = async () => {
+    while (balloons().length) await ended(balloons()[0])
+  }
+  assert.equal(balloons().length, 0)
+  await pass(5_000)
+  const bunch = balloons().length
+  assert.ok(bunch > 0)
+
+  // The next flight adds none to those still up, and the one after flies.
+  await pass(45_000)
+  assert.equal(balloons().length, bunch)
+  await land()
+  await pass(45_000)
+  assert.equal(balloons().length, bunch)
+  await land()
+
+  // Out of sight none starts; the one that came due waits to be seen.
+  hidden = true
+  await pass(120_000)
+  assert.equal(balloons().length, 0)
+  hidden = false
+  await act(async () => {
+    browser.document.dispatchEvent(new browser.Event("visibilitychange"))
+  })
+  assert.equal(balloons().length, bunch)
+  await land()
+
+  // The day over, nothing goes up any more.
+  await act(async () => root.update(createElement(Card)))
+  await pass(120_000)
+  assert.equal(balloons().length, 0)
+  await act(async () => root.unmount())
+})
+
+test("on any other day her portrait is no button and wears no crown", async () => {
   const root = await mount(
     createElement(ProfilePortrait, { avatarUrl: null, release: null, t }),
   )
   assert.ok(root.container.querySelector("span.profile-portrait"))
   assert.equal(root.container.querySelector("button"), null)
+  assert.equal(root.container.querySelector(".birthday-wear"), null)
   await act(async () => root.unmount())
 })
 
 test("with less motion the balloons hang until asked away", async (context) => {
   context.mock.method(browser, "matchMedia", () => ({ matches: true }))
-  const root = await mount(createElement(Card))
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  const root = await mount(createElement(Card, { birthday: true }))
   const portrait = root.container.querySelector(".profile-portrait")
+  // None goes up unasked.
+  await act(async () => context.mock.timers.tick(120_000))
+  assert.equal(root.container.querySelector(".balloon"), null)
   await click(portrait)
   assert.ok(root.container.querySelector(".balloon"))
   await click(portrait)

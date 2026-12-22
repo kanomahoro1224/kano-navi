@@ -1,4 +1,5 @@
-import { useRef, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
+import type { Translator } from "@/types"
 
 import { BirthdayMark } from "./birthday"
 
@@ -6,6 +7,9 @@ const TONES = ["berry", "leaf", "lavender", "honey", "sky"]
 const BUNCH = 11
 /** More taps than this many balloons at once let nothing new up. */
 const MOST = BUNCH * 4
+/** The first bunch goes up by itself as the sleigh parks above the card. */
+const FIRST_FLIGHT = 4_500
+const NEXT_FLIGHT = 45_000
 
 interface Balloon {
   id: number
@@ -32,26 +36,63 @@ function bunch(firstId: number): Balloon[] {
   }))
 }
 
+const prefersStill = () =>
+  Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+
 /**
  * The balloons X lets up over a profile on its birthday, here over the
- * profile card, and only when asked for.
+ * profile card: when asked for, and on the day (`birthday`) also by
+ * themselves, once as the page opens and then now and again. They wait for a
+ * page out of sight, and never start unasked for readers who want less
+ * motion.
  */
-export function useBalloons() {
+export function useBalloons(birthday: boolean) {
   const [balloons, setBalloons] = useState<Balloon[]>([])
   const nextId = useRef(0)
 
+  const nextBunch = () => {
+    const next = bunch(nextId.current)
+    nextId.current += BUNCH
+    return next
+  }
+
+  useEffect(() => {
+    if (!birthday) return
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const wait = (time: number) => {
+      timer = setTimeout(() => {
+        timer = null
+        if (!document.hidden) fly()
+      }, time)
+    }
+    const fly = () => {
+      if (!prefersStill()) {
+        const next = nextBunch()
+        // Those a reader has just let up are enough.
+        setBalloons((current) => (current.length ? current : next))
+      }
+      wait(NEXT_FLIGHT)
+    }
+    // A flight that came due out of sight starts as the page is seen.
+    const seen = () => {
+      if (!document.hidden && timer === null) fly()
+    }
+    wait(FIRST_FLIGHT)
+    document.addEventListener("visibilitychange", seen)
+    return () => {
+      if (timer !== null) clearTimeout(timer)
+      document.removeEventListener("visibilitychange", seen)
+    }
+  }, [birthday])
+
   const release = () => {
-    const still = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches
     // Balloons that hang still leave when asked again.
-    if (still && balloons.length) {
+    if (prefersStill() && balloons.length) {
       setBalloons([])
       return
     }
     if (balloons.length + BUNCH > MOST) return
-    const next = bunch(nextId.current)
-    nextId.current += BUNCH
+    const next = nextBunch()
     setBalloons((current) => [...current, ...next])
   }
 
@@ -97,15 +138,23 @@ export function useBalloons() {
 }
 
 /**
- * The cake beside her name, which answers a pointer as her portrait does; the
- * portrait is the control the keyboard and screen readers reach.
+ * The cake beside her name, which hops now and then to be tapped and answers
+ * a pointer as her portrait does; the portrait is the control the keyboard
+ * and screen readers reach.
  */
-export function BirthdayCake({ release }: { release: () => void }) {
+export function BirthdayCake({
+  release,
+  t,
+}: {
+  release: () => void
+  t: Translator
+}) {
   return (
     <button
       type="button"
       className="birthday-cake"
       onClick={release}
+      title={t("birthday.balloons")}
       tabIndex={-1}
       aria-hidden="true"
     >

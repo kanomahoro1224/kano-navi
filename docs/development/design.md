@@ -30,14 +30,17 @@ introduce a separate token system for a single page.
 
 - / is the public snapshot board. Refresh reads the local API and preserves known
   state when a request fails.
-  On Kano's birthday the stage's top edge is the ground for one motion, a
-  sleigh that runs once and parks; the greeting is uncovered by its passing,
-  not by an effect of its own. Balloons cross the profile card only when a
-  reader lets them up, so nothing else moves unasked; the candle's flame
-  stands still once the sleigh is parked. Sleigh, candle and balloons are one
-  set of drawings with their own colours on both themes. Christmas stays in
-  the sleigh: no seasonal palette, no falling snow, and no age anywhere, which
-  leaves the cake a single candle.
+  On Kano's birthday the stage's top edge is the ground for a sleigh that
+  runs once and parks; the greeting is uncovered by its passing, not by an
+  effect of its own. After it, what moves unasked stays on the profile card
+  and is brief: a flight of balloons as the board opens and every 45 seconds,
+  and a hop of the cake that lets up more. The parked sleigh and its flame
+  stand still. On the eve and the day after only the deer stirs, with a glance
+  or a breath. Sleigh, candle, balloons and what her portrait wears are one
+  set of drawings with their own colours on both themes. The portrait's crown
+  and sash are those of a Japanese birthday party; a red cap or vest would say
+  she turns 60. Christmas stays in the sleigh: no seasonal palette, no falling
+  snow, and no age anywhere, which leaves the cake a single candle.
 - /posts is the post archive on the public shell: one newest-first column
   grouped by month and day, the day's date in the display face beside its
   posts, which lie on the paper between hairlines rather than in cards; a

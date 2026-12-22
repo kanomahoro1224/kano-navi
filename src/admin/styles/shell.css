@@ -410,7 +410,11 @@
   box-shadow: var(--shadow-sm);
 }
 
-.adm-panel > * + * {
+/* Naming the header keeps the gap above a list whose own rule zeroes its
+   margins. Dialogs are panel children too and center with auto margins, so the
+   general rule stays weak. */
+.adm-panel > * + *,
+.adm-panel > .adm-panel-header + * {
   margin-top: 16px;
 }
 

@@ -85,6 +85,9 @@
 - On the Profile page the Bilibili account's avatar card checks, downloads
   and applies the Bilibili avatar instead of reading an X account named
   after the Bilibili ID.
+- Badges show their status colours, such as red for failed and amber for
+  partial, instead of the same grey, and panel titles keep their space above
+  the lists below them.
 
 </details>
 

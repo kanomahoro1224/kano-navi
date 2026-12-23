@@ -36,7 +36,7 @@ func (a *api) listEvents(w http.ResponseWriter, r *http.Request) {
 		Today:          japantime.Date(a.Now()),
 	})
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, page)
@@ -50,7 +50,7 @@ func (a *api) eventEvidence(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, sql.ErrNoRows):
 		httpx.WriteCode(w, http.StatusNotFound, "event_not_found")
 	case err != nil:
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 	default:
 		httpx.WriteJSON(w, http.StatusOK, evidence)
 	}
@@ -71,7 +71,7 @@ func (a *api) listPosts(w http.ResponseWriter, r *http.Request) {
 		Visibility:  query(r, "visibility"),
 	})
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, page)
@@ -92,7 +92,7 @@ func (a *api) listVideos(w http.ResponseWriter, r *http.Request) {
 		Now:         a.Now(),
 	})
 	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, page)
@@ -141,26 +141,31 @@ func (a *api) updateEvent(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"event": event})
 }
 
-// confirmEvent keeps the stored values unless the request overrides them.
+// confirmEvent keeps the stored values unless the request overrides them. The
+// store reads them in the confirmation's transaction, so a confirmation never
+// saves over a newer edit or restores an event deleted meanwhile; a missing or
+// deleted event answers 404.
 func (a *api) confirmEvent(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	existing, err := a.Store.GetAdminEvent(r.Context(), id)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && existing.DeletedAt != nil {
-		httpx.WriteCode(w, http.StatusNotFound, "event_not_found")
-		return
-	}
-	if err != nil {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
-		return
-	}
-	merged := map[string]json.RawMessage{}
-	if encoded, encodeErr := json.Marshal(existing); encodeErr == nil {
-		_ = json.Unmarshal(encoded, &merged)
-	}
 	body, err := httpx.Body(w, r)
 	if err != nil {
 		httpx.WriteError(w, err)
 		return
+	}
+	event, err := a.Store.ConfirmManualEvent(r.Context(), r.PathValue("id"), func(existing sqlite.AdminEvent) (sqlite.EventInput, error) {
+		return confirmInput(existing, body)
+	})
+	if err != nil {
+		writeEventError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"event": event})
+}
+
+// confirmInput is the stored event with the request's overrides.
+func confirmInput(existing sqlite.AdminEvent, body map[string]json.RawMessage) (sqlite.EventInput, error) {
+	merged := map[string]json.RawMessage{}
+	if encoded, encodeErr := json.Marshal(existing); encodeErr == nil {
+		_ = json.Unmarshal(encoded, &merged)
 	}
 	for key, value := range body {
 		merged[key] = value
@@ -170,17 +175,7 @@ func (a *api) confirmEvent(w http.ResponseWriter, r *http.Request) {
 	if _, named := body["url"]; !named && existing.URL != nil && sqlite.IsBilibiliRoomURL(*existing.URL) && !slices.Contains(existing.Platforms, sqlite.PlatformOther) {
 		merged["url"] = json.RawMessage("null")
 	}
-	input, err := eventInput(merged)
-	if err != nil {
-		httpx.WriteError(w, err)
-		return
-	}
-	event, err := a.Store.UpdateManualEvent(r.Context(), id, input)
-	if err != nil {
-		writeEventError(w, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"event": event})
+	return eventInput(merged)
 }
 
 func (a *api) deleteEvent(w http.ResponseWriter, r *http.Request) {

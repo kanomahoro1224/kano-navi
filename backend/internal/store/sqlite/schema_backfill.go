@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/yexca/kano-navi/backend/internal/fault"
 	xsource "github.com/yexca/kano-navi/backend/internal/source/x"
 )
 
@@ -23,14 +24,14 @@ func backfillEventCodes(ctx context.Context, tx *sql.Tx) error {
 	} {
 		result, err := tx.ExecContext(ctx, statement)
 		if err != nil {
-			return fmt.Errorf("%w: upgrade backfill failed", ErrSchema)
+			return fault.Wrap(ErrSchema, "upgrade backfill failed", err)
 		}
 		count, _ := result.RowsAffected()
 		changed += count
 	}
 	if changed > 0 {
 		if err := bumpRevision(ctx, tx, workflowTime(time.Now())); err != nil {
-			return fmt.Errorf("%w: upgrade backfill failed", ErrSchema)
+			return fault.Wrap(ErrSchema, "upgrade backfill failed", err)
 		}
 	}
 	return nil
@@ -44,14 +45,14 @@ func backfillPostLabels(ctx context.Context, tx *sql.Tx) error {
 	result, err := tx.ExecContext(ctx, `UPDATE posts SET label=CASE label WHEN 'DAILY / 近况' THEN ? ELSE ? END
 WHERE label IN ('DAILY / 近况','SCHEDULE / 日程')`, xsource.LabelDaily, xsource.LabelSchedule)
 	if err != nil {
-		return fmt.Errorf("%w: upgrade backfill failed", ErrSchema)
+		return fault.Wrap(ErrSchema, "upgrade backfill failed", err)
 	}
 	changed, _ := result.RowsAffected()
 	if changed == 0 {
 		return nil
 	}
 	if err = bumpRevision(ctx, tx, workflowTime(time.Now())); err != nil {
-		return fmt.Errorf("%w: upgrade backfill failed", ErrSchema)
+		return fault.Wrap(ErrSchema, "upgrade backfill failed", err)
 	}
 	return nil
 }
@@ -65,14 +66,14 @@ func backfillYoutubeEventTimePrecision(ctx context.Context, tx *sql.Tx) error {
 WHERE source='youtube' AND starts_at IS NOT NULL AND TRIM(starts_at)<>''
   AND time_precision='unknown' AND provenance='automatic' AND manual_locked=0 AND deleted_at IS NULL`)
 	if err != nil {
-		return fmt.Errorf("%w: upgrade backfill failed", ErrSchema)
+		return fault.Wrap(ErrSchema, "upgrade backfill failed", err)
 	}
 	changed, _ := result.RowsAffected()
 	if changed == 0 {
 		return nil
 	}
 	if err = bumpRevision(ctx, tx, workflowTime(time.Now())); err != nil {
-		return fmt.Errorf("%w: upgrade backfill failed", ErrSchema)
+		return fault.Wrap(ErrSchema, "upgrade backfill failed", err)
 	}
 	return nil
 }
@@ -101,7 +102,7 @@ WHERE kind IS NULL OR kind NOT IN ('stream','premiere','upload','unknown')`,
 	} {
 		result, err := tx.ExecContext(ctx, statement)
 		if err != nil {
-			return fmt.Errorf("%w: upgrade backfill failed", ErrSchema)
+			return fault.Wrap(ErrSchema, "upgrade backfill failed", err)
 		}
 		count, _ := result.RowsAffected()
 		changed += count
@@ -110,7 +111,7 @@ WHERE kind IS NULL OR kind NOT IN ('stream','premiere','upload','unknown')`,
 		return nil
 	}
 	if err := bumpRevision(ctx, tx, workflowTime(time.Now())); err != nil {
-		return fmt.Errorf("%w: upgrade backfill failed", ErrSchema)
+		return fault.Wrap(ErrSchema, "upgrade backfill failed", err)
 	}
 	return nil
 }

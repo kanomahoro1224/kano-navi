@@ -84,9 +84,10 @@ from another page of the site returns to where you were reading.
   newest month, **Latest** floats at the bottom of the screen and returns to
   the newest posts.
 - Posts are grouped by month and by day, with the day's date beside them
-  (a small label on the day's line on phones) and each post's time. Each new
-  year starts with its number in large figures. When the page starts from an
-  earlier month, **Newer posts** above it brings in the posts after it.
+  (a small label on the day's line on phones) and each post's time. A slice of
+  cake marks every December 24, Kano's birthday. Each new year starts with its
+  number in large figures. When the page starts from an earlier month,
+  **Newer posts** above it brings in the posts after it.
 - Tabs at the end of the bar over the posts (a menu at the end of the month
   bar on narrower screens) choose what the page lists: **Posts** (Kano's own posts and
   threads, the default), **Replies** (her replies to other people),

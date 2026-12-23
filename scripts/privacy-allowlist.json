@@ -619,7 +619,11 @@
     },
     {
       "host": "fcm.googleapis.com",
-      "reason": "Google FCM web push endpoint a browser hands to the server, which posts only to the stored subscription."
+      "reason": "Google FCM Web Push subscriptions and the HTTP v1 Android message endpoint."
+    },
+    {
+      "host": "oauth2.googleapis.com",
+      "reason": "Fixed Google OAuth endpoint for exchanging the Firebase service account assertion."
     },
     {
       "host": "push.services.mozilla.com",

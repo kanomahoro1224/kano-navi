@@ -269,6 +269,7 @@ func fromAPI(item apiVideo, old Video, listed formatList) (Video, bool) {
 		return v, false
 	}
 	v.Availability = apiAvailability(item.Status.PrivacyStatus, old.Availability)
+	v.MembersUnknown = item.Status.PrivacyStatus == AvailabilityPublic || item.Status.PrivacyStatus == AvailabilityUnlisted
 	v.ThumbnailURL = item.Snippet.Thumbnails.best()
 	// The API names a thumbnail without the watch page's ?v= version, so the
 	// same image keeps its stored URL rather than reading as a replacement.

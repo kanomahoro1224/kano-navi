@@ -103,9 +103,15 @@ nothing. A cache hit of a successful result the post did not apply last,
 as when an input returns to one read before (a quote hidden, then shown
 again), applies that stored result to the post's events again, exactly as
 a model answer would; a post state that names no extraction is left as it
-is. A skip, and a cache hit that writes, keep the stored reprocess
-request flag, so a request an operator makes after the post was read runs on
-the next scan. An accepted model result replaces the post's automatic events
+is. An operator's reprocess request is consumed when the first model call it
+led to starts; a skip of a requested post keeps it for the scan that finds
+the input ready. Every other write of a post's state yields to a request the
+scan did not judge, one made after the post was read or while its model call
+ran: whether the call succeeds, is `uncertain`, fails, is cancelled or hands
+over to the next target, and on a skip or a cache hit, the write records the
+attempt's times and extraction but keeps the request's `queued` status,
+route, cleared error and cleared backoff, with no settled stamp, so the next
+scan runs the request on the route it names. An accepted model result replaces the post's automatic events
 and applies its cancellation overlay in one transaction that also advances
 the dashboard revision when it changed a value of the post's events, the
 events merged into them or its evidence; a post that is no schedule, or a

@@ -27,7 +27,8 @@ own transaction, and the selected profile media is reconciled with its files
 | --------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `profiles`                  | Name, bio, avatar, banner, and official entry points                                                   |
 | `profile_media`             | Avatar and banner candidates, their downloads, and the operator's selected file                        |
-| `push_devices`              | HarmonyOS push tokens, device identity, locale, and the per-category notification switches             |
+| `push_devices`              | Installation ID, platform, Huawei and FCM tokens, locale, switches and polling start cursor            |
+| `push_events`               | Latest 1024 dispatcher updates with unique event IDs, sequence numbers and localized notification text |
 | `push_pending`              | X posts whose non-Japanese notifications wait for the translation step                                 |
 | `web_push_subscriptions`    | Browsers subscribed to Web Push: endpoint, keys, locale, switches, and failure count                   |
 | `account_avatars`           | Per-account active avatar state and display mode (`auto`, `manual`, `hidden`)                          |

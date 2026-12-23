@@ -19,6 +19,9 @@
   cache root, the selected profile media, and `/media/lineblog/<name>` and
   `/media/works/<name>`, which accept only an archive name and a regular file
   directly inside `data/lineblog/` or `data/works/`.
+- No other site can show the pages or the console in a frame (see
+  [Response headers](../architecture/backend.md#response-headers)). A reverse
+  proxy must keep these headers.
 - This is a public fan-made project; the public dashboard does not collect
   visitor accounts or profiles. The production admin API uses one local session
   cookie after password authentication.
@@ -71,7 +74,17 @@ operator actions, and share the bounded single-flight synchronization queue.
 - Successful production login creates a random in-memory session with an
   HttpOnly, SameSite=Strict cookie scoped to `/api/admin`. HTTPS requests also
   receive the `Secure` attribute.
-- Failed logins are rate-limited per observed client address. With the
+- Failed logins are rate-limited per client: after five failures in five
+  minutes, its logins and one-time code changes answer `too_many_attempts`
+  until the window resets. An IPv4 client is its address and an IPv6 client
+  its /64. The client is the connection's peer, unless the peer is listed in
+  [`ADMIN_TRUSTED_PROXIES`](configuration/environment.md): then it is the
+  right-most `X-Forwarded-For` entry that is not a trusted proxy, the address
+  the outermost trusted proxy saw. Entries left of it are the client's own
+  and never count, and neither does `Forwarded`. Behind a reverse proxy that
+  is not listed, every login shares the proxy's address and therefore one
+  limit, so anyone's wrong passwords lock out the operator as well; list the
+  proxy as described in [Docker deployment](docker.md#reverse-proxy). With the
   one-time code on, logins with the right password and a wrong code are also
   limited across every address (10 per 5 minutes), after which every login
   fails with `invalid_credentials`, as a wrong password does, until the
@@ -134,8 +147,9 @@ provider keys when compromised. Historical source credentials and the MCP
 control token remain environment-only. See [Secure development](../development/security.md).
 
 Use HTTPS for production admin and MCP control access. Preserve browser
-Sec-Fetch-Site and forward X-Forwarded-Proto through the reverse proxy as
-described in [Docker deployment](docker.md). Protect the complete runtime data
+Sec-Fetch-Site, forward X-Forwarded-Proto and X-Forwarded-For through the
+reverse proxy, and list it in `ADMIN_TRUSTED_PROXIES`, as described in
+[Docker deployment](docker.md#reverse-proxy). Protect the complete runtime data
 backup and its separate key backup.
 
 ## Reporting a Problem

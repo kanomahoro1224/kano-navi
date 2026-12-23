@@ -25,7 +25,7 @@ import { useAdmin } from "@/admin/use-admin-data"
 import { EventEvidencePanel } from "@/admin/views/event-evidence"
 import {
   CancellationBadge,
-  eventToInput,
+  cancellationDecision,
   HiddenByPostsBadge,
   MergeBadge,
   PlatformBadges,
@@ -81,15 +81,15 @@ function ReviewNote({
     setBusy(status)
     const result = await act(
       () =>
-        api.updateEvent(event.id, {
-          ...eventToInput(event),
-          cancellationStatus: status,
-          cancellationReason:
-            status === "manual_confirmed"
-              ? event.cancellationEvidence ||
-                t("admin.schedule.review.cancelReason")
-              : "",
-        }),
+        api.updateEvent(
+          event.id,
+          cancellationDecision(
+            event,
+            status,
+            event.cancellationEvidence ||
+              t("admin.schedule.review.cancelReason"),
+          ),
+        ),
       status === "none"
         ? "admin.notice.cancellationDismissed"
         : "admin.notice.cancellationConfirmed",

@@ -264,4 +264,3 @@ func TestIngestBambinoPostFillsReplyOnDuplicate(t *testing.T) {
 		t.Fatalf("reply=%q handle=%q kind=%q", replyID, replyHandle, kind)
 	}
 }
-

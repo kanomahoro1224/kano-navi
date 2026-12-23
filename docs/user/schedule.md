@@ -10,9 +10,10 @@ air, TBA, or cancelled, and an icon for whether it is Auto-detected
 (sparkles) or Confirmed (check badge). Only the stream or event the top of
 the board shows (the one on air or under way, else the next), a stream still
 on air, and an event under way stay whole. Other entries fold to their time, activity icon,
-and the start of their title: entries of earlier days, and today's once they
-end, fade to a single line, and later entries keep two. The legend under the
-guide and the month names both marks, then each activity icon.
+and the start of their title, two lines of it; on wide screens a day with one
+or two entries shows more of it. Entries of earlier days, and today's once they
+end, fade, and the title of a cancelled entry is struck through. The legend
+under the guide and the month names both marks, then each activity icon.
 The entry's color follows its type, so members-only streams stand apart.
 When the announcement, the title, or the maintainer says what the activity
 is, an icon and label name it: gameplay, talk, singing, a stream, or an
@@ -46,6 +47,9 @@ YouTube and bilibili at once, shows one link per platform, with the live one
 marked; while it is on air, its **On air** label carries the logos of the
 platforms it is live on, each opening that stream. So does an entry on one platform whose announcement is a post, and
 the arrow then opens that post.
+
+A slice of cake marks Kano's birthday, December 24. It is a mark on the date,
+not an entry, so the counts and calendar subscriptions leave it out.
 
 Use the arrows to move between weeks, **Today** to return to the current
 week, or the shortcut to the nearest week that has events. When Kano posts a

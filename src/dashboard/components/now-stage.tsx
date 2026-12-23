@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react"
 
+import { FallbackImage } from "@/components/fallback-image"
 import {
   BilibiliLogo,
   ExternalLink,
@@ -18,11 +19,12 @@ import {
   XLogo,
   YouTubeLogo,
 } from "@/site/links"
+import { isBirthday } from "@/lib/birthday"
 import { eventDetailText } from "@/lib/event-text"
-import { mediaSrcSet } from "@/lib/media"
 import {
   confirmedLiveStatus,
   countdownParts,
+  dateKey,
   eventIsManual,
   eventKinds,
   eventTagKey,
@@ -61,8 +63,10 @@ import {
   VideoTagChip,
 } from "./event-tag"
 import { profileLinks } from "../profile-links"
+import { BirthdayCake, useBalloons } from "./birthday-balloons"
+import { TicketImage } from "./media-image"
 import { PlatformBadge, PlatformLinks } from "./platform-links"
-import type { SalePlacement } from "./sale-strip"
+import { ProfilePortrait } from "./profile-portrait"
 import { TranslatedTitle } from "./translated-title"
 
 /** Each source's mark and brand name; the shop has neither, so its name is
@@ -272,7 +276,9 @@ function TicketWhen({
   return (
     <span className="ticket-when">
       <strong>
-        <span className="sr-only">{formatJapanDay(item.time, locale)} </span>
+        <span className="ticket-when-day">
+          {formatJapanDay(item.time, locale)}{" "}
+        </span>
         {formatJapanTime(item.time)} {t("common.timezoneShort")}
       </strong>
       {!visitorIsInJapan() ? (
@@ -302,7 +308,10 @@ function DateBlock({ item, locale }: { item: SpotlightItem; locale: Locale }) {
   )
 }
 
-/** A stream or video with artwork: the picture leads, the stub follows. */
+/**
+ * A stream or video with artwork: the picture leads and the stub follows
+ * beside it; on phones the picture is a thumbnail beside the title.
+ */
 function FullTicket({
   item,
   isLive,
@@ -324,23 +333,17 @@ function FullTicket({
   const counting = item.mode === "next" && !isLive && !spotlightIsOngoing(item)
   return (
     <div
-      className={`ticket is-${isLive ? "live" : item.mode}${item.thumbnailUrl ? " has-art" : ""}${url ? " link-card" : ""}`}
+      className={`ticket is-${isLive ? "live" : item.mode} has-art${url ? " link-card" : ""}`}
       onClick={url ? followCardLink : undefined}
     >
       <span
         className={`ticket-art${item.video && !url ? " is-closed" : ""}`}
         aria-hidden="true"
       >
-        {item.thumbnailUrl ? (
-          <img
-            src={item.thumbnailUrl}
-            srcSet={mediaSrcSet(item.thumbnailUrl)}
-            sizes="(max-width: 960px) 100vw, 60vw"
-            alt=""
-          />
-        ) : (
-          <span className="ticket-art-fallback" />
-        )}
+        <TicketImage
+          url={item.thumbnailUrl}
+          sizes="(max-width: 640px) 132px, 504px"
+        />
         <PlatformBadge
           platforms={
             item.video
@@ -401,7 +404,6 @@ function FullTicket({
         ) : null}
         {url ? (
           <span className="ticket-open">
-            <span className="ticket-open-label">{t("spotlight.open")}</span>
             <ArrowUpRight aria-hidden="true" />
           </span>
         ) : null}
@@ -509,17 +511,11 @@ function LatestCard({
   return (
     <div className="latest-card link-card" onClick={followCardLink}>
       <span className="latest-card-art" aria-hidden="true">
-        {companion.thumbnailUrl ? (
-          <img
-            src={companion.thumbnailUrl}
-            srcSet={mediaSrcSet(companion.thumbnailUrl)}
-            sizes="(max-width: 640px) 40vw, 240px"
-            alt=""
-            loading="lazy"
-          />
-        ) : (
-          <span className="ticket-art-fallback" />
-        )}
+        <TicketImage
+          url={companion.thumbnailUrl}
+          sizes="(max-width: 640px) 40vw, 240px"
+          lazy
+        />
         <PlatformBadge
           platforms={videoPlatforms(companion.video, links)}
           members={companion.video.availability === "members"}
@@ -566,6 +562,7 @@ function NextTicket({
   projection,
   liveNow,
   isLoading,
+  isUnavailable,
   locale,
   now,
   t,
@@ -574,6 +571,7 @@ function NextTicket({
   projection: Dashboard["projection"]
   liveNow: Dashboard["liveNow"]
   isLoading: boolean
+  isUnavailable: boolean
   locale: Locale
   now: number
   t: Translator
@@ -599,8 +597,12 @@ function NextTicket({
       <div className="ticket is-empty">
         <div className="ticket-stub">
           <p className="kicker">{t("spotlight.next")}</p>
-          <p className="ticket-title">{t("spotlight.none")}</p>
-          <p className="ticket-note">{t("spotlight.noneHint")}</p>
+          <p className="ticket-title">
+            {t(isUnavailable ? "spotlight.unavailable" : "spotlight.none")}
+          </p>
+          {isUnavailable ? null : (
+            <p className="ticket-note">{t("spotlight.noneHint")}</p>
+          )}
         </div>
       </div>
     )
@@ -629,6 +631,9 @@ function NextTicket({
   )
 }
 
+/** The counts beside the profile; null when no snapshot could be read. */
+type BoardCounts = { posts: number; upcomingEvents: number; videos: number }
+
 function ProfileCard({
   profile,
   resources,
@@ -636,33 +641,35 @@ function ProfileCard({
   postWindowDays,
   videoWindowDays,
   syncState,
+  now,
   t,
 }: {
   profile: Profile
   resources: Dashboard["resources"]
-  counts: { posts: number; upcomingEvents: number; videos: number }
+  counts: BoardCounts | null
   postWindowDays: number
   videoWindowDays: number
   syncState: SyncState
+  now: number
   t: Translator
 }) {
   const { xUrls, youtube, bilibili } = profileLinks(profile, resources)
+  const birthday = isBirthday(dateKey(now))
+  const balloons = useBalloons(birthday)
   return (
     <aside className="profile-card" aria-labelledby="profile-name">
       <div className="profile-banner">
-        {profile.bannerUrl ? (
-          <img src={profile.bannerUrl} alt={t("header.bannerAlt")} />
-        ) : null}
+        <FallbackImage src={profile.bannerUrl} alt={t("header.bannerAlt")} />
       </div>
       <div className="profile-body">
-        <img
-          className="profile-avatar"
-          src={profile.avatarUrl ?? undefined}
-          alt=""
+        <ProfilePortrait
+          avatarUrl={profile.avatarUrl}
+          release={birthday ? balloons.release : null}
+          t={t}
         />
-        <p className="kicker">{t("hero.kicker")}</p>
         <h1 id="profile-name" className="profile-name">
           {profile.displayName}
+          {birthday ? <BirthdayCake release={balloons.release} t={t} /> : null}
           <span>{profile.romanizedName}</span>
         </h1>
         <p className="profile-catchphrase">{t("hero.catchphrase")}</p>
@@ -701,25 +708,25 @@ function ProfileCard({
                 href: "#schedule",
                 Icon: CalendarDays,
                 label: t("stats.upcoming"),
-                count: counts.upcomingEvents,
+                count: counts?.upcomingEvents,
               },
               {
                 href: "#feed",
                 Icon: MessageSquare,
                 label: t("stats.posts", { days: postWindowDays }),
-                count: counts.posts,
+                count: counts?.posts,
               },
               {
                 href: "#videos",
                 Icon: Play,
                 label: t("stats.videos", { days: videoWindowDays }),
-                count: counts.videos,
+                count: counts?.videos,
               },
             ].map(({ href, Icon, label, count }) => (
               <li key={href}>
                 <a href={href} title={label}>
                   <Icon aria-hidden="true" />
-                  <strong>{count}</strong>
+                  <strong>{count ?? "—"}</strong>
                   <span className="sr-only"> {label}</span>
                 </a>
               </li>
@@ -760,6 +767,7 @@ function ProfileCard({
           ) : null}
         </div>
       </div>
+      {birthday ? balloons.sky : null}
     </aside>
   )
 }
@@ -771,43 +779,35 @@ export function NowStage(props: {
   /** An unannounced live broadcast no schedule entry shows. */
   liveNow?: Dashboard["liveNow"]
   resources: Dashboard["resources"]
-  counts: { posts: number; upcomingEvents: number; videos: number }
+  counts: BoardCounts | null
   postWindowDays: number
   videoWindowDays: number
   syncState: SyncState
   isLoading: boolean
+  /** The first read failed and there is no snapshot to show. */
+  isUnavailable?: boolean
   locale: Locale
   now: number
   t: Translator
-  /**
-   * The on-sale list for its place on the stage: beside a full ticket it
-   * stacks under the profile card, and under a compact one it takes the
-   * room below the ticket.
-   */
-  sales?: (placement: SalePlacement) => ReactNode
+  /** The on-sale list, which closes the column of the profile card. */
+  sales?: ReactNode
 }) {
   const { summary, projection, liveNow, isLoading, locale, now, t, sales } =
     props
-  // The loading placeholder has a full ticket's shape.
-  const full =
-    isLoading || pickSpotlight(summary, liveNow, projection)?.layout === "full"
   return (
-    <section
-      className={`stage ${full ? "is-full" : "is-compact"}`}
-      id="now"
-      aria-label={t("nav.now")}
-    >
+    <section className="stage" id="now" aria-label={t("nav.now")}>
       <NextTicket
         summary={summary}
         projection={projection}
         liveNow={liveNow ?? null}
         isLoading={isLoading}
+        isUnavailable={Boolean(props.isUnavailable)}
         locale={locale}
         now={now}
         t={t}
       />
       <ProfileCard {...props} />
-      {sales?.(full ? "side" : "main")}
+      {sales}
     </section>
   )
 }

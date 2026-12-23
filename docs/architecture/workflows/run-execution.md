@@ -31,9 +31,16 @@ and never counts as successful work.
 **Lease.** Claiming a queued run takes the SQLite write lock, sets it
 `running` and writes the single `workflow_leases` row (scope `global`) with
 an owner, a generation and an expiry two minutes ahead; a heartbeat renews
-it every 40 seconds. Every step, attempt and run write, and every source
-transaction, checks owner, generation and expiry in the same transaction,
-so a worker that lost its lease cannot commit. A renewal that finds the
+it every 40 seconds. Every step, attempt and run write, every source
+transaction, and the schedule step's transactions that apply a model result
+to events or record a schedule image verdict check owner, generation and
+expiry in the same transaction, so a worker that lost its lease cannot
+commit. A schedule extraction or image check that finds its lease lost stops
+as a cancelled one does, without asking the model again. The schedule step's post states,
+stored extractions and provider status are the step's own bookkeeping, not
+public data, and are written without the check: the next scan judges every
+post again from them, and a stopped extraction restores the reprocess
+request it consumed. A renewal that finds the
 lease lost cancels the run's outbound requests; a renewal that fails to write,
 such as on a busy database, is left to the next one, and the renewal after an
 expiry finds the lease lost. A partial unique index allows at most one
@@ -41,16 +48,31 @@ expiry finds the lease lost. A partial unique index allows at most one
 active run. A dispatched run has at most 20 minutes. A run stopped by that
 limit, or by a lost lease, finishes `failed` with `timeout` or
 `lease_expired` and its stopped step is retryable; only an operator's
-cancellation or a shutdown finishes it `cancelled`.
+cancellation or a shutdown finishes it `cancelled`. A time limit reached
+before a step starts, such as right after the claim or the previous step,
+fails the step that was about to start with `timeout`, still retryable, and
+blocks only the steps after it.
+
+**Failures in the log.** The stored code of a step or run is one of a fixed
+list. The step's own code and the cause behind it are in the
+[server log](../server-log.md#records) under the run's ID. A step that
+panics fails with `internal` and is not retried.
 
 **Retry.** A step error carries a category. `timeout`, `rate_limited` and
 `dependency_unavailable` are retryable and get one more attempt in the same
 run, five seconds later; `permanent`, `schema_failure`, `validation_failure`, `cancelled` and
-`blocked` are not. The final failure of `x`, `x_related`, `youtube`,
+`blocked` are not. A run that reaches its time limit during that wait
+settles the waiting step the same way as one about to start; in both cases a
+lost lease writes nothing and leaves the run to recovery, and a cancellation
+cancels the waiting step with the rest. The final failure of `x`, `x_related`, `youtube`,
 `bilibili`, `bilibili_dynamics`, `shop` or `translate` is recorded with its
-code and the run continues, finishing `partial`, or `failed` when no step
-completed; a source step that carries a
-[manual fetch](manual-fetches.md) is the exception. Any
+code and the run continues, finishing `partial`. It finishes `failed`
+instead when no step completed, or when every source step it ran failed:
+`media`, `schedule`, `translate` and `reconcile` work on what is already
+stored, so their completion does not make a run that read nothing partial.
+The run records the failure's category, such as `dependency_unavailable`,
+as its code; the step's result keeps the source's own code. A source step
+that carries a [manual fetch](manual-fetches.md) is the exception. Any
 other final failure ends the run and marks its pending steps `blocked`.
 `POST /api/admin/runs/{id}/retry` requeues a `failed`, `partial` or
 `blocked` run while no other run is active, when it has a retryable failed
@@ -167,7 +189,11 @@ A source with a timer:
 
 - `backend/internal/store/sqlite/source_schedules.go`: `ScheduleSources`, in
   catalog order, and `defaultScheduleInterval` or `SourceScheduleBounds` when
-  their defaults do not fit.
+  their defaults do not fit. The executor reads it to tell a run's source
+  steps (`isSourceStep`).
+- `backend/internal/alerts/rules.go`: `freshSources`, the sources the
+  `source_stale` alert checks, with the freshness time `staleSources` reads
+  for each.
 - `backend/internal/workflow/scheduler.go`: `SourceChains`, the steps that
   its timer and Run now submit.
 - `backend/internal/store/sqlite/source_chain.go`: `chainMethods`, its
@@ -197,10 +223,8 @@ A source with a [manual fetch](manual-fetches.md):
 
 A source with a public freshness time (`meta.sourceFetchedAt`):
 
-- `backend/internal/store/sqlite/freshness.go`: `sourceFetchedAt`, and
-  `backend/internal/alerts/rules.go`: `freshSources`, which the
-  `source_stale` alert checks. Both are partial: `x`, `youtube`, `bilibili`
-  and `shop`.
+- `backend/internal/store/sqlite/freshness.go`: `sourceFetchedAt`
+  (partial: `x`, `youtube`, `bilibili` and `shop`).
 
 Adapters, candidate selection, model routes, modality, retries, and per-post
 reprocess behavior are defined in [Sources and extraction](../sources.md).

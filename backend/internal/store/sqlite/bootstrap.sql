@@ -339,6 +339,8 @@ CREATE TABLE profiles (
 
 CREATE TABLE push_devices (
     token TEXT PRIMARY KEY,
+    fcm_token TEXT,
+    push_since INTEGER NOT NULL DEFAULT 0,
     device_id TEXT NOT NULL,
     platform TEXT NOT NULL DEFAULT 'harmonyos',
     locale TEXT,
@@ -350,6 +352,13 @@ CREATE TABLE push_devices (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     last_seen_at TEXT NOT NULL
+  );
+
+CREATE TABLE push_events (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id TEXT NOT NULL UNIQUE,
+    payload TEXT NOT NULL,
+    created_at TEXT NOT NULL
   );
 
 CREATE TABLE push_pending (
@@ -660,6 +669,8 @@ CREATE INDEX posts_deleted_idx ON posts (id) WHERE deleted_at IS NOT NULL;
 
 CREATE INDEX posts_instant_idx ON posts (julianday(published_at) DESC, id);
 
+CREATE INDEX posts_refresh_requested_idx ON posts (refresh_requested_at, id) WHERE refresh_requested_at IS NOT NULL;
+
 CREATE INDEX posts_reply_to_idx
     ON posts (reply_to_status_id)
     WHERE reply_to_status_id IS NOT NULL;
@@ -674,6 +685,8 @@ CREATE INDEX profile_media_slot_idx
     ON profile_media (slot, is_active, updated_at DESC);
 
 CREATE INDEX push_devices_device_idx ON push_devices (device_id);
+
+CREATE UNIQUE INDEX push_devices_fcm_idx ON push_devices (fcm_token) WHERE fcm_token IS NOT NULL;
 
 CREATE INDEX push_devices_enabled_idx ON push_devices (enabled, updated_at DESC);
 

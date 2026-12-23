@@ -127,6 +127,24 @@ func TestTimelineStopsAtCursorOrCutoffWithoutKnownPosts(t *testing.T) {
 	}
 }
 
+func TestBootstrapWithEveryStatusOlderThanTheCutoffIsAnEmptyRead(t *testing.T) {
+	old := []string{statusAt(timelineNow.Add(-8 * 24 * time.Hour)), statusAt(timelineNow.Add(-9 * 24 * time.Hour))}
+	s := &timelineServer{pages: map[string]*http.Response{
+		"": response(200, timelineBody("page-2", old[0]+"@kano", old[1]+"@kano")),
+	}}
+	// A newly configured account has no cursor, and its newest post is
+	// older than the bootstrap window: the listing served, with nothing to
+	// admit.
+	a := s.adapter(Options{BootstrapDays: 7, DiscoveryLimit: 50})
+	got, err := a.FetchRecent(context.Background(), "kano", a.Options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Discovery != DiscoveryTimeline || s.profiles != 0 || got.DiscoveredCount != 0 || len(got.PendingIDs) != 0 || len(got.Posts) != 0 || got.NextCursor != "" {
+		t.Fatalf("profiles=%d result=%#v", s.profiles, got)
+	}
+}
+
 func TestTimelinePageBudgetFollowsDiscoveryLimit(t *testing.T) {
 	pages := map[string]*http.Response{}
 	for i := 0; i < 5; i++ {

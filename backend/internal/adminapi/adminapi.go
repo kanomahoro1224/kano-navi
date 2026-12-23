@@ -110,6 +110,8 @@ type api struct {
 	variantMemo variantMemo
 	// qr is the Bilibili QR sign-in this process runs.
 	qr bilibiliQR
+	// ytdlp is the yt-dlp update this process runs.
+	ytdlp ytdlpUpdates
 }
 
 // New builds the /api/admin handler.
@@ -297,7 +299,7 @@ func workflowError(w http.ResponseWriter, err error, notFound string) {
 	case errors.Is(err, sqlite.ErrReadOnly):
 		httpx.ReadOnly(w)
 	default:
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		httpx.DatabaseUnavailable(w, err)
 	}
 }
 

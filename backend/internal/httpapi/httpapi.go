@@ -13,6 +13,7 @@ import (
 
 	"github.com/yexca/kano-navi/backend/internal/cdn"
 	"github.com/yexca/kano-navi/backend/internal/config"
+	"github.com/yexca/kano-navi/backend/internal/httpx"
 	"github.com/yexca/kano-navi/backend/internal/publicview"
 	"github.com/yexca/kano-navi/backend/internal/push"
 	"github.com/yexca/kano-navi/backend/internal/source/youtube/websub"
@@ -34,6 +35,8 @@ type Handler struct {
 	ingest http.Handler
 	// pushReceipt receives Huawei Push Kit delivery receipts.
 	pushReceipt http.Handler
+	pushQueue   *push.Queue
+	pushPolls   chan struct{}
 	// webPush sends browser notifications and validates subscriptions; nil
 	// leaves the feature off and the site hides its button.
 	webPush *push.WebSender
@@ -72,6 +75,7 @@ type Standalone struct {
 	// PushReceipt answers Huawei Push Kit delivery receipts; nil leaves the
 	// route absent.
 	PushReceipt http.Handler
+	PushQueue   *push.Queue
 	// WebPush carries notifications to browsers; nil leaves the routes
 	// answering "disabled" and the button hidden.
 	WebPush *push.WebSender
@@ -99,6 +103,8 @@ func NewStandaloneHandler(store *sqlite.Store, now func() time.Time, options Sta
 		websub:        options.WebSub,
 		ingest:        options.Ingest,
 		pushReceipt:   options.PushReceipt,
+		pushQueue:     options.PushQueue,
+		pushPolls:     make(chan struct{}, 1000),
 		webPush:       options.WebPush,
 		webPushLimits: newWebPushLimiter(),
 		publicOrigin:  options.PublicOrigin,
@@ -137,10 +143,18 @@ func (h *Handler) WithCDNBase(base string) *Handler {
 	return h
 }
 
+// noSniff keeps browsers to each response's declared type.
+func noSniff(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		next.ServeHTTP(w, r)
+	})
+}
+
 func NewServer(handler http.Handler, cfg config.Config) *http.Server {
 	return &http.Server{
 		Addr:              cfg.ListenAddress,
-		Handler:           handler,
+		Handler:           noSniff(handler),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		ReadTimeout:       cfg.ReadTimeout,
 		WriteTimeout:      cfg.WriteTimeout,
@@ -173,6 +187,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.pushReceipt.ServeHTTP(w, r)
 	case "/api/push/device":
 		h.pushDevice(w, r)
+	case "/api/push/events":
+		h.pushEvents(w, r)
 	case "/api/push/web/key":
 		h.webPushKey(w, r)
 	case "/api/push/web/subscribe":
@@ -297,65 +313,69 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		h.lineblogIndex(w, r)
 	default:
-		switch {
-		case strings.HasPrefix(r.URL.Path, lineblogPostsPrefix):
-			h.lineblogPost(w, r)
-		case strings.HasPrefix(r.URL.Path, "/media/lineblog/"):
-			if r.Method != http.MethodGet && r.Method != http.MethodHead {
-				writeMethodNotAllowed(w, "GET, HEAD")
-				return
-			}
-			lineblogArchive.serve(w, r, h, strings.TrimPrefix(r.URL.Path, "/media/lineblog/"))
-		case strings.HasPrefix(r.URL.Path, "/media/works/"):
-			if r.Method != http.MethodGet && r.Method != http.MethodHead {
-				writeMethodNotAllowed(w, "GET, HEAD")
-				return
-			}
-			worksArchive.serve(w, r, h, strings.TrimPrefix(r.URL.Path, "/media/works/"))
-		case strings.HasPrefix(r.URL.Path, "/media/journey/"):
-			if r.Method != http.MethodGet && r.Method != http.MethodHead {
-				writeMethodNotAllowed(w, "GET, HEAD")
-				return
-			}
-			journeyArchive.serve(w, r, h, strings.TrimPrefix(r.URL.Path, "/media/journey/"))
-		case strings.HasPrefix(r.URL.Path, "/media/profile/"):
-			if r.Method != http.MethodGet && r.Method != http.MethodHead {
-				writeMethodNotAllowed(w, "GET, HEAD")
-				return
-			}
-			h.profileMedia(w, r, strings.TrimPrefix(r.URL.Path, "/media/profile/"))
-		case strings.HasPrefix(r.URL.Path, "/media/account-avatar/"):
-			if r.Method != http.MethodGet && r.Method != http.MethodHead {
-				writeMethodNotAllowed(w, "GET, HEAD")
-				return
-			}
-			h.accountAvatarMedia(w, r, strings.TrimPrefix(r.URL.Path, "/media/account-avatar/"))
-		case strings.HasPrefix(r.URL.Path, "/media/"):
-			if r.Method != http.MethodGet && r.Method != http.MethodHead {
-				writeMethodNotAllowed(w, "GET, HEAD")
-				return
-			}
-			h.media(w, r, strings.TrimPrefix(r.URL.Path, "/media/"))
-		case strings.HasPrefix(r.URL.Path, "/media"):
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "media_not_found"}, "")
-		case h.websub != nil && r.URL.Path == websub.CallbackPath:
-			h.websub.ServeHTTP(w, r)
-		case strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/api":
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "api_not_found"}, "")
-		case h.mcp != nil && (r.URL.Path == "/mcp" || strings.HasPrefix(r.URL.Path, "/mcp/")):
-			h.mcp.ServeHTTP(w, r)
-		case h.static != nil && r.URL.Path != "/mcp" && !strings.HasPrefix(r.URL.Path, "/mcp/"):
-			h.static.ServeHTTP(w, r)
-		default:
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "api_not_found"}, "")
+		h.serveFallback(w, r)
+	}
+}
+
+func (h *Handler) serveFallback(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case strings.HasPrefix(r.URL.Path, lineblogPostsPrefix):
+		h.lineblogPost(w, r)
+	case strings.HasPrefix(r.URL.Path, "/media/lineblog/"):
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			writeMethodNotAllowed(w, "GET, HEAD")
+			return
 		}
+		lineblogArchive.serve(w, r, h, strings.TrimPrefix(r.URL.Path, "/media/lineblog/"))
+	case strings.HasPrefix(r.URL.Path, "/media/works/"):
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			writeMethodNotAllowed(w, "GET, HEAD")
+			return
+		}
+		worksArchive.serve(w, r, h, strings.TrimPrefix(r.URL.Path, "/media/works/"))
+	case strings.HasPrefix(r.URL.Path, "/media/journey/"):
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			writeMethodNotAllowed(w, "GET, HEAD")
+			return
+		}
+		journeyArchive.serve(w, r, h, strings.TrimPrefix(r.URL.Path, "/media/journey/"))
+	case strings.HasPrefix(r.URL.Path, "/media/profile/"):
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			writeMethodNotAllowed(w, "GET, HEAD")
+			return
+		}
+		h.profileMedia(w, r, strings.TrimPrefix(r.URL.Path, "/media/profile/"))
+	case strings.HasPrefix(r.URL.Path, "/media/account-avatar/"):
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			writeMethodNotAllowed(w, "GET, HEAD")
+			return
+		}
+		h.accountAvatarMedia(w, r, strings.TrimPrefix(r.URL.Path, "/media/account-avatar/"))
+	case strings.HasPrefix(r.URL.Path, "/media/"):
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			writeMethodNotAllowed(w, "GET, HEAD")
+			return
+		}
+		h.media(w, r, strings.TrimPrefix(r.URL.Path, "/media/"))
+	case strings.HasPrefix(r.URL.Path, "/media"):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "media_not_found"}, "")
+	case h.websub != nil && r.URL.Path == websub.CallbackPath:
+		h.websub.ServeHTTP(w, r)
+	case strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/api":
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "api_not_found"}, "")
+	case h.mcp != nil && (r.URL.Path == "/mcp" || strings.HasPrefix(r.URL.Path, "/mcp/")):
+		h.mcp.ServeHTTP(w, r)
+	case h.static != nil && r.URL.Path != "/mcp" && !strings.HasPrefix(r.URL.Path, "/mcp/"):
+		h.static.ServeHTTP(w, r)
+	default:
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "api_not_found"}, "")
 	}
 }
 
 func (h *Handler) health(w http.ResponseWriter, r *http.Request) {
 	run, err := h.store.GetLatestSync(r.Context())
 	if err != nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database_unavailable"}, "")
+		writeUnavailable(w, err, "")
 		return
 	}
 	writeJSON(w, http.StatusOK, publicview.Health(h.now(), run), "")
@@ -364,7 +384,7 @@ func (h *Handler) health(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) revision(w http.ResponseWriter, r *http.Request) {
 	revision, err := h.store.GetDashboardRevision(r.Context())
 	if err != nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database_unavailable"}, "")
+		writeUnavailable(w, err, "")
 		return
 	}
 	var since *int64
@@ -413,9 +433,9 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case errors.Is(err, errDashboardEncoding):
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal_error"}, "")
+		writeInternalError(w, err)
 	case err != nil:
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database_unavailable"}, "")
+		writeUnavailable(w, err, "")
 	default:
 		writePreparedJSON(w, r, entry.body, entry.etag)
 	}
@@ -500,10 +520,10 @@ func (h *Handler) calendar(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, sqlite.ErrUnavailable) || errors.Is(err, sqlite.ErrSchema) {
-			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database_unavailable"}, "")
+			writeUnavailable(w, err, "")
 			return
 		}
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database_unavailable"}, "")
+		writeUnavailable(w, err, "")
 		return
 	}
 	items := make([]any, 0, len(calendar.Items))
@@ -557,6 +577,19 @@ func writeMethodNotAllowed(w http.ResponseWriter, allow string) {
 	writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method_not_allowed"}, "")
 }
 
+// writeUnavailable answers a failed read of the snapshot and logs err, which
+// the response does not show.
+func writeUnavailable(w http.ResponseWriter, err error, cacheControl string) {
+	httpx.LogFailure("request failed: database_unavailable", err)
+	writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database_unavailable"}, cacheControl)
+}
+
+// writeInternalError answers a response that could not be built and logs err.
+func writeInternalError(w http.ResponseWriter, err error) {
+	httpx.LogFailure("request failed: internal_error", err)
+	writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal_error"}, "")
+}
+
 func writeJSON(w http.ResponseWriter, status int, value any, cacheControl string) {
 	if cacheControl != "" {
 		w.Header().Set("Cache-Control", cacheControl)
@@ -581,7 +614,7 @@ func writeJSON(w http.ResponseWriter, status int, value any, cacheControl string
 func writeRevalidatedJSON(w http.ResponseWriter, r *http.Request, value any, validated any) {
 	body, err := json.Marshal(value)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal_error"}, "")
+		writeInternalError(w, err)
 		return
 	}
 	validator := body

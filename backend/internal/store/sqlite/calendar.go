@@ -67,7 +67,7 @@ func (s *Store) GetCalendarPageAt(ctx context.Context, from, to string, page, pa
 		return nil, ErrUnavailable
 	}
 	if s.readDB != nil {
-		return s.publicReader().GetCalendarPage(ctx, from, to, page, pageSize)
+		return s.publicReader().GetCalendarPageAt(ctx, from, to, page, pageSize, now)
 	}
 	if err := validateCalendarRange(from, to); err != nil {
 		return nil, err
@@ -81,11 +81,16 @@ func (s *Store) GetCalendarPageAt(ctx context.Context, from, to string, page, pa
 	if pageSize > 100 {
 		pageSize = 100
 	}
+	revision, err := s.snapshotRevision(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	var total int64
 	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM events WHERE `+publicEventSQL+` AND `+eventDaySQL, from, to, from, to).Scan(&total); err != nil {
 		return nil, dbErr(err)
 	}
+	readStep(ctx)
 	totalPages := int((total + int64(pageSize) - 1) / int64(pageSize))
 	if totalPages < 1 {
 		totalPages = 1
@@ -167,10 +172,6 @@ func (s *Store) GetCalendarPageAt(ctx context.Context, from, to string, page, pa
 	}
 
 	scheduleImages, err := s.queryScheduleAssets(ctx, from, to)
-	if err != nil {
-		return nil, err
-	}
-	revision, err := s.GetDashboardRevision(ctx)
 	if err != nil {
 		return nil, err
 	}

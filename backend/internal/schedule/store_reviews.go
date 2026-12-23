@@ -167,13 +167,16 @@ func (e *Extractor) settleCachedVerdict(ctx context.Context, review *assetReview
 // the image that was sent. It never touches the manual review columns of an
 // existing row, and reports applied=false for a replaced or removed asset. A
 // verdict clears the recorded check; see keepsVerdict for a check that
-// leaves the verdict in place.
+// leaves the verdict in place. A lost workflow lease writes nothing.
 func (e *Extractor) upsertAssetReview(ctx context.Context, update reviewUpdate) (bool, error) {
 	tx, err := e.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err
 	}
 	defer tx.Rollback()
+	if err = sqlite.FenceSourceWrite(ctx, tx); err != nil {
+		return false, err
+	}
 	assetID := jsvalue.Trim(update.assetID)
 	if assetID == "" {
 		return false, nil

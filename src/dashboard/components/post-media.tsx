@@ -1,16 +1,20 @@
 import type { MediaItem, Post, Translator } from "@/types"
 import type { CSSProperties } from "react"
-import { ImageOff, Play } from "lucide-react"
+import { Play } from "lucide-react"
 
+import { FallbackImage } from "@/components/fallback-image"
 import { ExternalLink } from "@/site/links"
-import { mediaSrcSet } from "@/lib/media"
+import { MediaImage, MissingMedia } from "./media-image"
 
 // A post's images fill a card of the post grid or the posts page's column;
 // a lone image can take the whole card.
 export const POST_MEDIA_SIZES =
   "(max-width: 640px) 100vw, (max-width: 1200px) 34vw, 420px"
 
-/** A video's or GIF's still, which opens its post on X instead of the viewer. */
+/**
+ * A video's or GIF's still. It plays in the viewer once its file is cached,
+ * and opens its post on X until then.
+ */
 export function isPlayable(item: Pick<MediaItem, "kind">) {
   return item.kind === "video" || item.kind === "gif"
 }
@@ -20,7 +24,11 @@ export function playLabel(item: Pick<MediaItem, "kind">, t: Translator) {
   return t(item.kind === "gif" ? "feed.playGif" : "feed.playVideo")
 }
 
-/** A set for the viewer, its videos and GIFs without a cached file linked. */
+/**
+ * A set for the viewer, its videos and GIFs without a cached file linked to
+ * the page they play on; the rest, and every one without a page, open in the
+ * viewer.
+ */
 export function linkedMedia(
   media: MediaItem[],
   href: string | null,
@@ -48,7 +56,11 @@ export function MediaKindMark({ kind }: { kind?: MediaItem["kind"] }) {
   return null
 }
 
-/** One image in the viewer; cached videos and GIFs play there. */
+/**
+ * One image of a post in the viewer. A video or GIF with a cached file plays
+ * there, a GIF looping without sound; one without carries its mark and opens
+ * the page it plays on.
+ */
 export function PostMediaView({
   item,
   t,
@@ -78,7 +90,13 @@ export function PostMediaView({
       />
     )
   }
-  const image = <img src={item.url || undefined} alt={item.alt || ""} />
+  const image = (
+    <FallbackImage
+      src={item.url}
+      alt={item.alt || ""}
+      fallback={<MissingMedia alt={item.alt} t={t} />}
+    />
+  )
   return item.href && isPlayable(item) ? (
     <ExternalLink
       className="media-dialog-play"
@@ -108,7 +126,10 @@ export function postMedia(post: Omit<Post, "replyTo">): MediaItem[] {
     : []
 }
 
+// A post shows four images; the last tile counts the rest ("+N").
 const MEDIA_TILES = 4
+// A lone image keeps its own shape between these bounds; past them it sits
+// whole on a blurred copy of itself.
 const LONE_WIDEST = 2
 const LONE_TALLEST_BOARD = 1
 const LONE_TALLEST_FULL = 3 / 4
@@ -125,7 +146,12 @@ export function loneImageFrame(
   return { ratio, letterboxed: Math.abs(ratio - natural) / natural > 0.02 }
 }
 
-/** A post's or a full quote's images, with "+N" on the fourth for the rest. */
+/**
+ * A post's or a full quote's images: a lone image in its own shape, two to
+ * four in one frame, and "+N" on the fourth for the rest. A photo opens the
+ * viewer, which reaches every image; a video's or GIF's still plays on X
+ * until its file is cached, then in the viewer.
+ */
 export function MediaGrid({
   media,
   href,
@@ -135,10 +161,17 @@ export function MediaGrid({
   onOpenMedia,
   t,
 }: {
+  /** The set with its videos linked (see linkedMedia). */
   media: MediaItem[]
+  /**
+   * The page a video or GIF without a cached file plays on; null opens its
+   * still in the viewer.
+   */
   href: string | null
+  /** The archive and the full post allow a taller lone image. */
   full: boolean
   sizes: string
+  /** The opener's accessible name before its number ("Open image 2"). */
   openLabel: string
   onOpenMedia: (media: MediaItem[], index: number) => void
   t: Translator
@@ -159,35 +192,15 @@ export function MediaGrid({
       }
     >
       {shown.map((item, index) => {
-        if (!item.url)
-          return (
-            <span key={item.id || index} className="post-note-missing">
-              <ImageOff aria-hidden="true" />
-              <span>{t("media.unavailable")}</span>
-            </span>
-          )
+        if (!item.url) return <MissingMedia key={item.id || index} t={t} />
         const more = hidden > 0 && index === shown.length - 1
         const content = (
           <>
-            {lone?.letterboxed ? (
-              <img
-                className="post-media-backdrop"
-                src={item.url}
-                srcSet={mediaSrcSet(item.url, item.width)}
-                sizes={sizes}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-              />
-            ) : null}
-            <img
-              src={item.url}
-              srcSet={mediaSrcSet(item.url, item.width)}
+            <MediaImage
+              item={item}
               sizes={sizes}
-              width={item.width ?? undefined}
-              height={item.height ?? undefined}
-              alt={item.alt || ""}
-              loading="lazy"
+              letterboxed={lone?.letterboxed}
+              t={t}
             />
             <MediaKindMark kind={item.kind} />
             {more ? (
@@ -197,6 +210,8 @@ export function MediaGrid({
             ) : null}
           </>
         )
+        // The tile that counts the hidden images opens the viewer, which
+        // reaches them, whatever it shows; so does a video with a cached file.
         return href && item.href && isPlayable(item) && !more ? (
           <ExternalLink
             className="media-opener is-playable"

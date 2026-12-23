@@ -20,6 +20,7 @@ import (
 	"github.com/yexca/kano-navi/backend/internal/alerts"
 	"github.com/yexca/kano-navi/backend/internal/config"
 	"github.com/yexca/kano-navi/backend/internal/contentadmin"
+	"github.com/yexca/kano-navi/backend/internal/fault"
 	"github.com/yexca/kano-navi/backend/internal/httpapi"
 	"github.com/yexca/kano-navi/backend/internal/httpx"
 	"github.com/yexca/kano-navi/backend/internal/ingest"
@@ -67,17 +68,48 @@ func fail(message string, code int) int {
 	return code
 }
 
+// failWith is fail with the reason err gives, without the credentials, query
+// strings and directories it may name.
+func failWith(message string, err error, code int) int {
+	if reason := fault.Describe(err); reason != "" {
+		message += ": " + reason
+	}
+	return fail(message, code)
+}
+
+func webSenderFromEnv(origin string) (*pushkit.WebSender, error) {
+	// Web Push reaches browsers that subscribed through the site. The VAPID
+	// pair is the sender's identity; an empty pair leaves the feature off and
+	// the site hides its button. The icon is the avatar shown beside every
+	// notification.
+	webPushTTL := 24 * time.Hour
+	if raw := strings.TrimSpace(os.Getenv("WEB_PUSH_TTL_SECONDS")); raw != "" {
+		if seconds, parseErr := strconv.Atoi(raw); parseErr == nil && seconds > 0 {
+			webPushTTL = time.Duration(seconds) * time.Second
+		}
+	}
+	return pushkit.NewWebSender(pushkit.WebOptions{
+		PublicKey:  os.Getenv("WEB_PUSH_VAPID_PUBLIC_KEY"),
+		PrivateKey: os.Getenv("WEB_PUSH_VAPID_PRIVATE_KEY"),
+		Subject:    os.Getenv("WEB_PUSH_VAPID_SUBJECT"),
+		TTL:        webPushTTL,
+		Icon:       os.Getenv("WEB_PUSH_ICON"),
+		Origin:     origin,
+		Hosts:      splitCommaList(os.Getenv("WEB_PUSH_ENDPOINT_HOSTS")),
+	})
+}
+
 // runStandalone serves the whole site from this process: public reads, the
 // operator console, workflows and timers, MCP and the built frontend.
 // Credentials are validated before the runtime database is opened or created.
 func runStandalone(cfg config.Config) int {
 	adminConfig, err := adminauth.ResolveEnv()
 	if err != nil {
-		return fail("invalid admin configuration", 2)
+		return failWith("invalid admin configuration", err, 2)
 	}
 	auth, err := adminauth.New(adminConfig)
 	if err != nil {
-		return fail("invalid admin configuration", 2)
+		return failWith("invalid admin configuration", err, 2)
 	}
 	secretsKey := strings.TrimSpace(os.Getenv("LLM_SECRETS_KEY"))
 	if secretsKey == "" {
@@ -89,18 +121,21 @@ func runStandalone(cfg config.Config) int {
 	}
 	store, err := sqlite.OpenStandalone(cfg.DatabasePath)
 	if err != nil {
-		return fail("database unavailable", 1)
+		return databaseFailure(err)
 	}
 	defer store.Close()
+	if backup := store.UpgradeBackup(); backup != "" {
+		fmt.Fprintf(os.Stderr, "kano-go: the database schema was upgraded; %s beside the database holds it from before the upgrade, without media\n", backup)
+	}
 	// Read bounds once set in the environment become stored sync settings on
 	// the first start that sees them; /admin owns them from then on.
 	if err = store.ImportSyncSettings(context.Background(), os.Getenv); err != nil {
-		return fail("sync settings unavailable", 1)
+		return failWith("sync settings unavailable", err, 1)
 	}
 	// Stage flags an earlier release saved become one of the Detection page's
 	// two modes on the first start.
 	if err = llmadmin.SettleDetectionMode(context.Background(), store, os.LookupEnv); err != nil {
-		return fail("detection settings unavailable", 1)
+		return failWith("detection settings unavailable", err, 1)
 	}
 
 	// The Web Bot Auth key is managed in /admin unless WEB_BOT_AUTH_KEY
@@ -108,14 +143,14 @@ func runStandalone(cfg config.Config) int {
 	signing := webbotauth.NewHolder()
 	keyAdmin := keyadmin.New(store, signing, secretsKey, envKey, cfg.PublicOrigin)
 	if err = keyAdmin.Load(context.Background()); err != nil {
-		return fail("Web Bot Auth settings unavailable", 1)
+		return failWith("Web Bot Auth settings unavailable", err, 1)
 	}
 	// A one-time code bound in the console joins the password unless
 	// ADMIN_TOTP_SECRET provides one; a stored one that cannot be opened
 	// refuses startup.
 	totp := totpadmin.New(store, secretsKey, auth)
 	if err = totp.Load(context.Background()); err != nil {
-		return fail(err.Error(), 2)
+		return fail(fault.Describe(err), 2)
 	}
 	run := newPipeline(store, secretsKey, signing)
 	// The variants step and the Site page's copies status read the archives
@@ -125,18 +160,18 @@ func runStandalone(cfg config.Config) int {
 	queue := &workflow.Queue{Store: store, Executor: run.executor}
 	defer queue.Close()
 	if err = queue.Recover(context.Background()); err != nil {
-		return fail("workflow recovery unavailable", 1)
+		return failWith("workflow recovery unavailable", err, 1)
 	}
 	queue.StartRecovery()
 	// A Bilibili interval below a raised floor is raised before the first
 	// tick.
 	floor := int(run.steps.Bilibili.Options.MinInterval / time.Minute)
 	if err = store.PrepareSourceSchedules(context.Background(), floor, time.Now()); err != nil {
-		return fail("source schedules unavailable", 1)
+		return failWith("source schedules unavailable", err, 1)
 	}
 	// An account named in X_HANDLES is an own account only.
 	if err = store.SettleXRelatedRoles(context.Background(), run.xOptions.Handles); err != nil {
-		return fail("related accounts unavailable", 1)
+		return failWith("related accounts unavailable", err, 1)
 	}
 	// Source schedules are started by this process only.
 	scheduler := &workflow.Scheduler{
@@ -157,35 +192,23 @@ func runStandalone(cfg config.Config) int {
 	}
 	pushClient, pushErr := pushkit.New(pushkit.Options{
 		Account:  pushAccount,
+		Client:   run.proxies.Client(outboundproxy.AreaNotify),
 		Category: os.Getenv("HUAWEI_PUSH_CATEGORY"),
 		Test:     strings.EqualFold(strings.TrimSpace(os.Getenv("HUAWEI_PUSH_TEST")), "true"),
 	})
 	if pushErr != nil {
 		return fail("Huawei push service account invalid", 1)
 	}
-	// Web Push reaches browsers that subscribed through the site. The VAPID
-	// pair is the sender's identity; an empty pair leaves the feature off and
-	// the site hides its button. The icon is the avatar shown beside every
-	// notification.
-	webPushTTL := 24 * time.Hour
-	if raw := strings.TrimSpace(os.Getenv("WEB_PUSH_TTL_SECONDS")); raw != "" {
-		if seconds, parseErr := strconv.Atoi(raw); parseErr == nil && seconds > 0 {
-			webPushTTL = time.Duration(seconds) * time.Second
-		}
-	}
-	webPush, webErr := pushkit.NewWebSender(pushkit.WebOptions{
-		PublicKey:  os.Getenv("WEB_PUSH_VAPID_PUBLIC_KEY"),
-		PrivateKey: os.Getenv("WEB_PUSH_VAPID_PRIVATE_KEY"),
-		Subject:    os.Getenv("WEB_PUSH_VAPID_SUBJECT"),
-		TTL:        webPushTTL,
-		Icon:       os.Getenv("WEB_PUSH_ICON"),
-		Origin:     cfg.PublicOrigin,
-		Hosts:      splitCommaList(os.Getenv("WEB_PUSH_ENDPOINT_HOSTS")),
-	})
+	webPush, webErr := webSenderFromEnv(cfg.PublicOrigin)
 	if webErr != nil {
 		return fail("web push configuration invalid", 1)
 	}
-	pushDispatcher := pushkit.NewDispatcher(pushClient, store, pushkit.WithWeb(webPush))
+	fcm, err := pushkit.LoadFCM(os.Getenv("FCM_SERVICE_ACCOUNT"), run.proxies.Client(outboundproxy.AreaNotify))
+	if err != nil {
+		return fail("FCM service account invalid", 1)
+	}
+	pushQueue := pushkit.NewQueue(store)
+	pushDispatcher := pushkit.NewDispatcher(pushClient, store, pushkit.WithWeb(webPush), pushkit.WithFCM(fcm), pushkit.WithQueue(pushQueue))
 	// The translate step is where a deferred post's translations settle, so
 	// the pending notifications are released as soon as the step returns.
 	if pushDispatcher != nil {
@@ -265,7 +288,7 @@ func runStandalone(cfg config.Config) int {
 	push := websub.New(ytsource.OptionsFromEnv().ChannelID, run.proxies.Client(outboundproxy.AreaYoutube), youtubePushTrigger(manager))
 	pushAdmin := websub.NewAdmin(store, push, secretsKey, os.Getenv(stepSkipFlags["youtube"]) != "1")
 	if err = pushAdmin.Load(context.Background()); err != nil {
-		return fail("YouTube push settings unavailable", 1)
+		return failWith("YouTube push settings unavailable", err, 1)
 	}
 	// Alerts read local state once a minute and deliver through the notify
 	// proxy area; development mode records incidents without sending.
@@ -286,7 +309,7 @@ func runStandalone(cfg config.Config) int {
 			Scheduler: scheduler.Status,
 			// A timer the operator starts is submitted at once when the
 			// queue is free.
-			TickScheduler: func(ctx context.Context) { _, _ = scheduler.Tick(ctx) },
+			TickScheduler: scheduler.TickNow,
 			YoutubePush:   pushAdmin.Status,
 			LiveProbe:     probe.Status,
 			RunPruner:     pruner.Status,
@@ -312,14 +335,14 @@ func runStandalone(cfg config.Config) int {
 		WebSub:       push,
 		Ingest:       ingestModule,
 		PushReceipt:  pushReceipt,
+		PushQueue:    pushQueue,
 		WebPush:      webPush,
 		PublicOrigin: cfg.PublicOrigin,
 		CDNBase:      cfg.CDNPublicBase,
 		WebBotAuth:   signing,
 	})
 	server := httpapi.NewServer(httpapi.RequestLog(httpapi.Compress(handler), os.Stdout), cfg)
-	// Revision streams stay open until the client leaves; end them when
-	// shutdown begins so it can finish.
+	// End revision streams and long polls within the shutdown deadline.
 	server.RegisterOnShutdown(handler.CloseStreams)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -345,10 +368,10 @@ func runStandalone(cfg config.Config) int {
 		shutdown, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 		defer cancel()
 		if err := httpapi.Shutdown(shutdown, server); err != nil {
-			return fail("graceful shutdown failed", 1)
+			return failWith("graceful shutdown failed", err, 1)
 		}
-	case <-failed:
-		return fail("HTTP server stopped unexpectedly", 1)
+	case err = <-failed:
+		return failWith("HTTP server stopped unexpectedly", err, 1)
 	}
 	return 0
 }
@@ -412,6 +435,21 @@ func alertSignals(store *sqlite.Store, run pipeline, key string, keys *keyadmin.
 				return "", err
 			}
 			return adapter.Login(ctx, state).RefreshError, nil
+		}
+		// The dynamics listing reads only with a login that is not known to
+		// be expired; without one its step is skipped.
+		signals.BilibiliDynamics = func(ctx context.Context) (*string, bool, error) {
+			state, err := store.BilibiliState(ctx, adapter.Options.Account)
+			if err != nil {
+				return nil, false, err
+			}
+			status := adapter.LoginStatus(ctx, state)
+			var last *string
+			if at := state.Dynamics.LastSuccessAt; !at.IsZero() {
+				value := sqlite.ISOTime(at)
+				last = &value
+			}
+			return last, status == "signed_in" || status == "unchecked", nil
 		}
 		signals.Secrets["bilibili"] = adapter.Logins.Unreadable
 	}

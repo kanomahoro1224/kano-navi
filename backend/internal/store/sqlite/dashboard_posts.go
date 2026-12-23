@@ -34,13 +34,13 @@ type postRow struct {
 	// when no original posts row exists.
 	mediaOwnerID string
 	poolRawJSON  sql.NullString
-	// deletedOnX marks an X post that X no longer has (upstream_deleted_at).
+	// deletedOnX marks an X post that X no longer has (postGoneSQL).
 	deletedOnX bool
 }
 
 // postColumns are a public post read's columns of the unaliased posts table,
 // in postRow's scan order (see scanPostRow).
-const postColumns = `id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,CASE WHEN quote_hidden_at IS NULL THEN quote_json END,promoted_at IS NOT NULL,
+var postColumns = `id,source,account_handle,type,label,text,published_at,url,likes,reposts,replies,media_url,media_alt,CASE WHEN quote_hidden_at IS NULL THEN quote_json END,promoted_at IS NOT NULL,
  CASE WHEN source='bilibili' AND instr(raw_json,'` + bilisource.EmojiNode + `')>0 THEN raw_json END,repost_json,upstream_kind,
  CASE WHEN source='x' AND COALESCE(upstream_kind,'') IN ('reply','self_reply') THEN
   CASE
@@ -75,7 +75,7 @@ const postColumns = `id,source,account_handle,type,label,text,published_at,url,l
         json_extract(raw_json,'$.bambino.in_reply_to.url')))
     ELSE NULL END
   END,
- source='x' AND upstream_deleted_at IS NOT NULL`
+ source='x' AND ` + postGoneSQL("")
 
 // scanPostRow reads one row of postColumns.
 func scanPostRow(row scanner) (postRow, error) {

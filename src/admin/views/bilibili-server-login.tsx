@@ -82,12 +82,14 @@ export function BilibiliLoginPanel({
   if (unreadable)
     items.push([
       t("admin.bilibili.login.stored"),
-      <Badge tone="danger">{t("admin.bilibili.login.unreadable")}</Badge>,
+      <Badge key="unreadable" tone="danger">
+        {t("admin.bilibili.login.unreadable")}
+      </Badge>,
     ])
   if (stored && status.loginRefreshError)
     items.push([
       t("admin.bilibili.login.refreshError"),
-      <ErrorText code={status.loginRefreshError} />,
+      <ErrorText key="refresh-error" code={status.loginRefreshError} />,
     ])
   const close = () => setDialog("")
   const changed = (next: Sources["bilibili"]) => {

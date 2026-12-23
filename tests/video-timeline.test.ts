@@ -92,6 +92,7 @@ function snapshot(
 interface TimelineProps {
   archive: ArchiveSnapshot<Video> | null
   error?: Error | null
+  moreFailed?: boolean
   jump?: { month: string; nonce: number } | null
   atLatest?: boolean
   monthStart?: Date
@@ -131,6 +132,7 @@ async function mountTimeline(
         archive: props.archive,
         isLoading: false,
         error: props.error || null,
+        moreFailed: props.moreFailed || false,
         onRetry: () => {},
         onLoadMore: () => (calls.loadMore += 1),
         monthCounts: new Map([
@@ -225,6 +227,38 @@ test("the video timeline lists every loaded video under its Japan month", async 
       assert.equal(more?.textContent, "Load more videos")
       await click(more)
       assert.equal(calls.loadMore, 1)
+    } finally {
+      await act(async () => root.unmount())
+    }
+  })
+})
+
+test("a failed next page is reported at the load button, which retries it", async () => {
+  await withAct(async () => {
+    const calls = { loadMore: 0, newer: 0, latest: 0, visible: [] as string[] }
+    const archive = snapshot(items)
+    const error = new Error("Synthetic outage")
+    const { root, update } = await mountTimeline(
+      { archive, error, moreFailed: true },
+      calls,
+    )
+    try {
+      const { container } = root
+      const more = container.querySelector(".archive-more:not(.is-newer)")!
+      assert.equal(container.querySelector(".inline-alert"), null)
+      assert.equal(
+        more.querySelector('[role="alert"]')?.textContent,
+        "Could not load more.",
+      )
+      const button = more.querySelector("button")
+      assert.equal(button?.textContent, "Retry")
+      await click(button)
+      assert.equal(calls.loadMore, 1)
+      // A failed refresh stays above the list.
+      await update({ archive, error })
+      assert.ok(container.querySelector(".inline-alert"))
+      assert.equal(more.querySelector('[role="alert"]'), null)
+      assert.equal(button?.textContent, "Load more videos")
     } finally {
       await act(async () => root.unmount())
     }

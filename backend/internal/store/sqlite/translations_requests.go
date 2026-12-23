@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/yexca/kano-navi/backend/internal/fault"
 )
 
 func requestTranslationSQL(ownerType string) string {
@@ -61,7 +63,7 @@ func (s *Store) RequestMissingTranslations(ctx context.Context, ownerType, sourc
 	now := ISOTime(time.Now())
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return 0, ErrUnavailable
+		return 0, fault.Wrap(ErrUnavailable, "", err)
 	}
 	defer tx.Rollback()
 	total := 0
@@ -76,7 +78,7 @@ func (s *Store) RequestMissingTranslations(ctx context.Context, ownerType, sourc
 		total += int(n)
 	}
 	if err = tx.Commit(); err != nil {
-		return 0, ErrUnavailable
+		return 0, fault.Wrap(ErrUnavailable, "", err)
 	}
 	return total, nil
 }

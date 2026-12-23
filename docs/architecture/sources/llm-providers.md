@@ -83,7 +83,10 @@ queues a forced pass that bypasses the successful-result cache. The automatic
 scan consumes queued posts even when they no longer match the current keyword
 heuristic; a missing provider or queue target or a pending image keeps the reprocess request
 pending,
-while a provider failure consumes it and starts the failure backoff over. Queued posts run before keyword
+while a provider failure consumes it and starts the failure backoff over. A
+request made while the post's model call runs stays queued for the next scan
+whatever that call's outcome (see
+[Schedule extraction pipeline](extraction.md)). Queued posts run before keyword
 candidates within the shared scan limit. They use the detection route the
 operator requested; without one, a post that a keyword path also selected
 keeps that route, image posts use `schedule_board`, and text posts use

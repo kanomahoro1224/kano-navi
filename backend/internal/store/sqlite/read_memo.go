@@ -250,9 +250,11 @@ func fullResolution(path string) resolution {
 // eventColumns are scanEvent's columns.
 const eventColumns = `id,source,title,detail,starts_on,starts_at,ends_at,ends_on,timezone,time_precision,status,event_type,tag,url,provenance,manual_locked,cancellation_status,cancellation_source,cancellation_reason,cancellation_evidence,cancellation_at,updated_at,platform,platforms`
 
-// queryLinkedEvents finds each video's linked event in one query: the
-// non-deleted event that names the video by ID, source evidence or stream
-// URL, nearest to its scheduled time, then by event ID.
+// queryLinkedEvents finds each video's linked event in one query: of the
+// non-deleted events that name the video by ID, source evidence or stream
+// URL, the shown events their merge chains end at (see linkedTargetSQL),
+// nearest to its scheduled time, then by event ID. A merged duplicate never
+// comes back this way.
 func (s *Store) queryLinkedEvents(ctx context.Context, videos []Video, now time.Time) (map[string]*DashboardEvent, error) {
 	out := map[string]*DashboardEvent{}
 	for start := 0; start < len(videos); start += memoChunk / 3 {
@@ -267,16 +269,16 @@ func (s *Store) queryLinkedEvents(ctx context.Context, videos []Video, now time.
 		// The window rank removes duplicates when one event matches more than one
 		// identity while retaining the nearest event for each video.
 		values := strings.TrimSuffix(strings.Repeat("(?,?,?),", len(chunk)), ",")
-		base := `e.deleted_at IS NULL AND ` + eventShownSQL("e")
-		matchColumns := `v.vid AS vid,v.vat AS vat,` + eventColumnsAs("e")
+		base := linkedTargetSQL + ` AND ` + eventShownSQL("r")
+		matchColumns := `v.vid AS vid,v.vat AS vat,` + eventColumnsAs("r")
 		rows, err := s.db.QueryContext(ctx, `WITH v(vid,vurl,vat) AS (VALUES `+values+`), matches AS (
-	 SELECT `+matchColumns+` FROM v JOIN events e ON e.id='youtube-'||v.vid WHERE `+base+`
+	 SELECT `+matchColumns+` FROM v JOIN events e ON e.id='youtube-'||v.vid`+linkedTargetJoin+` WHERE `+base+`
 	 UNION ALL
-	 SELECT `+matchColumns+` FROM v JOIN events e ON e.source='youtube' AND e.source_item_id=v.vid WHERE `+base+`
+	 SELECT `+matchColumns+` FROM v JOIN events e ON e.source='youtube' AND e.source_item_id=v.vid`+linkedTargetJoin+` WHERE `+base+`
 	 UNION ALL
-	 SELECT `+matchColumns+` FROM v JOIN event_sources es ON es.source='youtube' AND es.source_item_id=v.vid JOIN events e ON e.id=es.event_id WHERE `+base+`
+	 SELECT `+matchColumns+` FROM v JOIN event_sources es ON es.source='youtube' AND es.source_item_id=v.vid JOIN events e ON e.id=es.event_id`+linkedTargetJoin+` WHERE `+base+`
 	 UNION ALL
-	 SELECT `+matchColumns+` FROM v JOIN events e ON e.url IS NOT NULL AND stream_identity(e.url)=stream_identity(v.vurl) WHERE `+base+`
+	 SELECT `+matchColumns+` FROM v JOIN events e ON e.url IS NOT NULL AND stream_identity(e.url)=stream_identity(v.vurl)`+linkedTargetJoin+` WHERE `+base+`
 	 ), ranked AS (
 	 SELECT vid,`+eventColumns+`,ROW_NUMBER() OVER (PARTITION BY vid ORDER BY ABS(julianday(starts_at)-julianday(vat)),id ASC) AS pick FROM matches
 	 ) SELECT vid,`+eventColumns+` FROM ranked WHERE pick=1`, args...)
@@ -305,11 +307,12 @@ func (s *Store) queryLinkedEvents(ctx context.Context, videos []Video, now time.
 // as its ID and URL.
 func cancelledVideosSQL(n int) string {
 	return `WITH v(vid,vurl) AS (VALUES ` + strings.TrimSuffix(strings.Repeat("(?,?),", n), ",") + `)
- SELECT v.vid FROM v WHERE ` + videoEventExistsSQL("v.vid", "v.vurl", "e.cancellation_status='manual_confirmed'", true)
+ SELECT v.vid FROM v WHERE ` + videoEventExistsSQL("v.vid", "v.vurl", videoCancelledSQL, true)
 }
 
 // cancelledVideos lists the videos that an operator-confirmed cancellation
-// names by ID, source evidence or stream URL.
+// names by ID, source evidence or stream URL, its own or that of the event a
+// duplicate naming the video is merged into.
 func (s *Store) cancelledVideos(ctx context.Context, videos []Video) (map[string]bool, error) {
 	out := map[string]bool{}
 	for start := 0; start < len(videos); start += memoChunk / 2 {

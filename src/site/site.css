@@ -51,6 +51,11 @@
   outline-offset: 2px;
 }
 
+/* The content src/lib/page-focus.ts focuses when a page opens in place. */
+[data-page-focus]:focus:focus-visible {
+  outline: none;
+}
+
 .site svg {
   flex: 0 0 auto;
 }
@@ -98,7 +103,6 @@
   top: 0;
   background: color-mix(in oklab, hsl(var(--background)) 84%, transparent);
   backdrop-filter: saturate(1.4) blur(14px);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
   view-transition-name: site-header;
 }
 
@@ -127,8 +131,9 @@
 }
 
 .site-brand {
+  position: relative;
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   min-width: 0;
   align-items: center;
   gap: 10px;
@@ -146,8 +151,31 @@
     0 0 0 3.5px var(--berry);
 }
 
+/* On her birthday the portrait wears a crown, clear of the header's top. */
+.site-brand-crown {
+  position: absolute;
+  top: -11px;
+  left: 3px;
+  width: 29px;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The slice of cake beside a December 24 and beside her name. */
+.birthday-mark {
+  display: inline-flex;
+  color: var(--berry);
+}
+
+.birthday-mark svg {
+  width: 17px;
+  height: 17px;
+}
+
 .site-brand-copy {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 6px;
   line-height: 1.1;
@@ -158,6 +186,10 @@
   font-size: 18px;
   font-weight: 800;
   letter-spacing: 0.01em;
+  /* Short of room, the name gives way before the links and controls do. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The unofficial mark sits beside the name, centered on it. */
@@ -175,6 +207,7 @@
 
 .site-pages {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 2px;
   margin-inline: auto;
@@ -207,6 +240,7 @@
 
 .site-header-end {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
 }
@@ -230,10 +264,24 @@
   letter-spacing: 0.12em;
 }
 
-@media (max-width: 900px) {
+/*
+ * The English header, the widest, needs about 1000px with the clock and the
+ * mark, 830px without them and 740px with closer links.
+ */
+@media (max-width: 1020px) {
   .site-brand-copy small,
   .site-clock {
     display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .site-header-inner {
+    gap: 8px;
+  }
+
+  .site-pages a {
+    padding-inline: 8px;
   }
 }
 
@@ -269,16 +317,11 @@
 }
 
 /*
- * The localized site name needs about 650px beside the page links, so narrow
- * screens show the name alone and fold the links into the seal menu.
+ * Screens with no room for the links beside the name show the name alone and
+ * fold the links into the seal menu.
  */
-@media (max-width: 680px) {
-  .site-header-inner {
-    gap: 8px;
-  }
-
+@media (max-width: 760px) {
   .site-brand {
-    flex: 0 1 auto;
     margin-right: auto;
   }
 
@@ -286,15 +329,8 @@
     display: none;
   }
 
-  .site-brand-copy {
-    min-width: 0;
-  }
-
   .site-brand-copy strong {
-    overflow: hidden;
     font-size: 16px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .site-menu-button {
@@ -1072,56 +1108,57 @@
 
 /*
  * The translation switch after translated wording (TranslationToggle, the
- * LINE BLOG archive's date lines): lit while the translation shows, plain
- * while the original does.
+ * LINE BLOG archive's date lines): quiet letters or icons, struck through
+ * while the original shows.
  */
 .translation-mark {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 3px;
   margin-bottom: 2px;
-  padding: 0 7px 0 5px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--paper);
+  padding: 0 2px;
+  border: 0;
+  background: none;
   color: var(--soft);
-  font: 700 10.5px / 17px var(--font-body);
-  letter-spacing: 0;
+  font: 700 10px / 18px var(--font-body);
+  letter-spacing: 0.04em;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    color 160ms ease,
-    border-color 160ms ease;
+  transition: color 160ms ease;
+}
+
+/* A larger target than the letters. */
+.translation-mark::before {
+  position: absolute;
+  inset: -4px -5px;
+  content: "";
+}
+
+.translation-mark:where(:not(.is-active)) {
+  background: linear-gradient(currentColor, currentColor) center / 100% 1.5px
+    no-repeat;
 }
 
 /*
  * Icons only: an editor's translation, or a platform's with its mark. A
- * zero-width strut keeps the text line, so the pill has the height and
- * baseline of the "AI" one; the gap before it stands in for right padding.
+ * zero-width strut keeps the text line, so the mark has the height and
+ * baseline of the "AI" one.
  */
-.translation-mark.is-icon {
-  padding: 0 2px 0 5px;
-}
-
 .translation-mark.is-icon::after {
+  width: 0;
+  margin-left: -3px;
   content: "\200b";
 }
 
 .translation-mark:hover {
-  border-color: color-mix(in oklab, var(--berry) 45%, transparent);
   color: var(--berry);
 }
 
 .translation-mark:focus-visible {
   outline: 2px solid var(--berry);
   outline-offset: 2px;
-}
-
-.translation-mark.is-active {
-  border-color: color-mix(in oklab, var(--berry) 45%, transparent);
-  background: var(--berry-wash);
-  color: var(--berry);
 }
 
 .translation-mark svg {

@@ -45,6 +45,11 @@ Source settings and outbound proxy routes.
 [Posts from the reference archive](../data-model/posts.md#posts-from-the-reference-archive)),
 which no fetch reads.
 
+`POST /sources/youtube/ytdlp/update` runs the binary's own update within
+its two-minute timeout. The update finishes even when its request ends
+first, and a request made while one runs waits for that update and answers
+with its outcome instead of starting another.
+
 `shop.status` counts the shop's visible sale entries and reports its read
 bookkeeping: `blockedUntil` is when a 429 answer's `Retry-After` passes.
 

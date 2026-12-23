@@ -8,6 +8,7 @@ Each environment variable and the admin one-time code.
 | `ADMIN_PASSWORD`                          | Empty                               | Production startup requires at least 12 non-padding characters        |
 | `ADMIN_ORIGIN`                            | Empty                               | Optional explicit origin accepted for admin mutations                 |
 | `ADMIN_TOTP_SECRET`                       | Empty                               | Optional one-time code secret; empty keeps password-only login        |
+| `ADMIN_TRUSTED_PROXIES`                   | Empty                               | Reverse proxies whose `X-Forwarded-For` names the login client        |
 | `PUBLIC_ORIGIN`                           | Empty                               | Optional public origin for absolute share-tag and feed links          |
 | `CDN_PUBLIC_BASE`                         | Empty                               | Optional CDN base for the build's assets and cached media             |
 | `LLM_SECRETS_KEY`                         | Empty                               | Required non-blank encryption master key at startup in every mode     |
@@ -35,8 +36,9 @@ Each environment variable and the admin one-time code.
 | `BILIBILI_SESSDATA`                       | Empty                               | Optional login cookie, read without `BILIBILI_COOKIE`                 |
 | `BILIBILI_APP_KEY`, `BILIBILI_APP_SECRET` | Empty                               | Optional official-client key pair; lets the uploads' `app` method run |
 | `HUAWEI_PUSH_SERVICE_ACCOUNT`             | Empty                               | AGC service account JSON file; empty leaves Huawei push off           |
+| `FCM_SERVICE_ACCOUNT`                     | Empty                               | Firebase service account JSON file for Android HTTP v1 delivery       |
 | `HUAWEI_PUSH_CATEGORY`                    | `SUBSCRIPTION`                      | AGC message category the App is approved for                          |
-| `HUAWEI_PUSH_TEST`                        | `false`                             | `true` sends test messages the App handles without showing them       |
+| `HUAWEI_PUSH_TEST`                        | `false`                             | HarmonyOS test messages and Android Huawei validation-only sends      |
 | `HUAWEI_PUSH_RECEIPT_SECRET`              | Empty                               | AGC receipt callback key; empty serves no receipt route               |
 | `HUAWEI_PUSH_RECEIPT_USER`                | Empty                               | AGC receipt callback user name the signature covers                   |
 | `WEB_PUSH_VAPID_PUBLIC_KEY`               | Empty                               | VAPID public key; empty leaves browser notifications off              |
@@ -70,6 +72,16 @@ needs up to about 350 MB at once for two 40-megapixel originals, which fits
 under the soft limit. On a larger host raise both values together, keeping
 `GOMEMLIMIT` about 300 MB below `KANO_MEM_LIMIT`; `GOMEMLIMIT=off` removes
 the soft limit.
+
+`ADMIN_TRUSTED_PROXIES` lists the reverse proxies in front of the server as
+IP addresses or CIDR ranges, such as `192.0.2.10` or `10.0.0.0/8,fd00::/8`,
+separated by commas or spaces. A request from one of them is counted toward
+the failed-login limit by the client its `X-Forwarded-For` names, as
+[Deployment security](../security.md#admin-authentication) describes; empty
+trusts no proxy and never reads forwarded headers. Name only addresses that
+nothing but the proxy can connect from. A host name, port, zone or other
+malformed entry stops `kano-go serve` in every mode before SQLite opens. See
+[Reverse proxy](../docker.md#reverse-proxy) for the address to set.
 
 `SKIP_LLM=1` skips both model steps, `schedule` and `translate`. The
 translate step reads only the translation queue set in `/admin` → Detection, so
@@ -141,6 +153,19 @@ from the internet; see
 [Deployment security](../security.md#admin-authentication).
 
 ## Huawei push and Bambino ingest
+
+The standalone service publishes dispatcher updates to the Android poll
+queue independently of vendor configuration. Huawei uses the same AGC
+project for HarmonyOS v3 and Android v2 notification messages. In v2,
+`HUAWEI_PUSH_TEST=true` validates the request without delivering it.
+Android FCM delivery uses the Firebase project's HTTP v1 API. Enable the API
+and give the service account permission to send messages. Set
+`FCM_SERVICE_ACCOUNT` to the path of a read-only service account JSON
+file containing `project_id`, `client_email`, `private_key_id` and
+`private_key`. A blank path disables FCM. A configured file must load at
+startup. For containers, mount each credential file read-only and specify
+its path inside the container. Keep service credentials outside the image,
+app and checkout. Both transports use the notification proxy policy.
 
 Huawei push stays off until `HUAWEI_PUSH_SERVICE_ACCOUNT` names an AGC service
 account JSON file whose `project_id`, `key_id`, `sub_account` and private key

@@ -191,8 +191,8 @@
   height: 13px;
 }
 
+/* Badge always adds a tone class; a default --tone here would override it. */
 .adm-badge {
-  --tone: hsl(var(--muted-foreground));
   display: inline-flex;
   align-items: center;
   gap: 5px;

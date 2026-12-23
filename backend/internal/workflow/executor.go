@@ -3,9 +3,14 @@ package workflow
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
+	"github.com/yexca/kano-navi/backend/internal/fault"
+	"github.com/yexca/kano-navi/backend/internal/oplog"
 	"github.com/yexca/kano-navi/backend/internal/source/history"
 	"github.com/yexca/kano-navi/backend/internal/sourcecapture"
 	"github.com/yexca/kano-navi/backend/internal/store/sqlite"
@@ -36,7 +41,18 @@ type StepError struct {
 	Code      string
 	Category  ErrorCategory
 	Retryable bool
+	cause     error
 }
+
+// Because keeps the error the code stands for, for the server log. The code
+// alone is stored and shown.
+func (e *StepError) Because(cause error) *StepError {
+	e.cause = cause
+	return e
+}
+
+// Cause is the error Because kept, or nil.
+func (e *StepError) Cause() error { return e.cause }
 
 func (e *StepError) Error() string {
 	if e == nil {
@@ -89,6 +105,7 @@ type Persistence interface {
 	StartWorkflowStep(context.Context, sqlite.WorkflowLease, int64, time.Time) (int, error)
 	FinishWorkflowStep(context.Context, sqlite.WorkflowLease, int64, int, sqlite.WorkflowOutcome, bool, time.Time) error
 	FinishWorkflowRun(context.Context, sqlite.WorkflowLease, string, string, time.Time) error
+	FailWorkflowRetryWait(context.Context, sqlite.WorkflowLease, int64, string, time.Time) error
 	RequestWorkflowCancellation(context.Context, string, time.Time) error
 	WorkflowCancellationRequested(context.Context, string) (bool, error)
 	GetWorkflowRun(context.Context, string) (*sqlite.WorkflowRun, error)
@@ -131,7 +148,9 @@ func (e *Executor) record(runID, step string, result map[string]any) {
 	if !ok || result == nil {
 		return
 	}
-	_ = recorder.RecordStepResult(context.Background(), runID, stepResultKey(step), result)
+	if err := recorder.RecordStepResult(context.Background(), runID, stepResultKey(step), result); err != nil {
+		oplog.Failure("workflow step result not recorded", err, "run", runID, "step", step)
+	}
 }
 
 func (e *Executor) defaults() {
@@ -233,6 +252,7 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 	// work; source transactions independently check the lease before committing.
 	stopHeartbeat := make(chan struct{})
 	heartbeatDone := make(chan struct{})
+	var renewals oplog.Loop
 	go func() {
 		defer close(heartbeatDone)
 		interval := e.LeaseTTL / 3
@@ -251,7 +271,10 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 				// Only a lost lease stops the run. A failed write, such as a busy
 				// database, leaves it to the next renewal: the lease outlives two
 				// missed ones, and the renewal after it expires reports it lost.
-				if errors.Is(e.Store.RenewWorkflowLease(ctx, lease, e.Clock().UTC(), e.LeaseTTL), sqlite.ErrLeaseLost) {
+				err := renewals.Run(ctx, "workflow lease renewal", func(ctx context.Context) error {
+					return e.Store.RenewWorkflowLease(ctx, lease, e.Clock().UTC(), e.LeaseTTL)
+				})
+				if errors.Is(err, sqlite.ErrLeaseLost) {
 					cancel(errLeaseLost)
 					return
 				}
@@ -260,26 +283,52 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 	}()
 	defer func() { close(stopHeartbeat); <-heartbeatDone }()
 	finished := false
+	// next is the step the run is about to start, so a stop before it starts
+	// knows which step it kept from running.
+	var next int64
 	defer func() {
-		if !finished {
-			status, code := "failed", "internal"
-			if ctx.Err() != nil {
-				status, code = stopOutcome(ctx)
+		if finished {
+			return
+		}
+		status, code := "failed", "internal"
+		if ctx.Err() != nil {
+			status, code = stopOutcome(ctx)
+			// A time limit reached before the next step starts, such as just
+			// after the previous one succeeded, fails that step, still
+			// retryable, so an operator can retry the run instead of meeting
+			// only blocked steps. A lost lease writes nothing either way, and
+			// a step no longer pending falls back to the plain settlement.
+			if status == "failed" && next > 0 && e.Store.FailWorkflowRetryWait(context.Background(), lease, next, code, e.Clock().UTC()) == nil {
+				return
 			}
-			_ = e.Store.FinishWorkflowRun(context.Background(), lease, status, code, e.Clock().UTC())
+		}
+		// A run whose lease is lost belongs to its next owner.
+		if err := e.Store.FinishWorkflowRun(context.Background(), lease, status, code, e.Clock().UTC()); err != nil && !errors.Is(err, sqlite.ErrLeaseLost) {
+			oplog.Failure("workflow run not settled", err, "run", run.ID, "workflow", run.WorkflowID)
 		}
 	}()
 	partial := false
 	completed, tolerated := 0, 0
 	toleratedCode := ""
-	for _, step := range run.Steps {
-		if step.Status == "succeeded" {
-			completed++
-			continue
+	// sources counts the run's source reads and sourceFailed those whose
+	// failure was tolerated: a run whose every read failed is failed, even
+	// when the processing steps after them completed.
+	sources, sourceFailed := 0, 0
+	sourceCode := ""
+	tolerateSource := func(stepID, code string) {
+		if isSourceStep(stepID) {
+			sources++
+			sourceFailed++
+			sourceCode = code
 		}
-		if step.Status == "partial" {
-			partial = true
+	}
+	for _, step := range run.Steps {
+		if step.Status == "succeeded" || step.Status == "partial" {
+			partial = partial || step.Status == "partial"
 			completed++
+			if isSourceStep(step.StepID) {
+				sources++
+			}
 			continue
 		}
 		// A manual fetch reads only through the method it names, so its failure
@@ -294,8 +343,10 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 			if step.ErrorCode != nil && *step.ErrorCode != "" {
 				toleratedCode = *step.ErrorCode
 			}
+			tolerateSource(step.StepID, toleratedCode)
 			continue
 		}
+		next = step.ID
 		success := false
 		for attempt := 1; attempt <= e.MaxAttempts; attempt++ {
 			if ctx.Err() != nil {
@@ -335,9 +386,10 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 				captureCtx := sourcecapture.WithExecution(ctx, recorder, sourcecapture.Execution{
 					RunID: run.ID, WorkflowID: run.WorkflowID, StepID: step.StepID, Attempt: num,
 				})
-				out, execErr = e.Steps.Execute(captureCtx, input)
+				out, execErr = e.executeStep(captureCtx, input)
 			}
 			stopStatus := ""
+			cause := execErr
 			if ctx.Err() != nil {
 				var stopCode string
 				stopStatus, stopCode = stopOutcome(ctx)
@@ -360,13 +412,17 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 				// A run stopped by its time limit or a lost lease is not tried again
 				// here, but an operator may retry the step.
 				retryable := retry || stopStatus == "failed"
+				logAttempt(run, step.StepID, num, outStatus, code, retryable, cause)
 				if err = e.Store.FinishWorkflowStep(finishCtx, lease, step.ID, num, sqlite.WorkflowOutcome{Status: outStatus, Code: code, Retryable: retryable}, retry && attempt < e.MaxAttempts, e.Clock().UTC()); err != nil {
 					return nil, err
 				}
 				if (!retry || attempt == e.MaxAttempts) && outStatus == "failed" && tolerate {
 					e.record(run.ID, step.StepID, map[string]any{"error": code})
 					tolerated++
-					toleratedCode = code
+					// A run keeps an error category, not a source's own code,
+					// which its step's result records.
+					toleratedCode = runCode(execErr)
+					tolerateSource(step.StepID, toleratedCode)
 					success = true
 					break
 				}
@@ -378,13 +434,26 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 					return e.Store.GetWorkflowRun(context.Background(), run.ID)
 				}
 				// The next attempt waits, so it does not meet the same rate
-				// limit at once; a stop during the wait ends the run as usual.
+				// limit at once.
 				wait := time.NewTimer(e.RetryDelay)
 				select {
 				case <-ctx.Done():
 				case <-wait.C:
 				}
 				wait.Stop()
+				// The step is pending again, so a stop during the wait would
+				// leave it blocked with nothing an operator can retry. The time
+				// limit fails it, still retryable, together with the run; a lost
+				// lease writes nothing, and a cancellation ends the run as usual.
+				if ctx.Err() != nil {
+					if stopped, stopCode := stopOutcome(ctx); stopped == "failed" {
+						if err = e.Store.FailWorkflowRetryWait(context.Background(), lease, step.ID, stopCode, e.Clock().UTC()); err != nil {
+							return nil, err
+						}
+						finished = true
+						return e.Store.GetWorkflowRun(context.Background(), run.ID)
+					}
+				}
 				continue
 			}
 			if out.Status == "" {
@@ -394,9 +463,13 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 				return nil, err
 			}
 			e.record(run.ID, step.StepID, out.Result)
+			if out.Status == "failed" || out.Status == "blocked" {
+				logAttempt(run, step.StepID, num, out.Status, out.Status, false, reported(out.Result))
+			}
 			if out.Status == "failed" && tolerate {
 				tolerated++
 				toleratedCode = "permanent"
+				tolerateSource(step.StepID, toleratedCode)
 				success = true
 				break
 			}
@@ -416,6 +489,9 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 				partial = true
 			}
 			completed++
+			if isSourceStep(step.StepID) {
+				sources++
+			}
 			success = true
 			break
 		}
@@ -425,18 +501,88 @@ func (e *Executor) ExecuteRun(ctx context.Context, run *Run) (*Run, error) {
 			return run, nil
 		}
 	}
+	next = 0
 	finalStatus, finalCode := "succeeded", ""
 	if partial || tolerated > 0 {
 		finalStatus = "partial"
 	}
-	if tolerated > 0 && completed == 0 {
+	switch {
+	case tolerated > 0 && completed == 0:
 		finalStatus, finalCode = "failed", toleratedCode
+	case sources > 0 && sourceFailed == sources:
+		// Reconcile and the processing steps work on what is already stored;
+		// their completion does not make a run whose reads all failed partial.
+		finalStatus, finalCode = "failed", sourceCode
 	}
 	if err = e.Store.FinishWorkflowRun(ctx, lease, finalStatus, finalCode, e.Clock().UTC()); err != nil {
 		return nil, err
 	}
 	finished = true
 	return e.Store.GetWorkflowRun(context.Background(), run.ID)
+}
+
+// executeStep runs one attempt. A panic fails the attempt like an
+// unclassified error, which is not retried, so the run's tolerance and
+// settlement apply. The attempt's own context ends with it: a panic that
+// skipped a rows or transaction close still returns the store's connection.
+func (e *Executor) executeStep(ctx context.Context, in StepInput) (AttemptResult, error) {
+	attempt, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var out AttemptResult
+	err := oplog.Protect(func() error {
+		var stepErr error
+		out, stepErr = e.Steps.Execute(attempt, in)
+		return stepErr
+	})
+	return out, err
+}
+
+// logAttempt writes the server log's record of an attempt that did not
+// succeed: the code as the step gave it, which the run history may reduce to
+// internal, and the cause no response shows. A source's refusal is a warning;
+// an unclassified or storage failure is an error. A cancelled attempt is not
+// a failure, unless it panicked.
+func logAttempt(run *Run, step string, attempt int, status, code string, retryable bool, cause error) {
+	attrs := []any{"run", run.ID, "workflow", run.WorkflowID, "step", step, "attempt", attempt, "code", code, "retryable", retryable}
+	if _, panicked := fault.As[*oplog.Panic](cause); panicked {
+		oplog.Failure("workflow step panicked", cause, attrs...)
+		return
+	}
+	if status == "cancelled" {
+		return
+	}
+	level := slog.LevelWarn
+	var failure *StepError
+	if code == "internal" || (errors.As(cause, &failure) && failure.Category == ErrSchema) {
+		level = slog.LevelError
+	}
+	slog.Log(context.Background(), level, "workflow step failed", append(attrs, oplog.Cause(cause))...)
+}
+
+// reported is the cause of a step that recorded its failure in its result
+// instead of returning it: the controlled codes the console shows.
+func reported(result map[string]any) error {
+	for _, key := range []string{"error", "errors"} {
+		if value, ok := result[key]; ok {
+			return fmt.Errorf("%v", value)
+		}
+	}
+	return nil
+}
+
+// runCode is the error category a run records for a tolerated step error.
+func runCode(err error) string {
+	var se *StepError
+	if errors.As(err, &se) && se.Category != "" {
+		return string(se.Category)
+	}
+	return "internal"
+}
+
+// isSourceStep reports a step that reads a source on a timer: x, x_related,
+// youtube, bilibili, bilibili_dynamics or shop.
+func isSourceStep(stepID string) bool {
+	return slices.Contains(sqlite.ScheduleSources, stepID)
 }
 
 // errLeaseLost is the cause of a run context stopped because another owner

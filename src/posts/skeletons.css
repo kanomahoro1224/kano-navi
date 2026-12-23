@@ -1,0 +1,55 @@
+/*
+ * /posts: the stand-ins for the rail, the account button and the timeline
+ * while the page's first reads load. They take their sizes from the parts
+ * they stand for; this file only draws the bars, portraits and pictures.
+ */
+
+/* A bar keeps its line's height and draws a thinner stroke in the middle. */
+.posts-skeleton-bar {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.posts-skeleton-bar::after {
+  position: absolute;
+  inset: 0;
+  height: 0.8em;
+  margin-block: auto;
+  border-radius: 999px;
+  content: "";
+}
+
+.posts-skeleton-bar::after,
+.posts-skeleton-portrait,
+.posts-skeleton-media {
+  background: linear-gradient(
+    90deg,
+    var(--sunken),
+    color-mix(in oklab, hsl(var(--muted)) 40%, transparent),
+    var(--sunken)
+  );
+  background-size: 200% 100%;
+  animation: placeholder-shine 1.4s ease-in-out infinite;
+}
+
+.posts-skeleton-portrait {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.posts-skeleton-media {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+}
+
+/* Overlapping faces stay apart, as translucent fills would show through. */
+.posts-account-trigger.is-skeleton .posts-account-face {
+  background: hsl(var(--background));
+}
+
+:is(.posts-rail, .posts-month, .posts-account-trigger).is-skeleton {
+  pointer-events: none;
+}

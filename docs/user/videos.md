@@ -44,11 +44,11 @@ reservations and live streams always open on YouTube. A bilibili-only video
 opens on bilibili; a bilibili live replay is a stream archive, and a new
 bilibili upload appears once the board knows whether it is a replay. Video titles appear in
 your content language when a translation is available, followed by a
-translation mark that is lit while the translation shows; select it to see
-the original wording and again to bring the translation back. The mark says
-where the translation came from: a translate icon with **AI** for an AI
-translation, with the YouTube or bilibili logo for a translation the platform
-provides, and alone for one written by the board's editor.
+translation mark; select it to see the original wording, which strikes the mark
+through, and again to bring the translation back. The mark says where the
+translation came from: **AI** for an AI translation, a translate icon with the
+YouTube or bilibili logo for a translation the platform provides, and that icon
+alone for one written by the board's editor.
 
 A video that not everyone can watch says so beside its labels: **Members
 only** in green, as on YouTube, or a grey **Private** or **Removed**. A

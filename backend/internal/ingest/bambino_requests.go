@@ -130,13 +130,7 @@ func conversationOf(event eventRequest) string {
 // (quote-shaped) under in_reply_to / raw. Thin id+handle alone returns nil.
 func replyParentOf(event eventRequest) *sqlite.BambinoReplyParent {
 	statusID, handle := replyToOf(event)
-	var parent *sqlite.BambinoReplyParent
-	if event.InReplyTo != nil {
-		// no full body on the typed field today; fall through to raw
-	}
-	if nested := nestedParentFromRaw(event.Raw); nested != nil {
-		parent = nested
-	}
+	parent := nestedParentFromRaw(event.Raw)
 	if parent == nil {
 		return nil
 	}

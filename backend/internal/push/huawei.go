@@ -1,9 +1,7 @@
-// Package push delivers update notifications to HarmonyOS devices through
-// Huawei Push Kit.
+// Package push delivers content updates to app installations and browsers.
 //
-// It speaks the v3 REST API: HarmonyOS 5 and later reject the OAuth 2.0 client
-// credentials the older endpoints accepted, so the bearer credential is a
-// PS256 JWT signed by an AGC service account key.
+// Huawei's v3 (HarmonyOS) and v2 (Android) notification APIs share an AGC
+// service account and accept its PS256 JWT as the bearer credential.
 package push
 
 import (
@@ -23,6 +21,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -62,6 +61,10 @@ type ServiceAccount struct {
 // the recipient's language: the sender picks the wording, this package only
 // carries it.
 type Notification struct {
+	EventID string
+	Seq     int64
+	// Set on the Android copy only. HarmonyOS keeps the v3 notification.
+	androidCategory Category
 	// Title is the bold first line of the shade entry.
 	Title string
 	// Body is the second line; keep it to one sentence.
@@ -125,10 +128,7 @@ func New(options Options) (*Client, error) {
 	if category == "" {
 		category = "SUBSCRIPTION"
 	}
-	client := options.Client
-	if client == nil {
-		client = &http.Client{Timeout: 15 * time.Second}
-	}
+	client := vendorHTTP(options.Client)
 	now := options.Now
 	if now == nil {
 		now = time.Now
@@ -203,7 +203,11 @@ func (c *Client) Send(ctx context.Context, notification Notification, tokens []s
 			stale = append(stale, tokens[start:end]...)
 			continue
 		}
-		stale = append(stale, rejected...)
+		for _, invalid := range rejected {
+			if slices.Contains(tokens[start:end], invalid) {
+				stale = append(stale, invalid)
+			}
+		}
 		if err != nil {
 			return stale, err
 		}
@@ -216,12 +220,39 @@ func (c *Client) sendBatch(ctx context.Context, notification Notification, categ
 	if err != nil {
 		return nil, err
 	}
-	// Push Kit answers 80100003 ("Illegal payload, body cannot be null") to a
-	// notification without a body, and the whole batch is lost with it, so a
-	// body is always sent: the title stands in when the update has no wording.
+	// Push Kit rejects a whole batch when the notification body is blank.
 	titleText, bodyText := clip(notification.Title, 100), clip(notification.Body, 300)
 	if strings.TrimSpace(bodyText) == "" {
 		bodyText = titleText
+	}
+	if notification.androidCategory != "" {
+		notification.Title, notification.Body = titleText, bodyText
+		data, err := json.Marshal(notification.data(notification.androidCategory))
+		if err != nil {
+			return nil, err
+		}
+		payload, err := json.Marshal(map[string]any{
+			"validate_only": c.test,
+			"message": map[string]any{
+				"token": tokens, "data": string(data),
+				"notification": map[string]string{"title": titleText, "body": bodyText},
+				"android": map[string]any{
+					"category": category,
+					"ttl":      "86400s",
+					"notification": map[string]any{
+						// Open the launcher activity with the data keys as extras.
+						"click_action":    map[string]int{"type": 3},
+						"foreground_show": false,
+						"notify_id":       notification.Notify,
+						"channel_id":      "kano_push_updates",
+					},
+				},
+			},
+		})
+		if err != nil {
+			return nil, err
+		}
+		return c.post(ctx, "https://push-api.cloud.huawei.com/v2/", token, payload)
 	}
 	payload, err := json.Marshal(map[string]any{
 		"payload": map[string]any{
@@ -253,13 +284,19 @@ func (c *Client) sendBatch(ctx context.Context, notification Notification, categ
 	if err != nil {
 		return nil, err
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, ProjectBase+c.account.ProjectID+"/messages:send", bytes.NewReader(payload))
+	return c.post(ctx, ProjectBase, token, payload)
+}
+
+func (c *Client) post(ctx context.Context, base, token string, payload []byte) ([]string, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, base+c.account.ProjectID+"/messages:send", bytes.NewReader(payload))
 	if err != nil {
 		return nil, err
 	}
 	request.Header.Set("Content-Type", "application/json; charset=utf-8")
 	request.Header.Set("Authorization", "Bearer "+token)
-	request.Header.Set("push-type", "0")
+	if base == ProjectBase {
+		request.Header.Set("push-type", "0")
+	}
 	response, err := c.http.Do(request)
 	if err != nil {
 		return nil, fmt.Errorf("push send: %w", err)
@@ -288,7 +325,10 @@ func rejectedTokens(status int, body []byte) ([]string, error) {
 		log.Printf("kano-go: push kit answered http=200 with an unreadable body")
 		return nil, errors.New("push send: unreadable response")
 	}
-	log.Printf("kano-go: push kit answered http=%d code=%s msg=%s requestId=%s", status, result.Code, result.Message, result.RequestID)
+	log.Printf("kano-go: push kit answered http=%d code=%s requestId=%s", status, result.Code, result.RequestID)
+	if status != http.StatusOK {
+		return nil, fmt.Errorf("push send: HTTP %d", status)
+	}
 	switch result.Code {
 	case "80000000", "80000001":
 		// Accepted. Per-token rejections arrive at the receipt server, not
@@ -296,8 +336,15 @@ func rejectedTokens(status int, body []byte) ([]string, error) {
 		return nil, nil
 	case "80300007":
 		return nil, errAllTokensInvalid
+	case "80100000":
+		var partial struct {
+			Illegal []string `json:"illegal_tokens"`
+		}
+		if json.Unmarshal([]byte(result.Message), &partial) == nil && len(partial.Illegal) > 0 {
+			return partial.Illegal, nil
+		}
 	}
-	return nil, fmt.Errorf("push send: %s %s", result.Code, result.Message)
+	return nil, fmt.Errorf("push send: HTTP %d code %s", status, result.Code)
 }
 
 // errAllTokensInvalid marks a batch Huawei refused because none of its tokens

@@ -6,7 +6,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/yexca/kano-navi/backend/internal/fault"
 	"github.com/yexca/kano-navi/backend/internal/mediadownload"
+	"github.com/yexca/kano-navi/backend/internal/oplog"
 	bilisource "github.com/yexca/kano-navi/backend/internal/source/bilibili"
 	"github.com/yexca/kano-navi/backend/internal/source/history"
 	"github.com/yexca/kano-navi/backend/internal/source/niconico"
@@ -106,7 +108,7 @@ func (s *SourceSteps) Execute(ctx context.Context, in StepInput) (AttemptResult,
 	}
 	if in.StepID == "x" || in.StepID == sqlite.XRelatedStep || in.StepID == "youtube" || in.StepID == "live" {
 		if err := s.applySettings(ctx); err != nil {
-			return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+			return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 		}
 	}
 	// Source chains, step runs, full syncs and scans carry no window and read each
@@ -134,14 +136,14 @@ func (s *SourceSteps) Execute(ctx context.Context, in StepInput) (AttemptResult,
 			// No account answered: like an incremental read, the source is
 			// unavailable, so the step is tried again and an operator may retry.
 			if out.Status == "failed" {
-				return AttemptResult{}, NewStepError("x_source_failed", ErrDependency)
+				return AttemptResult{}, NewStepError("x_source_failed", ErrDependency).Because(reported(out.Result))
 			}
 			refreshed, refreshErr := s.X.Refresh(ctx)
 			if ctx.Err() != nil {
 				return AttemptResult{}, NewStepError("cancelled", ErrCancelled)
 			}
 			if refreshErr != nil {
-				return AttemptResult{}, NewStepError("x_source_write_failed", ErrSchema)
+				return AttemptResult{}, NewStepError("x_source_write_failed", ErrSchema).Because(refreshErr)
 			}
 			if refreshed > 0 {
 				if out.Result == nil {
@@ -218,7 +220,7 @@ func (s *SourceSteps) Execute(ctx context.Context, in StepInput) (AttemptResult,
 		if ctx.Err() != nil {
 			return AttemptResult{}, NewStepError("cancelled", ErrCancelled)
 		}
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	case "variants":
 		if s.Variants == nil {
 			break
@@ -232,10 +234,7 @@ func (s *SourceSteps) Execute(ctx context.Context, in StepInput) (AttemptResult,
 		case in.StepID == "schedule" && s.Schedule != nil:
 			status, counts, err = s.Schedule.RunSchedule(ctx)
 		case in.StepID == "translate" && s.Translate != nil:
-			status, counts, err = s.Translate.RunTranslate(ctx)
-			if s.AfterTranslate != nil {
-				s.AfterTranslate(ctx)
-			}
+			status, counts, err = s.runTranslate(ctx)
 		default:
 			return AttemptResult{}, NewStepError("capability_not_migrated", ErrBlocked)
 		}
@@ -243,7 +242,7 @@ func (s *SourceSteps) Execute(ctx context.Context, in StepInput) (AttemptResult,
 			return AttemptResult{}, NewStepError("cancelled", ErrCancelled)
 		}
 		if err != nil {
-			return AttemptResult{}, NewStepError("permanent", ErrPermanent)
+			return AttemptResult{}, NewStepError("permanent", ErrPermanent).Because(err)
 		}
 		if counts == nil {
 			counts = map[string]any{}
@@ -268,7 +267,7 @@ func (s *SourceSteps) Execute(ctx context.Context, in StepInput) (AttemptResult,
 			if ctx.Err() != nil {
 				return AttemptResult{}, NewStepError("cancelled", ErrCancelled)
 			}
-			return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+			return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 		}
 		// Video merges have their own flat counts, which the console lists.
 		return AttemptResult{Status: "succeeded", Result: map[string]any{
@@ -314,8 +313,11 @@ func (s *SourceSteps) makeVariants(ctx context.Context) (AttemptResult, error) {
 		if ctx.Err() != nil {
 			return AttemptResult{}, NewStepError("cancelled", ErrCancelled)
 		}
+		if _, panicked := fault.As[*oplog.Panic](err); panicked {
+			return AttemptResult{}, err
+		}
 		if err != nil {
-			return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+			return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 		}
 		total.Attempted += result.Attempted
 		total.Made += result.Made
@@ -344,7 +346,7 @@ func (s *SourceSteps) makeVariants(ctx context.Context) (AttemptResult, error) {
 func (s *SourceSteps) youtubeRecent(ctx context.Context, in StepInput) (AttemptResult, error) {
 	state, err := s.Store.YoutubeRecentState(ctx, s.Youtube.Options.ChannelID)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	youtube, listings := s.youtubeFor(in.Chain)
 	result, err := youtube.FetchUploads(ctx, state, youtubeList(in, listings))
@@ -369,12 +371,14 @@ func (s *SourceSteps) youtubeRecent(ctx context.Context, in StepInput) (AttemptR
 		// Saving only the queue leaves cursors and snapshots alone; a failed
 		// save does not change the step's failure.
 		if len(result.Queue) > 0 {
-			_ = s.Store.SaveYoutubeQueue(ctx, s.Youtube.Options.ChannelID, result.Queue)
+			if saveErr := s.Store.SaveYoutubeQueue(ctx, s.Youtube.Options.ChannelID, result.Queue); saveErr != nil {
+				oplog.Failure("youtube detail queue not saved", saveErr, "run", in.RunID)
+			}
 		}
-		return AttemptResult{}, NewStepError(string(category), category)
+		return AttemptResult{}, NewStepError(string(category), category).Because(err)
 	}
-	if s.Store.WriteYoutubeRecent(ctx, s.Youtube.Options.ChannelID, result) != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+	if err := s.Store.WriteYoutubeRecent(ctx, s.Youtube.Options.ChannelID, result); err != nil {
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	status := "succeeded"
 	if len(result.Errors) > 0 {
@@ -458,11 +462,11 @@ func (s *SourceSteps) bilibiliRecent(ctx context.Context, in StepInput) (Attempt
 	account := s.Bilibili.Options.Account
 	state, err := s.Store.BilibiliState(ctx, account)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	state, login, err := s.bilibiliLogin(ctx, account, state)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	chain := sqlite.DefaultSourceChain("bilibili")
 	if in.Chain != nil {
@@ -478,7 +482,7 @@ func (s *SourceSteps) bilibiliRecent(ctx context.Context, in StepInput) (Attempt
 	}
 	changed, err := s.Store.WriteBilibiliRecent(ctx, account, result)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	counts := withLogin(map[string]any{"count": len(result.Videos), "videos": len(result.Videos), "requested": result.Requested, "changed": changed}, login)
 	if result.Listing != "" {
@@ -511,11 +515,11 @@ func (s *SourceSteps) bilibiliDynamics(ctx context.Context, in StepInput) (Attem
 	account := s.Bilibili.Options.Account
 	state, err := s.Store.BilibiliState(ctx, account)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	state, login, err := s.bilibiliLogin(ctx, account, state)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	chain := sqlite.DefaultSourceChain(sqlite.BilibiliDynamicsSource)
 	if in.Chain != nil {
@@ -531,7 +535,7 @@ func (s *SourceSteps) bilibiliDynamics(ctx context.Context, in StepInput) (Attem
 	}
 	changed, err := s.Store.WriteBilibiliDynamics(ctx, account, dynamics)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	counts := withLogin(map[string]any{"count": len(dynamics.Dynamics), "posts": len(dynamics.Dynamics), "videos": len(dynamics.Uploads), "requested": dynamics.Requested, "changed": changed}, login)
 	if dynamics.Listing != "" {
@@ -568,11 +572,11 @@ func (s *SourceSteps) bilibiliDynamics(ctx context.Context, in StepInput) (Attem
 func (s *SourceSteps) shopSales(ctx context.Context, in StepInput) (AttemptResult, error) {
 	state, err := s.Store.ShopState(ctx)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	stored, err := s.Store.ShopSales(ctx)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	// The shop's only window is the whole catalog (history.MethodCatalog).
 	all := in.Window != nil
@@ -590,7 +594,7 @@ func (s *SourceSteps) shopSales(ctx context.Context, in StepInput) (AttemptResul
 	}
 	changed, err := s.Store.WriteShopRead(ctx, result)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	counts := map[string]any{"count": len(result.Sales), "sales": len(result.Sales), "listed": result.Listed, "candidates": result.Candidates,
 		"requested": result.Requested, "collections": result.Collections, "changed": changed, "signed": result.Signed}
@@ -656,7 +660,7 @@ func (s *SourceSteps) bilibiliLive(ctx context.Context) (map[string]any, string,
 	now := s.Bilibili.Now()
 	settings, err := s.Store.LiveProbeSettings(ctx)
 	if err != nil {
-		return nil, "", NewStepError("schema_failure", ErrSchema)
+		return nil, "", NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	if !settings.BilibiliEnabled {
 		return nil, "", nil
@@ -664,7 +668,7 @@ func (s *SourceSteps) bilibiliLive(ctx context.Context) (map[string]any, string,
 	account := s.Bilibili.Options.Account
 	plan, err := s.Store.BilibiliLivePlan(ctx, account, now, settings)
 	if err != nil {
-		return nil, "", NewStepError("schema_failure", ErrSchema)
+		return nil, "", NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	if now.Before(plan.DueAt) {
 		return nil, "", nil
@@ -679,7 +683,7 @@ func (s *SourceSteps) bilibiliLive(ctx context.Context) (map[string]any, string,
 	}
 	changed, err := s.Store.WriteBilibiliLive(ctx, account, state)
 	if err != nil {
-		return nil, "", NewStepError("schema_failure", ErrSchema)
+		return nil, "", NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	// The answer names the account's current face, which joins its account
 	// avatars like an X author's image; the media step downloads it and an
@@ -690,6 +694,7 @@ func (s *SourceSteps) bilibiliLive(ctx context.Context) (map[string]any, string,
 	if checkErr == nil && state.Room.Face != "" {
 		if _, _, err = s.Store.RecordAccountAvatarURL(ctx, "bilibili", account, sqlite.AccountAvatarOriginSync, state.Room.Face, false); err != nil && !errors.Is(err, sqlite.ErrAccountAvatarInvalid) {
 			avatarFailed = true
+			oplog.Failure("bilibili account avatar not recorded", err)
 		}
 	}
 	counts["requested"], counts["live"], counts["changed"] = 1, checkErr == nil && state.Room.LiveStatus == bilisource.RoomLive, changed
@@ -714,7 +719,7 @@ func (s *SourceSteps) youtubeLive(ctx context.Context, in StepInput) (AttemptRes
 	}
 	settings, err := s.Store.LiveProbeSettings(ctx)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	if !settings.Enabled {
 		// The operator turned the YouTube part off: no YouTube request, even
@@ -723,7 +728,7 @@ func (s *SourceSteps) youtubeLive(ctx context.Context, in StepInput) (AttemptRes
 	}
 	targets, err := s.Store.LiveProbeTargets(ctx, now, settings)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	candidates := []ytsource.Video{}
 	for _, target := range targets {
@@ -742,7 +747,7 @@ func (s *SourceSteps) youtubeLive(ctx context.Context, in StepInput) (AttemptRes
 	}
 	changed, err := s.Store.WriteYoutubeLive(ctx, result)
 	if err != nil {
-		return AttemptResult{}, NewStepError("schema_failure", ErrSchema)
+		return AttemptResult{}, NewStepError("schema_failure", ErrSchema).Because(err)
 	}
 	live := 0
 	for _, v := range result.Videos {
@@ -765,4 +770,12 @@ func (s *SourceSteps) youtubeLive(ctx context.Context, in StepInput) (AttemptRes
 		return AttemptResult{Status: "failed", Result: counts}, nil
 	}
 	return AttemptResult{Status: "partial", Result: counts}, nil
+}
+
+func (s *SourceSteps) runTranslate(ctx context.Context) (string, map[string]any, error) {
+	status, counts, err := s.Translate.RunTranslate(ctx)
+	if s.AfterTranslate != nil {
+		s.AfterTranslate(ctx)
+	}
+	return status, counts, err
 }

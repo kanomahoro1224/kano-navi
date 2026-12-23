@@ -4,6 +4,7 @@ export const postMessages = {
   "zh-CN": {
     "media.unavailable": "图片暂不可用",
     "error.api": "暂时无法连接本地 API，页面保留当前内容。",
+    "error.more": "未能读取更多内容。",
     "common.retry": "重试",
     "common.refreshing": "读取中",
     "common.timezoneShort": "JST",
@@ -19,6 +20,7 @@ export const postMessages = {
     "feed.replyingTo": ({ handle }: { handle: any }) => `回复 @${handle}`,
     "feed.replyingToPost": "回复",
     "feed.empty": ({ days }: { days: any }) => `最近 ${days} 天没有新的动态。`,
+    "feed.unavailable": "动态暂时无法读取。",
     "feed.lastSeen": "最近的一条",
     "feed.filter": "按账号筛选",
     "feed.likes": "喜欢",
@@ -34,6 +36,7 @@ export const postMessages = {
     "feed.openQuoteMedia": "查看引用动态的图片",
     "feed.archive": "历史动态",
 
+    "birthday.day": "鹿乃的生日",
     "feed.monthCount": ({ count }: { count: any }) => `共 ${count} 条`,
 
     "common.previousMonth": "上个月",
@@ -68,6 +71,7 @@ export const postMessages = {
     "media.unavailable": "画像は準備中です",
     "error.api":
       "ローカル API に接続できません。現在の表示内容はそのまま残ります。",
+    "error.more": "続きを読み込めませんでした。",
     "common.retry": "再試行",
     "common.refreshing": "読み込み中",
     "common.timezoneShort": "JST",
@@ -84,6 +88,7 @@ export const postMessages = {
     "feed.replyingToPost": "返信",
     "feed.empty": ({ days }: { days: any }) =>
       `直近 ${days} 日間の新しいポストはありません。`,
+    "feed.unavailable": "投稿を読み込めませんでした。",
     "feed.lastSeen": "最後のポスト",
     "feed.filter": "アカウントで絞り込む",
     "feed.likes": "いいね",
@@ -99,6 +104,7 @@ export const postMessages = {
     "feed.openQuoteMedia": "引用元の画像を開く",
     "feed.archive": "過去のポスト",
 
+    "birthday.day": "鹿乃さんの誕生日",
     "feed.monthCount": ({ count }: { count: any }) => `${count} 件`,
 
     "common.previousMonth": "前の月",
@@ -133,6 +139,7 @@ export const postMessages = {
     "media.unavailable": "Image not available yet",
     "error.api":
       "The local API is unreachable. The page keeps what it already shows.",
+    "error.more": "Could not load more.",
     "common.retry": "Retry",
     "common.refreshing": "Loading",
     "common.timezoneShort": "JST",
@@ -150,6 +157,7 @@ export const postMessages = {
     "feed.replyingToPost": "Reply",
     "feed.empty": ({ days }: { days: any }) =>
       `No new posts in the last ${days} days.`,
+    "feed.unavailable": "Posts could not be loaded.",
     "feed.lastSeen": "Most recent post",
     "feed.filter": "Filter by account",
     "feed.likes": "Likes",
@@ -165,6 +173,7 @@ export const postMessages = {
     "feed.openQuoteMedia": "Open quoted image",
     "feed.archive": "Past posts",
 
+    "birthday.day": "Kano’s birthday",
     "feed.monthCount": ({ count }: { count: any }) =>
       `${count} ${count === 1 ? "post" : "posts"}`,
 

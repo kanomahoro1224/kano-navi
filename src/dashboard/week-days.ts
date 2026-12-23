@@ -1,6 +1,13 @@
+import { isBirthday } from "../lib/birthday.ts"
+
+/** Whether a day keeps a row of its own even when it is empty. */
+export function standsAlone(key: string, todayKey: string) {
+  return key === todayKey || isBirthday(key)
+}
+
 /**
  * For each day of the week, how many empty days its row stands for in the
- * list layout: a run of two or more empty days (today never among them) is
+ * list layout: a run of two or more empty days (none that stands alone) is
  * one row, its first day counting the run and the rest 0; any other day is 1.
  */
 export function emptyRuns(empty: boolean[]): number[] {

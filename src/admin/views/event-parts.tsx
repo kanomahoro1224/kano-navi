@@ -8,14 +8,20 @@ import type { AdminEvent, EventInput } from "@/admin/types"
 import { Badge, Button, Loading, Modal } from "@/admin/ui"
 import { useAdmin, useResource } from "@/admin/use-admin-data"
 
+/** The longest cancellation reason the admin API accepts, in UTF-16 units. */
+export const cancellationReasonLimit = 500
+
 /** The writable fields of a stored event, for a save that keeps them. */
 export function eventToInput(event: AdminEvent): EventInput {
+  const sale = event.eventType === "sale"
   return {
     title: event.title,
     detail: event.detail || "",
     startsOn: event.startsOn,
     startsAt: event.startsAt || "",
     endsAt: event.endsAt || "",
+    // Only a sale has a close date; its close time falls on that date.
+    endsOn: sale ? event.endsOn || japanDay(event.endsAt) : "",
     timePrecision: event.startsAt ? event.timePrecision : undefined,
     eventType: event.eventType || "event",
     tag: event.tag || "",
@@ -30,6 +36,33 @@ export function eventToInput(event: AdminEvent): EventInput {
     platforms: event.platforms || [],
     cancellationStatus: event.cancellationStatus,
     cancellationReason: event.cancellationReason || "",
+  }
+}
+
+/** Text cut to the reason limit, never inside a surrogate pair. */
+function fitReason(text: string) {
+  const trimmed = text.trim()
+  if (trimmed.length <= cancellationReasonLimit) return trimmed
+  let end = cancellationReasonLimit
+  const last = trimmed.charCodeAt(end - 1)
+  if (last >= 0xd800 && last <= 0xdbff) end -= 1
+  return trimmed.slice(0, end).trimEnd()
+}
+
+/**
+ * A cancellation decision as a save of the whole entry: every writable
+ * field as stored, the decision and, for a confirmation, its reason within
+ * the API's limit.
+ */
+export function cancellationDecision(
+  event: AdminEvent,
+  status: "manual_confirmed" | "none",
+  reason = "",
+): EventInput {
+  return {
+    ...eventToInput(event),
+    cancellationStatus: status,
+    cancellationReason: status === "manual_confirmed" ? fitReason(reason) : "",
   }
 }
 

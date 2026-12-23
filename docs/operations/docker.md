@@ -17,7 +17,7 @@ Compose pulls `yexca/kano-navi:latest` from Docker Hub on each startup. A deploy
 directory needs only `docker-compose.yml` and `.env`; the `./data` directory
 is created when needed and mounted at `/app/data`, preserving SQLite and media
 across container replacement. Run the same command to apply an image update.
-Set `KANO_IMAGE=yexca/kano-navi:0.10.1` in `.env` to pin the release,
+Set `KANO_IMAGE=yexca/kano-navi:0.11.0` in `.env` to pin the release,
 and use `KANO_PORT` to change the default host port of `7657`. The container
 listens on `7657`; the default public address is `http://localhost:7657`.
 To use the equivalent GHCR image, set
@@ -45,6 +45,20 @@ and forward `X-Forwarded-Proto: https` so session cookies receive `Secure`.
 Same-origin browser mutations work even if the proxy rewrites Host. Clients
 without Fetch Metadata need the original public Host and forwarded protocol
 to match any supplied `Origin`.
+
+Have the proxy append the client's address to `X-Forwarded-For` (nginx's
+`$proxy_add_x_forwarded_for`; Caddy and Traefik set it by default) and set
+`ADMIN_TRUSTED_PROXIES` to the address the server sees the proxy connect
+from, so the [failed-login limit](security.md#admin-authentication) counts
+each client apart. Without it every login arrives from the proxy and shares
+one limit: anyone's wrong passwords then also refuse the operator's correct
+one for five minutes. A proxy on the host reaching the published port
+connects from the Compose network's gateway, which
+`docker network inspect <project>_default` shows, such as
+`ADMIN_TRUSTED_PROXIES=<gateway address>`; a proxy container on that network
+connects from its own address, so name the network's subnet. Publish the
+port on loopback only (`KANO_PORT=127.0.0.1:7657`) when the proxy runs on
+the host, so clients cannot bypass it.
 
 To enable the optional mainland China site suggestion, enter the provider name,
 provider website and mirror site, turn on the setting on `/admin` → Site, then configure the proxy to overwrite `CF-IPCountry`,
@@ -112,9 +126,10 @@ docker compose run --rm kano variants
 
 Back up `./data` as described in
 [Backup and recovery](database.md#backup-and-recovery) before starting a new
-image. The first start upgrades the snapshot in place and keeps every record,
-provider and manual decision; provider keys stay readable with the same
-`LLM_SECRETS_KEY`. To roll back, stop the service, restore the `./data` backup
+image. The first start upgrades the snapshot in place, after
+[backing up the database](database.md#backup-before-an-upgrade) beside itself,
+and keeps every record, provider and manual decision; provider keys stay
+readable with the same `LLM_SECRETS_KEY`. To roll back, stop the service, restore the `./data` backup
 taken before the upgrade, set `KANO_IMAGE` to the previous image tag and start
 it again. Only one service may own a snapshot at a time. Upgrade notes for
 each release are in the [release history](../history/index.md).

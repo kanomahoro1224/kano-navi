@@ -382,9 +382,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The shared translation mark, in the design's accent colour. */
+/*
+ * The shared translation mark as a pill in the design's accent colour, lit
+ * while the translations show: here one mark switches whole articles.
+ */
 .lb .translation-mark {
   margin: 0;
+  padding: 0 7px 0 5px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 10.5px;
+  line-height: 17px;
+  letter-spacing: 0;
 }
 
 .lb .translation-mark:hover,

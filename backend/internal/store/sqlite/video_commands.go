@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/yexca/kano-navi/backend/internal/fault"
 	ytsource "github.com/yexca/kano-navi/backend/internal/source/youtube"
 )
 
@@ -99,7 +100,7 @@ func (s *Store) SetVideoOverrides(ctx context.Context, id string, in VideoOverri
 			return AdminVideo{}, ErrVideoNotFound
 		}
 		if err != nil {
-			return AdminVideo{}, ErrUnavailable
+			return AdminVideo{}, fault.Wrap(ErrUnavailable, "", err)
 		}
 		known := false
 		for _, c := range choices {
@@ -112,7 +113,7 @@ func (s *Store) SetVideoOverrides(ctx context.Context, id string, in VideoOverri
 	stamp := workflowTime(now)
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return AdminVideo{}, ErrUnavailable
+		return AdminVideo{}, fault.Wrap(ErrUnavailable, "", err)
 	}
 	defer tx.Rollback()
 	var source string
@@ -123,7 +124,7 @@ func (s *Store) SetVideoOverrides(ctx context.Context, id string, in VideoOverri
 		return AdminVideo{}, ErrVideoNotFound
 	}
 	if err != nil {
-		return AdminVideo{}, ErrUnavailable
+		return AdminVideo{}, fault.Wrap(ErrUnavailable, "", err)
 	}
 	// A Bilibili upload is an upload or a live replay; it has no premieres.
 	if in.SetKind && in.Kind != nil && source == "bilibili" && *in.Kind != BilibiliFormUpload && *in.Kind != BilibiliFormStream {
@@ -166,18 +167,18 @@ func (s *Store) SetVideoOverrides(ctx context.Context, id string, in VideoOverri
 	}
 	if before != [6]sql.NullString{title, kind, media, hash, tag, availability} || shortBefore != short || workBefore != work {
 		if _, err = tx.ExecContext(ctx, `UPDATE videos SET manual_title=?,manual_kind=?,manual_thumbnail_media_id=?,manual_thumbnail_sha256=?,manual_is_short=?,manual_tag=?,manual_availability=?,manual_work=?,manual_updated_at=? WHERE id=?`, title, kind, media, hash, short, tag, availability, work, stamp, id); err != nil {
-			return AdminVideo{}, ErrUnavailable
+			return AdminVideo{}, fault.Wrap(ErrUnavailable, "", err)
 		}
 		// A corrected title of a merged upload is its video's translation.
 		if _, err = refreshMergeTranslations(ctx, tx, id, stamp); err != nil {
-			return AdminVideo{}, ErrUnavailable
+			return AdminVideo{}, fault.Wrap(ErrUnavailable, "", err)
 		}
 		if err = bumpRevision(ctx, tx, stamp); err != nil {
-			return AdminVideo{}, ErrUnavailable
+			return AdminVideo{}, fault.Wrap(ErrUnavailable, "", err)
 		}
 	}
-	if tx.Commit() != nil {
-		return AdminVideo{}, ErrUnavailable
+	if err := tx.Commit(); err != nil {
+		return AdminVideo{}, fault.Wrap(ErrUnavailable, "", err)
 	}
 	return s.AdminVideoByID(ctx, id)
 }
@@ -198,13 +199,13 @@ func (s *Store) RequestVideoRefresh(ctx context.Context, id string, now time.Tim
 		return AdminVideo{}, ErrVideoNotFound
 	}
 	if err != nil {
-		return AdminVideo{}, ErrUnavailable
+		return AdminVideo{}, fault.Wrap(ErrUnavailable, "", err)
 	}
 	if source != "youtube" {
 		return AdminVideo{}, ErrVideoInvalid
 	}
 	if _, err = s.db.ExecContext(ctx, `UPDATE videos SET refresh_requested_at=? WHERE id=?`, workflowTime(now), id); err != nil {
-		return AdminVideo{}, ErrUnavailable
+		return AdminVideo{}, fault.Wrap(ErrUnavailable, "", err)
 	}
 	return s.AdminVideoByID(ctx, id)
 }
@@ -214,29 +215,31 @@ const maxFollowUps = 10
 
 // youtubeRefreshWork reads the operator's open refresh requests and the
 // videos whose next follow-up check is due (ytsource.FollowUpDue), and adds
-// their rows to videos so a check keeps their stored publication time.
+// their rows to videos so a check keeps their stored publication time,
+// availability and premiere verdict.
 func (s *Store) youtubeRefreshWork(ctx context.Context, now time.Time, videos map[string]ytsource.Video) (refresh, followUps []string, err error) {
 	requested := workflowTime(now.Add(-refreshRequestTTL))
 	// A broadcast's end can be hours after its start, so the start bound is a
 	// day wider than the follow-up window.
 	window := workflowTime(now.Add(-ytsource.FollowUpWindow - 24*time.Hour))
-	rows, err := s.db.QueryContext(ctx, `SELECT v.id,v.title,COALESCE(v.published_at,''),COALESCE(v.scheduled_at,''),v.url,COALESCE(v.thumbnail_url,''),COALESCE(v.kind,''),v.is_upcoming,
+	rows, err := s.db.QueryContext(ctx, `SELECT v.id,v.title,COALESCE(v.published_at,''),COALESCE(v.scheduled_at,''),v.url,COALESCE(v.thumbnail_url,''),COALESCE(v.kind,''),v.is_upcoming,v.is_premiere,COALESCE(v.availability,''),
  COALESCE(v.live_checked_at,''),julianday(v.refresh_requested_at)>=julianday(?1),
  COALESCE((SELECT MAX(e.ends_at) FROM events e WHERE e.deleted_at IS NULL AND (e.id='youtube-'||v.id OR (e.source='youtube' AND e.source_item_id=v.id))),'')
  FROM videos v WHERE v.source='youtube' AND (julianday(v.refresh_requested_at)>=julianday(?1)
   OR (COALESCE(v.is_upcoming,0)=0 AND julianday(COALESCE(v.scheduled_at,v.published_at))>=julianday(?2)))
  ORDER BY v.refresh_requested_at IS NULL,julianday(v.refresh_requested_at),julianday(COALESCE(v.scheduled_at,v.published_at)) DESC,v.id`, requested, window)
 	if err != nil {
-		return nil, nil, ErrUnavailable
+		return nil, nil, fault.Wrap(ErrUnavailable, "", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var v ytsource.Video
 		var checked, ended string
-		var wanted sql.NullBool
-		if rows.Scan(&v.ID, &v.Title, &v.PublishedAt, &v.ScheduledAt, &v.URL, &v.ThumbnailURL, &v.Kind, &v.IsUpcoming, &checked, &wanted, &ended) != nil {
-			return nil, nil, ErrUnavailable
+		var wanted, premiere sql.NullBool
+		if err := rows.Scan(&v.ID, &v.Title, &v.PublishedAt, &v.ScheduledAt, &v.URL, &v.ThumbnailURL, &v.Kind, &v.IsUpcoming, &premiere, &v.Availability, &checked, &wanted, &ended); err != nil {
+			return nil, nil, fault.Wrap(ErrUnavailable, "", err)
 		}
+		v.Premiere, v.PremiereKnown = premiere.Bool, premiere.Valid
 		anchor := firstInstant(ended, v.ScheduledAt, v.PublishedAt)
 		last, _ := time.Parse(time.RFC3339Nano, checked)
 		switch {
@@ -251,8 +254,8 @@ func (s *Store) youtubeRefreshWork(ctx context.Context, now time.Time, videos ma
 			videos[v.ID] = v
 		}
 	}
-	if rows.Err() != nil {
-		return nil, nil, ErrUnavailable
+	if err := rows.Err(); err != nil {
+		return nil, nil, fault.Wrap(ErrUnavailable, "", err)
 	}
 	return refresh, followUps, nil
 }

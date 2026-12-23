@@ -42,8 +42,11 @@ entry's `review` (see [Admin API](../admin-api/events.md#events)): the model sus
 its cancellation, or it is an uncertain addition. Its row's edge takes the
 colour, honey or lavender, and a note in the row names the reason; a
 suspected cancellation's note shows the model's evidence and confidence with
-Confirm cancelled (saving the evidence as the reason) and Not cancelled, and
-either note opens the entry's source posts below it. An uncertain addition
+Confirm cancelled (saving the evidence as the reason, cut to the reason's
+500-character limit) and Not cancelled, and either note opens the entry's
+source posts below it. Each cancellation decision, here and in the Review
+queue, saves the entry's other fields as stored, a sale's close date and
+time included. An uncertain addition
 is settled with the row's Confirm or delete.
 
 The list shows the entries or the schedule images. Its entries are grouped

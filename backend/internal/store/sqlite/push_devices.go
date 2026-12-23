@@ -6,11 +6,10 @@ import (
 	"time"
 )
 
-// PushDevice is one HarmonyOS device registered for Huawei Push Kit delivery.
-// Token is the push token Huawei issued; the service rotates it on reinstall
-// and after long inactivity, so the newest registration owns the row.
+// PushDevice is one installation. Android polling also works without a vendor token.
 type PushDevice struct {
 	Token      string
+	FCMToken   string
 	DeviceID   string
 	Platform   string
 	Locale     string
@@ -23,20 +22,24 @@ type PushDevice struct {
 	NotifyPost  bool
 }
 
-// RegisterPushDevice upserts a device and retires the same device's previous
-// token, so a rotated token cannot deliver a second copy of every update.
+// RegisterPushDevice keeps the two independently rotating tokens on one row.
+// An omitted token preserves the other transport while its SDK is unavailable.
 func (s *Store) RegisterPushDevice(ctx context.Context, device PushDevice) error {
 	if s == nil || s.db == nil || !s.writable {
 		return ErrUnavailable
 	}
 	device.Token = strings.TrimSpace(device.Token)
+	device.FCMToken = strings.TrimSpace(device.FCMToken)
 	device.DeviceID = strings.TrimSpace(device.DeviceID)
-	if device.Token == "" || device.DeviceID == "" {
+	platform := strings.ToLower(strings.TrimSpace(device.Platform))
+	if (device.Token == "" && platform != "android") || device.DeviceID == "" {
 		return ErrUnavailable
 	}
-	platform := strings.TrimSpace(device.Platform)
 	if platform == "" {
 		platform = "harmonyos"
+	}
+	if platform != "android" {
+		device.FCMToken = ""
 	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -45,17 +48,36 @@ func (s *Store) RegisterPushDevice(ctx context.Context, device PushDevice) error
 	}
 	defer tx.Rollback()
 
-	if _, err = tx.ExecContext(ctx, `DELETE FROM push_devices WHERE device_id=? AND token<>?`,
-		device.DeviceID, device.Token); err != nil {
-		return dbErr(err)
+	// SQLite permits multiple NULLs in this TEXT primary key. Never use a
+	// synthetic Huawei token for an FCM-only or polling-only installation.
+	if device.Token != "" {
+		if _, err = tx.ExecContext(ctx, `UPDATE push_devices SET token=NULL WHERE token=? AND platform='android' AND device_id<>?`, device.Token, device.DeviceID); err != nil {
+			return dbErr(err)
+		}
+		if _, err = tx.ExecContext(ctx, `DELETE FROM push_devices WHERE token=? AND platform<>'android' AND device_id<>?`, device.Token, device.DeviceID); err != nil {
+			return dbErr(err)
+		}
+	}
+	if device.FCMToken != "" {
+		if _, err = tx.ExecContext(ctx, `UPDATE push_devices SET fcm_token=NULL WHERE fcm_token=? AND device_id<>?`, device.FCMToken, device.DeviceID); err != nil {
+			return dbErr(err)
+		}
 	}
 	now := ISOTime(time.Now())
-	if _, err = tx.ExecContext(ctx, `INSERT INTO push_devices(token,device_id,platform,locale,app_version,enabled,notify_live,notify_video,notify_post,created_at,updated_at,last_seen_at)
-VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
-ON CONFLICT(token) DO UPDATE SET device_id=excluded.device_id,platform=excluded.platform,locale=excluded.locale,app_version=excluded.app_version,enabled=excluded.enabled,notify_live=excluded.notify_live,notify_video=excluded.notify_video,notify_post=excluded.notify_post,updated_at=excluded.updated_at,last_seen_at=excluded.last_seen_at`,
-		device.Token, device.DeviceID, platform, nullable(device.Locale), nullable(device.AppVersion),
-		pushFlag(device.Enabled), pushFlag(device.NotifyLive), pushFlag(device.NotifyVideo), pushFlag(device.NotifyPost),
-		now, now, now); err != nil {
+	// Keep the subscription boundary across refreshes. Enabling a device
+	// starts at the current head, without replaying its time switched off.
+	if _, err = tx.ExecContext(ctx, `INSERT INTO push_devices(device_id,platform,created_at,updated_at,last_seen_at,enabled)
+SELECT ?,?,?,?,?,0 WHERE NOT EXISTS (SELECT 1 FROM push_devices WHERE device_id=?)`,
+		device.DeviceID, platform, now, now, now, device.DeviceID); err != nil {
+		return dbErr(err)
+	}
+	if _, err = tx.ExecContext(ctx, `UPDATE push_devices SET
+platform=?1, token=COALESCE(?2,CASE WHEN platform=?1 THEN token END),
+fcm_token=CASE WHEN ?1='android' THEN COALESCE(?3,fcm_token) END,
+push_since=CASE WHEN enabled=0 OR platform<>?1 THEN (SELECT COALESCE(MAX(seq),0) FROM push_events) ELSE push_since END,
+locale=?4,app_version=?5,enabled=?6,notify_live=?7,notify_video=?8,notify_post=?9,updated_at=?10,last_seen_at=?10
+WHERE device_id=?11`, platform, nullable(device.Token), nullable(device.FCMToken), nullable(device.Locale), nullable(device.AppVersion),
+		pushFlag(device.Enabled), pushFlag(device.NotifyLive), pushFlag(device.NotifyVideo), pushFlag(device.NotifyPost), now, device.DeviceID); err != nil {
 		return dbErr(err)
 	}
 	return tx.Commit()
@@ -68,7 +90,7 @@ func (s *Store) PushDevices(ctx context.Context) ([]PushDevice, error) {
 	if s == nil || s.db == nil {
 		return nil, ErrUnavailable
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT token,device_id,platform,COALESCE(locale,''),COALESCE(app_version,''),enabled,notify_live,notify_video,notify_post
+	rows, err := s.db.QueryContext(ctx, `SELECT COALESCE(token,''),COALESCE(fcm_token,''),device_id,platform,COALESCE(locale,''),COALESCE(app_version,''),enabled,notify_live,notify_video,notify_post
 FROM push_devices WHERE enabled=1 ORDER BY updated_at DESC`)
 	if err != nil {
 		return nil, dbErr(err)
@@ -77,7 +99,7 @@ FROM push_devices WHERE enabled=1 ORDER BY updated_at DESC`)
 	devices := []PushDevice{}
 	for rows.Next() {
 		var device PushDevice
-		if err = rows.Scan(&device.Token, &device.DeviceID, &device.Platform, &device.Locale, &device.AppVersion,
+		if err = rows.Scan(&device.Token, &device.FCMToken, &device.DeviceID, &device.Platform, &device.Locale, &device.AppVersion,
 			&device.Enabled, &device.NotifyLive, &device.NotifyVideo, &device.NotifyPost); err != nil {
 			return nil, dbErr(err)
 		}
@@ -98,7 +120,16 @@ func (s *Store) DeletePushDevices(ctx context.Context, tokens []string) error {
 	for _, token := range tokens {
 		args = append(args, token)
 	}
-	_, err := s.db.ExecContext(ctx, `DELETE FROM push_devices WHERE token IN (`+placeholders+`)`, args...)
+	if _, err := s.db.ExecContext(ctx, `UPDATE push_devices SET token=NULL WHERE platform='android' AND token IN (`+placeholders+`)`, args...); err != nil {
+		return dbErr(err)
+	}
+	_, err := s.db.ExecContext(ctx, `DELETE FROM push_devices WHERE platform<>'android' AND token IN (`+placeholders+`)`, args...)
+	return dbErr(err)
+}
+
+// ClearFCMToken matches the rejected value so a late response cannot undo rotation.
+func (s *Store) ClearFCMToken(ctx context.Context, token string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE push_devices SET fcm_token=NULL WHERE fcm_token=?`, token)
 	return dbErr(err)
 }
 
@@ -126,7 +157,7 @@ func (s *Store) AdminPushDevices(ctx context.Context) ([]AdminPushDevice, error)
 	if s == nil || s.db == nil {
 		return nil, ErrUnavailable
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT token,device_id,platform,COALESCE(locale,''),COALESCE(app_version,''),
+	rows, err := s.db.QueryContext(ctx, `SELECT COALESCE(token,''),device_id,platform,COALESCE(locale,''),COALESCE(app_version,''),
 enabled,notify_live,notify_video,notify_post,created_at,updated_at,last_seen_at
 FROM push_devices ORDER BY last_seen_at DESC`)
 	if err != nil {
@@ -152,7 +183,7 @@ func (s *Store) PushDeviceTokens(ctx context.Context, deviceID string) ([]string
 	if s == nil || s.db == nil {
 		return nil, ErrUnavailable
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT token FROM push_devices WHERE device_id=? ORDER BY updated_at DESC`, deviceID)
+	rows, err := s.db.QueryContext(ctx, `SELECT token FROM push_devices WHERE device_id=? AND token IS NOT NULL ORDER BY updated_at DESC`, deviceID)
 	if err != nil {
 		return nil, dbErr(err)
 	}

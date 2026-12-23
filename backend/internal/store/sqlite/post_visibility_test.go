@@ -43,7 +43,8 @@ func queryIDs(t *testing.T, db *sql.DB, query string, args ...any) []string {
 // post follows the pool's demotion instead of its kind. A status X no
 // longer has shows while the operator's setting shows such posts (as it
 // does when unset), unless it is an unlisted post whose wording opens with
-// another account's handle; a promoted one never shows. Nothing shows a
+// another account's handle; a promoted one, whether the post or its pooled
+// status carries the mark, never shows. Nothing shows a
 // soft-deleted post.
 func TestPostVisibilityFollowsUpstreamStateAndOperatorDecisions(t *testing.T) {
 	p := testutil.NewSnapshot(t)
@@ -88,6 +89,8 @@ func TestPostVisibilityFollowsUpstreamStateAndOperatorDecisions(t *testing.T) {
 		{"promoted-demoted", "promoted_at", at, "", false, false},
 		{"promoted-locked", "promoted_at", at, "", false, false},
 		{"promoted-demoted-shown", "promoted_at,shown_at", at + "," + at, "", true, true},
+		{"promoted-pool-gone", "promoted_at", at, "", false, false},
+		{"promoted-pool-gone-shown", "promoted_at,shown_at", at + "," + at, "", true, true},
 	}
 	for _, row := range rows {
 		text := row.text
@@ -101,8 +104,10 @@ func TestPostVisibilityFollowsUpstreamStateAndOperatorDecisions(t *testing.T) {
 		testutil.Exec(t, p, `INSERT INTO posts(`+columns+`) VALUES(`+values+`)`, row.id, text)
 	}
 	testutil.Exec(t, p, `INSERT INTO posts(id,source,account_handle,text,published_at,url) VALUES('bilibili-1','bilibili','1','wording',`+at+`,'https://www.bilibili.com/opus/1')`)
-	for id, columns := range map[string]string{"promoted-reply": "NULL,NULL", "promoted-gone": "NULL,NULL", "promoted-demoted": at + ",NULL", "promoted-locked": "NULL,'demote'", "promoted-demoted-shown": at + ",NULL"} {
-		testutil.Exec(t, p, `INSERT INTO x_statuses(id,author_handle,text,url,demoted_at,manual_decision,first_seen_at,updated_at) VALUES(?,'agency_synthetic','wording','https://x.com/agency_synthetic/status/1',`+columns+`,`+at+`,`+at+`)`, id)
+	// The pool records the deletions the reference archive found, which a
+	// promoted post shares.
+	for id, columns := range map[string]string{"promoted-reply": "NULL,NULL,NULL", "promoted-gone": "NULL,NULL,NULL", "promoted-demoted": at + ",NULL,NULL", "promoted-locked": "NULL,'demote',NULL", "promoted-demoted-shown": at + ",NULL,NULL", "promoted-pool-gone": "NULL,NULL," + at, "promoted-pool-gone-shown": "NULL,NULL," + at} {
+		testutil.Exec(t, p, `INSERT INTO x_statuses(id,author_handle,text,url,demoted_at,manual_decision,upstream_deleted_at,first_seen_at,updated_at) VALUES(?,'agency_synthetic','wording','https://x.com/agency_synthetic/status/1',`+columns+`,`+at+`,`+at+`)`, id)
 	}
 	for _, setting := range []string{"", "1", "0"} {
 		if setting != "" {

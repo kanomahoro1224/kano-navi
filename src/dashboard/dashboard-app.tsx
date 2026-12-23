@@ -15,8 +15,10 @@ import { usePageMeta } from "@/site/page-meta"
 import { SiteFooter, SiteHeader, SkipLink } from "@/site/site-shell"
 import { POST_WINDOW_DAYS, VIDEO_WINDOW_DAYS } from "./content"
 import { syncStateFor } from "./freshness"
+import { birthdayScene } from "./birthday"
 import {
   addDays,
+  dateKey,
   japanToday,
   localDateKey,
   monthStartOf,
@@ -31,6 +33,7 @@ import {
   useNow,
 } from "./use-dashboard"
 import { ArchiveDialog } from "./components/archive-dialog"
+import { BirthdayLead, BirthdayYears } from "./components/birthday"
 import { monthKeyOf } from "./components/month-picker"
 import { LinkDirectory } from "./components/link-directory"
 import { NowStage } from "./components/now-stage"
@@ -44,6 +47,7 @@ import {
 } from "./components/video-shelf"
 import { type VideoCategory, videoMonthKey } from "./video-groups"
 import { ScheduleMonth, WeekGuide } from "./components/week-guide"
+import { SectionBoundary } from "./components/section-boundary"
 import "./board.css"
 
 interface ViewerImage {
@@ -102,6 +106,7 @@ export function DashboardApp() {
     dashboard,
     snapshotVersion,
     isLoading,
+    isUnavailable,
     error,
     reload,
     calendar,
@@ -337,13 +342,17 @@ export function DashboardApp() {
   )
 
   const { profile, summary, meta } = dashboard
+  const today = dateKey(now)
+  const birthday = birthdayScene(now)
   const windowDays = meta.postWindowDays || POST_WINDOW_DAYS
   const syncState = syncStateFor(meta, now)
-  const counts = summary.counts || {
-    posts: dashboard.posts.length,
-    upcomingEvents: 0,
-    videos: dashboard.videos.length,
-  }
+  const counts = isUnavailable
+    ? null
+    : summary.counts || {
+        posts: dashboard.posts.length,
+        upcomingEvents: 0,
+        videos: dashboard.videos.length,
+      }
 
   return (
     <div className="site board" id="top">
@@ -354,88 +363,120 @@ export function DashboardApp() {
         {error ? (
           <div className="inline-alert board-alert" role="status">
             <WifiOff aria-hidden="true" />
-            <span>{t("error.api")}</span>
+            <span>{t(isUnavailable ? "error.unavailable" : "error.api")}</span>
             <button type="button" className="pill-button" onClick={refresh}>
               {t("common.retry")}
             </button>
           </div>
         ) : null}
-
-        <NowStage
-          profile={profile}
-          summary={summary}
-          projection={dashboard.projection}
-          liveNow={dashboard.liveNow}
-          resources={dashboard.resources}
-          counts={counts}
-          postWindowDays={windowDays}
-          videoWindowDays={VIDEO_WINDOW_DAYS}
-          syncState={syncState}
-          isLoading={isLoading}
-          locale={locale}
-          now={now}
-          t={t}
-          sales={(placement) => (
-            <SaleStrip
-              events={dashboard.events}
-              salesIds={dashboard.projection.sales}
-              placement={placement}
+        {birthday ? <BirthdayLead scene={birthday} now={now} t={t} /> : null}
+        <SectionBoundary resetKey={snapshotVersion} t={t}>
+          <NowStage
+            profile={profile}
+            summary={summary}
+            projection={dashboard.projection}
+            liveNow={dashboard.liveNow}
+            resources={dashboard.resources}
+            counts={counts}
+            postWindowDays={windowDays}
+            videoWindowDays={VIDEO_WINDOW_DAYS}
+            syncState={isUnavailable ? { sources: [] } : syncState}
+            isLoading={isLoading}
+            isUnavailable={isUnavailable}
+            locale={locale}
+            now={now}
+            t={t}
+            sales={
+              <SaleStrip
+                events={dashboard.events}
+                salesIds={dashboard.projection.sales}
+                locale={locale}
+                t={t}
+              />
+            }
+          />
+        </SectionBoundary>
+        {birthday === "day" ? (
+          <SectionBoundary resetKey={snapshotVersion} t={t}>
+            <BirthdayYears
+              day={today}
+              posts={dashboard.posts}
               locale={locale}
               t={t}
             />
-          )}
-        />
+          </SectionBoundary>
+        ) : null}
 
-        <WeekGuide
-          range={calendarRange}
-          shownRange={calendarShownRange}
-          events={calendar.events}
-          scheduleImages={calendar.scheduleImages}
-          isLoading={calendarLoading}
-          error={calendarError}
-          onRetry={reloadCalendar}
-          weekStart={weekStart}
-          setWeekStart={setWeekStart}
-          adjacent={calendar.adjacent}
-          total={calendar.total}
-          hasNext={calendar.hasNext}
-          onLoadMore={loadMoreCalendar}
-          dayCounts={calendar.dayCounts}
-          leadId={summary.nextEvent?.id ?? null}
-          onOpenImage={openScheduleImage}
-          onOpenMonth={openScheduleMonth}
-          locale={locale}
-          now={now}
+        <SectionBoundary
+          id="schedule"
+          title={t("schedule.title")}
+          resetKey={calendar}
           t={t}
-        />
-
-        <PostWall
-          posts={dashboard.posts}
-          latestPost={summary.latestPost}
-          accounts={meta.xAccounts || []}
-          bilibiliAccounts={meta.bilibiliAccounts || []}
-          avatarUrl={profile.avatarUrl}
-          accountAvatars={dashboard.accountAvatars}
-          windowDays={windowDays}
-          isLoading={isLoading}
-          locale={locale}
-          now={now}
+        >
+          <WeekGuide
+            range={calendarRange}
+            shownRange={calendarShownRange}
+            events={calendar.events}
+            scheduleImages={calendar.scheduleImages}
+            isLoading={calendarLoading}
+            error={calendarError}
+            onRetry={reloadCalendar}
+            weekStart={weekStart}
+            setWeekStart={setWeekStart}
+            adjacent={calendar.adjacent}
+            total={calendar.total}
+            hasNext={calendar.hasNext}
+            onLoadMore={loadMoreCalendar}
+            dayCounts={calendar.dayCounts}
+            leadId={summary.nextEvent?.id ?? null}
+            onOpenImage={openScheduleImage}
+            onOpenMonth={openScheduleMonth}
+            locale={locale}
+            now={now}
+            t={t}
+          />
+        </SectionBoundary>
+        <SectionBoundary
+          id="feed"
+          title={t("feed.title")}
+          resetKey={snapshotVersion}
           t={t}
-          onOpenMedia={openImages}
-          archiveHref={(account) => postsHref({ account })}
-        />
-
-        <VideoShelf
-          videos={dashboard.videos}
-          projection={dashboard.projection}
-          focus={dashboard.focus}
-          isLoading={isLoading}
-          onOpenArchive={openVideoArchive}
-          locale={locale}
-          now={now}
+        >
+          <PostWall
+            posts={dashboard.posts}
+            latestPost={summary.latestPost}
+            accounts={meta.xAccounts || []}
+            bilibiliAccounts={meta.bilibiliAccounts || []}
+            avatarUrl={profile.avatarUrl}
+            accountAvatars={dashboard.accountAvatars}
+            windowDays={windowDays}
+            isLoading={isLoading}
+            isUnavailable={isUnavailable}
+            locale={locale}
+            now={now}
+            t={t}
+            onOpenMedia={openImages}
+            archiveHref={(account) => postsHref({ account })}
+          />
+        </SectionBoundary>
+        <SectionBoundary
+          id="videos"
+          title={t("videos.subtitle")}
+          resetKey={snapshotVersion}
           t={t}
-        />
-
+        >
+          <VideoShelf
+            videos={dashboard.videos}
+            projection={dashboard.projection}
+            focus={dashboard.focus}
+            isLoading={isLoading}
+            isUnavailable={isUnavailable}
+            onOpenArchive={openVideoArchive}
+            locale={locale}
+            now={now}
+            t={t}
+          />
+        </SectionBoundary>
         <LinkDirectory
           profile={profile}
           resources={dashboard.resources}
@@ -510,40 +551,46 @@ export function DashboardApp() {
           locale={locale}
           t={t}
         >
-          {archiveView.kind === "schedule" ? (
-            <ScheduleMonth
-              key={archiveView.monthStart.getTime()}
-              monthStart={archiveView.monthStart}
-              archive={archive.archive as ArchiveSnapshot<ScheduleEvent> | null}
-              isLoading={archive.isLoading}
-              error={archive.error}
-              onRetry={archive.reload}
-              onLoadMore={archive.loadMore}
-              onJump={setArchiveMonth}
-              onOpenWeek={openWeek}
-              locale={locale}
-              now={now}
-              t={t}
-            />
-          ) : (
-            <VideoTimeline
-              archive={videoArchive}
-              isLoading={archive.isLoading}
-              error={archive.error}
-              onRetry={archive.reload}
-              onLoadMore={archive.loadMore}
-              monthCounts={archiveMonthCounts}
-              jump={timelineJump}
-              onVisibleMonth={setTimelineMonth}
-              onNewer={
-                (videoArchive?.firstPage ?? 1) > 1
-                  ? archive.loadNewer
-                  : showLatestVideos
-              }
-              locale={locale}
-              t={t}
-            />
-          )}
+          <SectionBoundary resetKey={archive.archive} t={t}>
+            {archiveView.kind === "schedule" ? (
+              <ScheduleMonth
+                key={archiveView.monthStart.getTime()}
+                monthStart={archiveView.monthStart}
+                archive={
+                  archive.archive as ArchiveSnapshot<ScheduleEvent> | null
+                }
+                isLoading={archive.isLoading}
+                error={archive.error}
+                moreFailed={archive.moreFailed}
+                onRetry={archive.reload}
+                onLoadMore={archive.loadMore}
+                onJump={setArchiveMonth}
+                onOpenWeek={openWeek}
+                locale={locale}
+                now={now}
+                t={t}
+              />
+            ) : (
+              <VideoTimeline
+                archive={videoArchive}
+                isLoading={archive.isLoading}
+                error={archive.error}
+                moreFailed={archive.moreFailed}
+                onRetry={archive.reload}
+                onLoadMore={archive.loadMore}
+                monthCounts={archiveMonthCounts}
+                jump={timelineJump}
+                onVisibleMonth={setTimelineMonth}
+                onNewer={
+                  (videoArchive?.firstPage ?? 1) > 1
+                    ? archive.loadNewer
+                    : showLatestVideos
+                }
+                locale={locale}
+                t={t}
+              />
+            )}
+          </SectionBoundary>
         </ArchiveDialog>
       ) : null}
       <MediaDialog

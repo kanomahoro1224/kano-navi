@@ -136,31 +136,7 @@ type ingestHashJSON struct {
 // IngestBambinoPost upserts one event and bumps the dashboard revision when
 // the content changed. Duplicate content is a no-op.
 func (s *Store) IngestBambinoPost(ctx context.Context, p BambinoPost) (BambinoIngestResult, error) {
-	p.ID = strings.TrimSpace(p.ID)
-	p.Source = strings.ToLower(strings.TrimSpace(p.Source))
-	if p.Source == "" {
-		p.Source = "x"
-	}
-	if p.Source == "x" {
-		// Only X handles are configured accounts with a canonical spelling;
-		// a Bilibili UP name is whatever the collector read.
-		p.AccountHandle = s.canonicalXHandle(ctx, p.AccountHandle)
-		p.URL = strings.ReplaceAll(p.URL, "twitter.com", "x.com")
-	}
-	p.MediaURLs = nonEmptyURLs(p.MediaURLs)
-	if p.Quote != nil {
-		p.Quote.MediaURLs = nonEmptyURLs(p.Quote.MediaURLs)
-		if p.Source == "x" && (p.Quote.URL == "" || !strings.Contains(p.Quote.URL, p.Quote.ID)) {
-			p.Quote.URL = "https://x.com/" + p.Quote.AuthorHandle + "/status/" + p.Quote.ID
-		}
-	}
-	if p.Repost != nil && p.Repost.AuthorHandle != "" && (p.Repost.URL == "" || !strings.Contains(p.Repost.URL, p.Repost.ID)) {
-		if p.Source == "bilibili" {
-			p.Repost.URL = "https://t.bilibili.com/" + p.Repost.ID
-		} else {
-			p.Repost.URL = "https://x.com/" + p.Repost.AuthorHandle + "/status/" + p.Repost.ID
-		}
-	}
+	s.normalizeBambinoPost(ctx, &p)
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -284,27 +260,8 @@ WHERE lower(posts.account_handle)=lower(excluded.account_handle) OR posts.accoun
 		return BambinoIngestResult{}, ErrIngestConflict
 	}
 
-	if _, err = tx.ExecContext(ctx, `DELETE FROM media_links WHERE owner_type='post' AND owner_id=?`, p.ID); err != nil {
+	if err = replaceBambinoPostMedia(ctx, tx, p, now); err != nil {
 		return BambinoIngestResult{}, dbErr(err)
-	}
-	for i, url := range p.MediaURLs {
-		if err = replaceMediaLink(ctx, tx, p.Source, url, "post", p.ID, "post-image", i, now); err != nil {
-			return BambinoIngestResult{}, dbErr(err)
-		}
-	}
-	if p.Quote != nil {
-		for i, url := range p.Quote.MediaURLs {
-			if err = replaceMediaLink(ctx, tx, p.Source, url, "post", p.ID, roleQuoteImage, i, now); err != nil {
-				return BambinoIngestResult{}, dbErr(err)
-			}
-		}
-	}
-	if p.Repost != nil {
-		if avatar := validRepostAvatar(p.Repost.AuthorAvatar); avatar != "" {
-			if err = replaceMediaLink(ctx, tx, p.Source, avatar, "post", p.ID, roleRepostAvatar, 0, now); err != nil {
-				return BambinoIngestResult{}, dbErr(err)
-			}
-		}
 	}
 	if err = writeBambinoReplyParent(ctx, tx, p, now); err != nil {
 		return BambinoIngestResult{}, dbErr(err)
@@ -320,6 +277,60 @@ WHERE lower(posts.account_handle)=lower(excluded.account_handle) OR posts.accoun
 		return BambinoIngestResult{}, dbErr(err)
 	}
 	return BambinoIngestResult{Revision: revision}, nil
+}
+
+func (s *Store) normalizeBambinoPost(ctx context.Context, p *BambinoPost) {
+	p.ID = strings.TrimSpace(p.ID)
+	p.Source = strings.ToLower(strings.TrimSpace(p.Source))
+	if p.Source == "" {
+		p.Source = "x"
+	}
+	if p.Source == "x" {
+		// Only X handles are configured accounts with a canonical spelling;
+		// a Bilibili UP name is whatever the collector read.
+		p.AccountHandle = s.canonicalXHandle(ctx, p.AccountHandle)
+		p.URL = strings.ReplaceAll(p.URL, "twitter.com", "x.com")
+	}
+	p.MediaURLs = nonEmptyURLs(p.MediaURLs)
+	if p.Quote != nil {
+		p.Quote.MediaURLs = nonEmptyURLs(p.Quote.MediaURLs)
+		if p.Source == "x" && (p.Quote.URL == "" || !strings.Contains(p.Quote.URL, p.Quote.ID)) {
+			p.Quote.URL = "https://x.com/" + p.Quote.AuthorHandle + "/status/" + p.Quote.ID
+		}
+	}
+	if p.Repost != nil && p.Repost.AuthorHandle != "" && (p.Repost.URL == "" || !strings.Contains(p.Repost.URL, p.Repost.ID)) {
+		if p.Source == "bilibili" {
+			p.Repost.URL = "https://t.bilibili.com/" + p.Repost.ID
+		} else {
+			p.Repost.URL = "https://x.com/" + p.Repost.AuthorHandle + "/status/" + p.Repost.ID
+		}
+	}
+}
+
+func replaceBambinoPostMedia(ctx context.Context, tx *sql.Tx, p BambinoPost, now string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM media_links WHERE owner_type='post' AND owner_id=?`, p.ID); err != nil {
+		return err
+	}
+	for i, url := range p.MediaURLs {
+		if err := replaceMediaLink(ctx, tx, p.Source, url, "post", p.ID, "post-image", i, now); err != nil {
+			return err
+		}
+	}
+	if p.Quote != nil {
+		for i, url := range p.Quote.MediaURLs {
+			if err := replaceMediaLink(ctx, tx, p.Source, url, "post", p.ID, roleQuoteImage, i, now); err != nil {
+				return err
+			}
+		}
+	}
+	if p.Repost != nil {
+		if avatar := validRepostAvatar(p.Repost.AuthorAvatar); avatar != "" {
+			if err := replaceMediaLink(ctx, tx, p.Source, avatar, "post", p.ID, roleRepostAvatar, 0, now); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // IngestBambinoVideo upserts one collector-pushed upload and bumps the

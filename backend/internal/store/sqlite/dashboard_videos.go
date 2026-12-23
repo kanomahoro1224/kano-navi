@@ -19,23 +19,38 @@ const (
 	dashboardActiveLimit   = 30
 )
 
-// videoEventExistsSQL is the condition that an events row e meeting cond
-// names the YouTube video whose ID and URL are the SQL expressions id and url:
-// by the entry the sync created for it, by its source item, by its event
-// sources, or, when byURL, by stream URL. Each identity is its own EXISTS on
-// its own index; one OR across them inside a single EXISTS makes SQLite scan
-// the events for every video (see queryLinkedEvents).
+// linkedTargetJoin joins, as r, the event the merge chain of the events row e
+// ends at: e itself, or the event it is merged into. No merge points at a
+// merged event, so one step reaches the end.
+const linkedTargetJoin = ` JOIN events r ON r.id=COALESCE(e.merged_into,e.id)`
+
+// linkedTargetSQL holds when the row e that names a video is not deleted and
+// the event its merge chain ends at, r, is neither deleted nor merged: a
+// video linked to a merged duplicate is linked to the event the boards show.
+const linkedTargetSQL = `e.deleted_at IS NULL AND r.deleted_at IS NULL AND r.merged_into IS NULL`
+
+// videoEventExistsSQL is the condition that an events row e, whose merge
+// target is r (see linkedTargetJoin), names the YouTube video whose ID and URL
+// are the SQL expressions id and url, and that the two meet cond: by the entry
+// the sync created for it, by its source item, by its event sources, or, when
+// byURL, by stream URL. Each identity is its own EXISTS on its own index; one
+// OR across them inside a single EXISTS makes SQLite scan the events for
+// every video (see queryLinkedEvents).
 func videoEventExistsSQL(id, url, cond string, byURL bool) string {
 	parts := []string{
-		`EXISTS (SELECT 1 FROM events e WHERE e.id='youtube-'||` + id + ` AND ` + cond + `)`,
-		`EXISTS (SELECT 1 FROM events e WHERE e.source='youtube' AND e.source_item_id=` + id + ` AND ` + cond + `)`,
-		`EXISTS (SELECT 1 FROM event_sources es JOIN events e ON e.id=es.event_id WHERE es.source='youtube' AND es.source_item_id=` + id + ` AND ` + cond + `)`,
+		`EXISTS (SELECT 1 FROM events e` + linkedTargetJoin + ` WHERE e.id='youtube-'||` + id + ` AND ` + cond + `)`,
+		`EXISTS (SELECT 1 FROM events e` + linkedTargetJoin + ` WHERE e.source='youtube' AND e.source_item_id=` + id + ` AND ` + cond + `)`,
+		`EXISTS (SELECT 1 FROM event_sources es JOIN events e ON e.id=es.event_id` + linkedTargetJoin + ` WHERE es.source='youtube' AND es.source_item_id=` + id + ` AND ` + cond + `)`,
 	}
 	if byURL {
-		parts = append(parts, `EXISTS (SELECT 1 FROM events e WHERE e.url IS NOT NULL AND stream_identity(e.url)=stream_identity(`+url+`) AND `+cond+`)`)
+		parts = append(parts, `EXISTS (SELECT 1 FROM events e`+linkedTargetJoin+` WHERE e.url IS NOT NULL AND stream_identity(e.url)=stream_identity(`+url+`) AND `+cond+`)`)
 	}
 	return "(" + strings.Join(parts, " OR ") + ")"
 }
+
+// videoCancelledSQL holds when an operator confirmed the cancellation of the
+// row e naming a video, or of the event a live e is merged into.
+const videoCancelledSQL = `(e.cancellation_status='manual_confirmed' OR e.deleted_at IS NULL AND r.cancellation_status='manual_confirmed')`
 
 // dashboardVideosSQL is queryVideos' statement. ?1 is the read's time and ?2
 // the live-check cutoff.
@@ -55,9 +70,9 @@ func dashboardVideosSQL() string {
 		UNION SELECT id FROM (SELECT v.id FROM videos v WHERE v.source='youtube' AND (
 			julianday(v.scheduled_at)>julianday(?1,'-3 hours') OR v.scheduled_at IS NULL AND v.is_upcoming=1 OR
 			v.live_status='live' AND julianday(v.live_checked_at)>julianday(?2) OR
-			` + videoEventExistsSQL("v.id", "v.url", "e.deleted_at IS NULL AND julianday(e.ends_at)>julianday(?1)", true) + `)
-			AND NOT ` + videoEventExistsSQL("v.id", "v.url", "e.cancellation_status='manual_confirmed'", false) + `
-			AND NOT ` + videoEventExistsSQL("v.id", "v.url", "e.deleted_at IS NULL AND julianday(e.ends_at)<=julianday(?1)", true) + `
+			` + videoEventExistsSQL("v.id", "v.url", linkedTargetSQL+" AND julianday(r.ends_at)>julianday(?1)", true) + `)
+			AND NOT ` + videoEventExistsSQL("v.id", "v.url", videoCancelledSQL, false) + `
+			AND NOT ` + videoEventExistsSQL("v.id", "v.url", linkedTargetSQL+" AND julianday(r.ends_at)<=julianday(?1)", true) + `
 			ORDER BY julianday(v.scheduled_at) ASC,v.id ASC LIMIT ` + fmt.Sprint(dashboardActiveLimit) + `)
 	) ORDER BY ` + videoTime + ` DESC,id ASC`
 }

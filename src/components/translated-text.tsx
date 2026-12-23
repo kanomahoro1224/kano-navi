@@ -57,9 +57,9 @@ export function translationOriginLabel(
 }
 
 /**
- * What follows the switch's translate icon: "AI" for a model's translation,
- * the platform's mark for a platform's, and nothing for the editor's, which
- * shows the translate icon alone.
+ * What the switch shows: "AI" for a model's translation, the translate icon
+ * with the platform's mark for a platform's, and that icon alone for the
+ * editor's.
  */
 export function translationMarkKind(
   translation: Translation,
@@ -105,9 +105,9 @@ export function useTranslatedText(
 }
 
 /**
- * The switch after translated wording: a translate icon followed by its
- * origin's mark (translationMarkKind), lit while the translation shows.
- * Selecting it shows the source wording and turns it off; selecting it again
+ * The switch after translated wording: its origin's mark
+ * (translationMarkKind), struck through while the source shows.
+ * Selecting it shows the source wording; selecting it again
  * brings the translation back. Its tooltip and accessible name spell out
  * where the translation came from (AI, a platform or the editor), and a
  * title's tooltip previews the source wording.
@@ -153,8 +153,11 @@ export function TranslationToggle({
       aria-pressed={Boolean(shown)}
       onClick={state.toggle}
     >
-      <Languages aria-hidden="true" />
-      {kind === "ai" ? t("translation.machineShort") : null}
+      {kind === "ai" ? (
+        t("translation.machineShort")
+      ) : (
+        <Languages aria-hidden="true" />
+      )}
       {PlatformLogo ? <PlatformLogo aria-hidden="true" /> : null}
     </button>
   )

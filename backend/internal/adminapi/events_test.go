@@ -96,8 +96,13 @@ func TestManualEventLifecycleLocksAndTombstones(t *testing.T) {
 	if _, payload = c.call(t, "GET", "/api/admin/events?deleted=1", ""); len(payload["items"].([]any)) != 1 {
 		t.Fatalf("deleted=1 includes tombstones: %v", payload)
 	}
+	const tombstoneState = `SELECT manual_locked||'/'||deleted_at||'/'||updated_at||'/'||title FROM events WHERE id=?`
+	deleted := c.text(t, tombstoneState, id)
 	if code, payload = c.call(t, "POST", "/api/admin/events/"+id+"/confirm", ""); code != 404 || payload["error"] != "event_not_found" {
 		t.Fatalf("confirming a tombstone=%d %v", code, payload)
+	}
+	if c.text(t, tombstoneState, id) != deleted {
+		t.Fatal("a refused confirmation must leave the tombstone")
 	}
 	if code, payload = c.call(t, "DELETE", "/api/admin/events/unknown", ""); code != 404 || payload["error"] != "event_not_found" {
 		t.Fatalf("unknown delete=%d %v", code, payload)

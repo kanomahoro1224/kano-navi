@@ -1,3 +1,7 @@
+.section.guide {
+  padding-top: 40px;
+}
+
 /* The shown week follows the title on its line, quieter than it. */
 .guide #guide-title {
   display: flex;
@@ -91,12 +95,13 @@
   line-height: 1;
 }
 
-.guide-day.is-weekend:last-child .guide-day-number {
-  color: var(--berry);
+/* The number carries its own weekday: a folded run's row holds two. */
+.guide-day .guide-day-number.is-saturday {
+  color: var(--sky);
 }
 
-.guide-day.is-weekend:nth-child(6) .guide-day-number {
-  color: var(--sky);
+.guide-day .guide-day-number.is-sunday {
+  color: var(--berry);
 }
 
 .guide-day-today {
@@ -148,6 +153,7 @@
 }
 
 .guide-event {
+  position: relative;
   display: grid;
   gap: 4px;
   padding: 8px 9px 9px;
@@ -185,6 +191,15 @@
   align-self: center;
 }
 
+/* The translation switch sits before it, so the title keeps its whole width. */
+.guide-event .guide-event-title > .translation-mark {
+  position: absolute;
+  top: 7px;
+  right: 23px;
+  margin: 0;
+}
+
+/* A day with room for more lines sets --title-lines. */
 .guide-event-title {
   display: -webkit-box;
   overflow: hidden;
@@ -192,7 +207,7 @@
   font-weight: 700;
   line-height: 1.4;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: var(--title-lines, 3);
 }
 
 /*
@@ -209,7 +224,7 @@
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: var(--title-lines, 3);
 }
 
 /* The month's day details show the whole title and detail. */
@@ -361,12 +376,16 @@
 }
 
 /*
- * A folded entry keeps its time row over two lines of title; a past one
- * tightens to one line.
+ * A folded entry keeps its time row over two lines of title, or as many as
+ * its day has room for; a past one is tighter still.
  */
 .guide-event.is-folded {
   gap: 2px;
   padding: 5px 8px 6px;
+}
+
+.guide-event.is-folded .guide-event-title > .translation-mark {
+  top: 4px;
 }
 
 .guide-event.is-folded .guide-event-time strong {
@@ -383,12 +402,16 @@
 .guide-event.is-folded .guide-event-title,
 .guide-event.is-folded .card-link > .translated-title-text {
   font-size: 12px;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: var(--title-lines, 2);
 }
 
 .guide-event.is-past {
   gap: 1px;
   padding: 4px 8px 5px;
+}
+
+.guide-event.is-past .guide-event-title > .translation-mark {
+  top: 3px;
 }
 
 .guide-event.is-past .guide-event-time strong {
@@ -399,7 +422,6 @@
 .guide-event.is-past .card-link > .translated-title-text {
   font-size: 11.5px;
   line-height: 1.35;
-  -webkit-line-clamp: 1;
 }
 
 .guide-event.is-folded:hover {
@@ -411,7 +433,7 @@
   --tone-wash: var(--sunken);
 }
 
-.guide-event.is-cancelled .guide-event-title {
+.guide-event.is-cancelled .translated-title-text {
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
 }
@@ -471,6 +493,36 @@
 .guide-legend-tag svg {
   width: 12px;
   height: 12px;
+}
+
+/* The narrowest columns tighten the time row around the translation switch. */
+@media (min-width: 1041px) and (max-width: 1239px) {
+  .guide-days .guide-event.is-folded .guide-event-time {
+    gap: 3px;
+  }
+
+  .guide-days .guide-event.is-folded .guide-event-time strong {
+    font-size: 11px;
+  }
+
+  .guide-days .guide-event.is-folded .guide-event-time small {
+    font-size: 9px;
+  }
+
+  .guide-days .guide-event .translation-mark svg:has(+ svg) {
+    display: none;
+  }
+}
+
+/* The columns are as tall as the busiest day, so a quieter one shows more. */
+@media (min-width: 1041px) {
+  .guide-days .guide-day-events:has(> :nth-child(2):last-child) {
+    --title-lines: 4;
+  }
+
+  .guide-days .guide-day-events:has(> :only-child) {
+    --title-lines: 8;
+  }
 }
 
 .guide-image {
@@ -607,7 +659,8 @@
 }
 
 /* An empty day folds to one line, and a run of them to one row naming its
-   first and last day; today keeps its full date. */
+   first and last day, whose label widens the date column so the dash stays
+   clear of it; today keeps its full date. */
 @media (max-width: 1040px) {
   .guide-day.is-folded {
     display: none;
@@ -630,6 +683,7 @@
   }
 
   .guide-day.is-empty:not(.is-today) {
+    grid-template-columns: minmax(64px, max-content) minmax(0, 1fr);
     padding-block: 2px;
   }
 
@@ -644,10 +698,26 @@
   }
 }
 
+@media (max-width: 640px) {
+  .section.guide {
+    padding-top: 28px;
+  }
+
+  .guide .section-title {
+    gap: 8px 12px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+  }
+}
+
 @media (max-width: 560px) {
   .guide-day {
     grid-template-columns: 48px minmax(0, 1fr);
     padding: 10px;
+  }
+
+  .guide-day.is-empty:not(.is-today) {
+    grid-template-columns: minmax(48px, max-content) minmax(0, 1fr);
   }
 
   .guide-day-events {

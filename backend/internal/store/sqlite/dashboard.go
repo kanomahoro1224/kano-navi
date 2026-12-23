@@ -379,6 +379,10 @@ func (s *Store) GetDashboard(ctx context.Context, days int, now time.Time) (*Das
 	if days > 30 {
 		days = 30
 	}
+	revision, err := s.snapshotRevision(ctx)
+	if err != nil {
+		return nil, err
+	}
 	ctx = withReadMemo(ctx)
 	windowStart := now.Add(-time.Duration(days) * 24 * time.Hour).UTC().Format(time.RFC3339Nano)
 	postRows, err := s.queryPosts(ctx, windowStart)
@@ -408,6 +412,7 @@ func (s *Store) GetDashboard(ctx context.Context, days int, now time.Time) (*Das
 	if err != nil {
 		return nil, err
 	}
+	readStep(ctx)
 
 	today := japantime.Date(now)
 	from, to := mondayWindow(today)
@@ -562,10 +567,6 @@ func (s *Store) GetDashboard(ctx context.Context, days int, now time.Time) (*Das
 	if err != nil {
 		return nil, err
 	}
-	revision, err := s.GetDashboardRevision(ctx)
-	if err != nil {
-		return nil, err
-	}
 	bilibiliAccounts, err := s.getBilibiliAccounts(ctx)
 	if err != nil {
 		return nil, err
@@ -642,9 +643,6 @@ func (s *Store) GetDashboard(ctx context.Context, days int, now time.Time) (*Das
 	var nextStream *Video
 	if len(upcomingVideos) > 0 {
 		nextStream = &upcomingVideos[0]
-	}
-	if latest == nil && len(posts) > 0 {
-		latest = &posts[0]
 	}
 	accountAvatars, err := s.AccountAvatars(ctx)
 	if err != nil {

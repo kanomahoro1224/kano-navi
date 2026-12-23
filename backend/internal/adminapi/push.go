@@ -219,7 +219,7 @@ func (a *api) pushTest(w http.ResponseWriter, r *http.Request) {
 	byLocale := map[string][]string{}
 	total := 0
 	for _, device := range devices {
-		if !device.Enabled || (deviceID != "" && device.DeviceID != deviceID) {
+		if !device.Enabled || device.Token == "" || device.Platform == "android" || (deviceID != "" && device.DeviceID != deviceID) {
 			continue
 		}
 		byLocale[device.Locale] = append(byLocale[device.Locale], device.Token)

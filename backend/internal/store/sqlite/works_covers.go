@@ -615,12 +615,17 @@ func (s *Store) GetWorksOverlay(ctx context.Context, index works.Index) (*WorksO
 	if s == nil || s.db == nil {
 		return nil, ErrUnavailable
 	}
+	revision, err := s.snapshotRevision(ctx)
+	if err != nil {
+		return nil, err
+	}
 	ctx = withReadMemo(ctx)
 	state, err := s.loadWorkCoverState(ctx, index, time.Now())
 	if err != nil {
 		return nil, err
 	}
-	out := &WorksOverlay{Uploads: []WorksUpload{}}
+	readStep(ctx)
+	out := &WorksOverlay{Uploads: []WorksUpload{}, Revision: revision}
 	for _, upload := range index.Uploads {
 		item := WorksUpload{ID: upload.ID, Videos: []WorksVideo{}}
 		if ready, _, _ := s.uploadCover(ctx, state, upload); ready != nil && ready.PublicURL != nil {
@@ -662,9 +667,6 @@ func (s *Store) GetWorksOverlay(ctx context.Context, index works.Index) (*WorksO
 	}
 	if err = s.db.QueryRowContext(ctx, `SELECT COALESCE((SELECT value FROM app_settings WHERE key=?),'0')<>'0'`, WorksShowDeletedSetting).Scan(&out.ShowDeleted); err != nil {
 		return nil, dbErr(err)
-	}
-	if out.Revision, err = s.GetDashboardRevision(ctx); err != nil {
-		return nil, err
 	}
 	return out, nil
 }

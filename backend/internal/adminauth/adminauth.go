@@ -8,6 +8,7 @@ import (
 	"github.com/yexca/kano-navi/backend/internal/jsonbody"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"strings"
 	"sync"
@@ -27,10 +28,13 @@ type Config struct {
 	Mode     string
 	Password string
 	// TOTPSecret turns on the one-time code at production login when set.
-	TOTPSecret    []byte
-	SessionTTL    time.Duration
-	AllowedOrigin string
-	Now           func() time.Time
+	TOTPSecret []byte
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For names the
+	// client for the failed-login limit; empty trusts none.
+	TrustedProxies []netip.Prefix
+	SessionTTL     time.Duration
+	AllowedOrigin  string
+	Now            func() time.Time
 }
 
 func ResolveConfig(environment map[string]string) (Config, error) {
@@ -47,6 +51,9 @@ func ResolveConfig(environment map[string]string) (Config, error) {
 	if cfg.TOTPSecret, err = ParseTOTPSecret(environment["ADMIN_TOTP_SECRET"]); err != nil {
 		return Config{}, err
 	}
+	if cfg.TrustedProxies, err = ParseTrustedProxies(environment["ADMIN_TRUSTED_PROXIES"]); err != nil {
+		return Config{}, err
+	}
 	return cfg, nil
 }
 
@@ -55,10 +62,11 @@ func ResolveConfig(environment map[string]string) (Config, error) {
 // supplied at all.
 func ResolveEnv() (Config, error) {
 	values := map[string]string{
-		"APP_MODE":          os.Getenv("APP_MODE"),
-		"ADMIN_PASSWORD":    os.Getenv("ADMIN_PASSWORD"),
-		"ADMIN_ORIGIN":      os.Getenv("ADMIN_ORIGIN"),
-		"ADMIN_TOTP_SECRET": os.Getenv("ADMIN_TOTP_SECRET"),
+		"APP_MODE":              os.Getenv("APP_MODE"),
+		"ADMIN_PASSWORD":        os.Getenv("ADMIN_PASSWORD"),
+		"ADMIN_ORIGIN":          os.Getenv("ADMIN_ORIGIN"),
+		"ADMIN_TOTP_SECRET":     os.Getenv("ADMIN_TOTP_SECRET"),
+		"ADMIN_TRUSTED_PROXIES": os.Getenv("ADMIN_TRUSTED_PROXIES"),
 	}
 	return ResolveConfig(values)
 }
@@ -129,6 +137,7 @@ func New(cfg Config) (*Auth, error) {
 		return nil, ErrTOTPSecret
 	}
 	checked.TOTPSecret = append([]byte(nil), cfg.TOTPSecret...)
+	checked.TrustedProxies = append([]netip.Prefix(nil), cfg.TrustedProxies...)
 	return &Auth{cfg: checked, sessions: make(map[string]session), attempts: make(map[string]attempt)}, nil
 }
 
@@ -237,7 +246,7 @@ func (a *Auth) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := a.cfg.Now()
-	address := remoteAddress(r)
+	address := a.clientKey(r)
 	// The limit check, both comparisons, the failure counters, the spent
 	// code and the new session form one critical section, so concurrent
 	// logins cannot all pass the check before any failure is counted, and a

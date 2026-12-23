@@ -28,8 +28,8 @@ const (
 // the wording per language is chosen here, and the platform's own markup never
 // reaches the shade.
 type Update struct {
-	// ID is the post identity, which ties a deferred notification to its
-	// stored translations. Other categories leave it empty.
+	// ID ties a deferred post to its translations and identifies retries of
+	// the same Bilibili live-room change.
 	ID string
 	// Platform is x, youtube or bilibili.
 	Platform string
@@ -70,6 +70,8 @@ type Dispatcher struct {
 	// web carries the same updates to browsers that subscribed through the
 	// site. It is optional: a deployment with only Huawei push leaves it nil.
 	web   *WebSender
+	queue *Queue
+	fcm   *FCM
 	store *sqlite.Store
 	// flushMu serializes pending flushes: the translate step and the ingest
 	// catch-up can both fire, and a second runner would resend the same rows.
@@ -94,7 +96,7 @@ func NewDispatcher(client *Client, store *sqlite.Store, options ...Option) *Disp
 	for _, option := range options {
 		option(dispatcher)
 	}
-	if !client.Enabled() && !dispatcher.web.Enabled() {
+	if !client.Enabled() && !dispatcher.web.Enabled() && dispatcher.queue == nil && dispatcher.fcm == nil {
 		return nil
 	}
 	return dispatcher
@@ -135,26 +137,12 @@ func (d *Dispatcher) DispatchPosts(ctx context.Context, updates []Update) error 
 	if d == nil || len(updates) == 0 {
 		return nil
 	}
-	posts := make([]Update, 0, len(updates))
-	immediate := make([]Update, 0, len(updates))
-	for _, update := range updates {
-		if update.Category() == CategoryPost {
-			posts = append(posts, update)
-		} else {
-			immediate = append(immediate, update)
-		}
-	}
-	if len(posts) == 0 {
-		devices, err := d.store.PushDevices(ctx)
-		if err != nil {
-			return err
-		}
-		return d.deliver(ctx, devices, immediate, nil, nil)
-	}
-	log.Printf("kano-go: push posts deferred=%d immediate=%d", len(posts), len(immediate))
 	createdAt := sqlite.ISOTime(time.Now())
-	items := make([]sqlite.PendingPush, 0, len(posts))
-	for _, update := range posts {
+	items := make([]sqlite.PendingPush, 0, len(updates))
+	for _, update := range updates {
+		if update.Category() != CategoryPost {
+			continue
+		}
 		items = append(items, sqlite.PendingPush{
 			PostID:    strings.TrimSpace(update.ID),
 			Platform:  update.Platform,
@@ -166,6 +154,10 @@ func (d *Dispatcher) DispatchPosts(ctx context.Context, updates []Update) error 
 			CreatedAt: createdAt,
 		})
 	}
+	if len(items) == 0 {
+		return d.Dispatch(ctx, updates)
+	}
+	log.Printf("kano-go: push posts deferred=%d immediate=%d", len(items), len(updates)-len(items))
 	// The row is the only record of the post, so keep it even when no device
 	// is registered yet; a device added before the translation settles still
 	// receives the deferred notification. A failed write must not swallow the
@@ -175,12 +167,11 @@ func (d *Dispatcher) DispatchPosts(ctx context.Context, updates []Update) error 
 	if err != nil {
 		return err
 	}
-	sendErr := d.deliver(ctx, devices, posts, func(locale string) bool { return locale == "ja" }, nil)
-	if len(immediate) > 0 {
-		if err := d.deliver(ctx, devices, immediate, nil, nil); err != nil && sendErr == nil {
-			sendErr = err
-		}
-	}
+	// Commit all immediate updates in one pass. A slow Japanese post send
+	// must not hold a live alert or video back from the polling queue.
+	sendErr := d.deliver(ctx, devices, updates, func(u Update, locale string) bool {
+		return u.Category() != CategoryPost || locale == "ja"
+	}, nil)
 	if saveErr != nil {
 		return saveErr
 	}
@@ -241,7 +232,7 @@ func (d *Dispatcher) FlushPending(ctx context.Context) error {
 	// Japanese devices already hold these posts; only the deferred languages
 	// are sent now.
 	log.Printf("kano-go: push flush rows=%d pending=%d", len(ready), len(items))
-	sendErr := d.deliver(ctx, devices, updates, func(locale string) bool { return locale != "ja" }, translatedBody)
+	sendErr := d.deliver(ctx, devices, updates, func(_ Update, locale string) bool { return locale != "ja" }, translatedBody)
 	// A failed send is not retried: a later flush would deliver the same post
 	// twice to any device the first attempt reached.
 	_ = d.store.DeletePendingPushes(ctx, ids)
@@ -251,21 +242,22 @@ func (d *Dispatcher) FlushPending(ctx context.Context) error {
 // deliver groups the accepted devices by language and sends one notification
 // per language. allow narrows which languages receive this pass; body
 // overrides the second line, which deferred posts fill from their translation.
-func (d *Dispatcher) deliver(ctx context.Context, devices []sqlite.PushDevice, updates []Update, allow func(string) bool, body func(Update, string) string) error {
+func (d *Dispatcher) deliver(ctx context.Context, devices []sqlite.PushDevice, updates []Update, allow func(Update, string) bool, body func(Update, string) string) error {
 	if len(updates) == 0 {
 		return nil
 	}
+	var failures []string
 	// Browsers are read once per dispatch, like devices, so a batch of updates
 	// does not query the table again for each one.
 	var subs []sqlite.WebPushSubscription
 	if d.web.Enabled() {
 		loaded, err := d.store.WebPushSubscriptions(ctx)
 		if err != nil {
-			return err
+			failures = append(failures, err.Error())
 		}
 		subs = loaded
 	}
-	if len(devices) == 0 && len(subs) == 0 {
+	if len(devices) == 0 && len(subs) == 0 && d.queue == nil && len(failures) == 0 {
 		log.Printf("kano-go: push skipped: no registered device or browser")
 		return nil
 	}
@@ -274,46 +266,73 @@ func (d *Dispatcher) deliver(ctx context.Context, devices []sqlite.PushDevice, u
 	selected := dedupeByAuthor(updates, maxFanout)
 	log.Printf("kano-go: push dispatch updates=%d selected=%d devices=%d browsers=%d kit=%t", len(updates), len(selected), len(devices), len(subs), d.client.Enabled())
 	var stale []string
-	var failures []string
+	// Persist the entire batch before the first network call. A slow vendor
+	// cannot prevent later items from reaching the polling channel.
+	publications, err := publish(ctx, d.queue, selected, allow, body)
+	if err != nil {
+		failures = append(failures, err.Error())
+	}
 	sent := 0
 	started := time.Now()
-	for _, update := range selected {
+	for i, update := range selected {
+		if publications[i].Messages == nil {
+			continue // The collector retried a previously published live event.
+		}
 		category := update.Category()
-		byLocale := map[string][]string{}
+		type targets struct{ harmony, hms, fcm []string }
+		byLocale := map[string]*targets{}
 		for _, device := range devices {
 			if !accepts(device, category) {
 				continue
 			}
 			locale := normalizeLocale(device.Locale)
-			if allow != nil && !allow(locale) {
+			if _, ok := publications[i].Messages[locale]; !ok {
 				continue
 			}
-			byLocale[locale] = append(byLocale[locale], device.Token)
+			group := byLocale[locale]
+			if group == nil {
+				group = &targets{}
+				byLocale[locale] = group
+			}
+			if device.Platform == "android" {
+				if device.Token != "" {
+					group.hms = append(group.hms, device.Token)
+				}
+				if device.FCMToken != "" {
+					group.fcm = append(group.fcm, device.FCMToken)
+				}
+			} else {
+				group.harmony = append(group.harmony, device.Token)
+			}
 		}
-		for locale, tokens := range byLocale {
-			if !d.client.Enabled() {
-				log.Printf("kano-go: push kit disabled, dropping kind=%s id=%s locale=%s targets=%d", update.Kind, update.ID, locale, len(tokens))
-				continue
+		for locale, group := range byLocale {
+			message := publications[i].Messages[locale]
+			if d.client.Enabled() {
+				for index, tokens := range [][]string{group.harmony, group.hms} {
+					if len(tokens) == 0 {
+						continue
+					}
+					if index == 1 {
+						message.androidCategory = category
+					}
+					rejected, sendErr := d.client.Send(ctx, message, tokens)
+					stale = append(stale, rejected...)
+					if sendErr != nil {
+						failures = append(failures, sendErr.Error())
+					} else {
+						sent++
+						log.Printf("kano-go: push kit sent kind=%s category=%s locale=%s targets=%d stale=%d title=%q body=%q", update.Kind, category, locale, len(tokens), len(rejected), message.Title, message.Body)
+					}
+				}
 			}
-			title, detailText := wording(update, locale)
-			if body != nil {
-				detailText = body(update, locale)
-			}
-			rejected, sendErr := d.client.Send(ctx, Notification{
-				Title:  title,
-				Body:   detailText,
-				Route:  routeFor(update),
-				URL:    update.URL,
-				Notify: notifyID(update),
-			}, tokens)
-			stale = append(stale, rejected...)
-			switch {
-			case sendErr != nil:
+			expired, sendErr := d.fcm.send(ctx, message.data(category), group.fcm)
+			if sendErr != nil {
 				failures = append(failures, sendErr.Error())
-				log.Printf("kano-go: push kit failed kind=%s category=%s locale=%s targets=%d title=%q body=%q err=%v", update.Kind, category, locale, len(tokens), title, detailText, sendErr)
-			default:
-				sent++
-				log.Printf("kano-go: push kit sent kind=%s category=%s locale=%s targets=%d stale=%d title=%q body=%q", update.Kind, category, locale, len(tokens), len(rejected), title, detailText)
+			}
+			for _, token := range expired {
+				if err := d.store.ClearFCMToken(ctx, token); err != nil {
+					failures = append(failures, err.Error())
+				}
 			}
 		}
 		if len(subs) > 0 {
@@ -355,7 +374,7 @@ func endpointHost(raw string) string {
 // deliverWeb sends one update to every browser that accepts its category, in
 // that browser's language. A gone subscription is retired; a failed one is
 // counted and retried by a later update.
-func (d *Dispatcher) deliverWeb(ctx context.Context, subs []sqlite.WebPushSubscription, update Update, allow func(string) bool, body func(Update, string) string) error {
+func (d *Dispatcher) deliverWeb(ctx context.Context, subs []sqlite.WebPushSubscription, update Update, allow func(Update, string) bool, body func(Update, string) string) error {
 	category := update.Category()
 	byLocale := map[string][]sqlite.WebPushSubscription{}
 	for _, sub := range subs {
@@ -363,7 +382,7 @@ func (d *Dispatcher) deliverWeb(ctx context.Context, subs []sqlite.WebPushSubscr
 			continue
 		}
 		locale := normalizeLocale(sub.Locale)
-		if allow != nil && !allow(locale) {
+		if allow != nil && !allow(update, locale) {
 			continue
 		}
 		byLocale[locale] = append(byLocale[locale], sub)

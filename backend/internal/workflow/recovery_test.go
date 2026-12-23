@@ -124,7 +124,9 @@ func TestRestartRecoversExpiredRunWithOriginalAttempts(t *testing.T) {
 }
 
 // A run whose lease expired after a tolerated source failure resumes with the
-// steps after it and finishes partial instead of failing on the settled step.
+// steps after it instead of failing on the settled step. Its only source read
+// failed, so it finishes failed with that read's code once the later steps
+// completed.
 func TestRecoveryKeepsToleratedFailureAndRunsLaterSteps(t *testing.T) {
 	p := testutil.NewSnapshot(t)
 	s, err := sqlite.OpenWorkflowCore(p, true)
@@ -164,7 +166,7 @@ func TestRecoveryKeepsToleratedFailureAndRunsLaterSteps(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := waitRun(t, s, run.ID, "partial", "failed")
-	if done.Status != "partial" || done.Steps[0].Status != "failed" || len(done.Steps[0].Attempts) != 1 || done.Steps[1].Status != "succeeded" || len(done.Steps[1].Attempts) != 2 {
+	if done.Status != "failed" || done.ErrorCode == nil || *done.ErrorCode != *done.Steps[0].ErrorCode || done.Steps[0].Status != "failed" || len(done.Steps[0].Attempts) != 1 || done.Steps[1].Status != "succeeded" || len(done.Steps[1].Attempts) != 2 {
 		t.Fatalf("recovered run=%#v", done)
 	}
 }

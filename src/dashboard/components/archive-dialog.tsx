@@ -412,11 +412,13 @@ export function ArchiveState({
  * The archive's "load more" control, disabled while a page is in flight. With
  * `auto`, it also loads the next page once it scrolls near the visible area;
  * the button stays for keyboards and for a failed read, which never retries
- * on its own.
+ * on its own. A failed read of the next page says so here, where the reader
+ * is, and the button retries it.
  */
 export function ArchiveMore({
   hasNext,
   isLoading,
+  failed,
   label,
   onLoadMore,
   auto,
@@ -424,6 +426,8 @@ export function ArchiveMore({
 }: {
   hasNext: boolean
   isLoading: boolean
+  /** The last read of the next page failed. */
+  failed: boolean
   label: string
   onLoadMore: () => unknown
   /** Loads on approach unless a read failed. */
@@ -458,13 +462,18 @@ export function ArchiveMore({
   if (!hasNext) return null
   return (
     <div className="archive-more" ref={ref}>
+      {failed && !isLoading ? <p role="alert">{t("error.more")}</p> : null}
       <button
         type="button"
         className="pill-button"
         disabled={isLoading}
         onClick={onLoadMore}
       >
-        {isLoading ? t("common.refreshing") : label}
+        {isLoading
+          ? t("common.refreshing")
+          : failed
+            ? t("common.retry")
+            : label}
       </button>
     </div>
   )

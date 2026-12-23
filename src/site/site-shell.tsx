@@ -1,11 +1,13 @@
 import type { ReactNode } from "react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ArrowUp, ArrowUpRight, Check, Info } from "lucide-react"
 
 import { useAppSettings } from "@/app-settings"
+import { FallbackImage } from "@/components/fallback-image"
 import { PreferenceControls } from "@/components/preference-controls"
+import { isBirthday } from "@/lib/birthday"
 import { cdnUrl } from "@/lib/cdn"
-import { tokyoClock } from "@/lib/tokyo-time"
+import { tokyoClock, tokyoDay } from "@/lib/tokyo-time"
 import { useMainlandSite } from "@/lib/visitor-region"
 import {
   DropdownMenu,
@@ -13,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { BirthdayCrown } from "./birthday-crown"
 import { KanoSeal } from "./kano-seal"
 import { ExternalLink } from "./links"
 import { NoticeDialog } from "./site-notice"
@@ -35,13 +38,13 @@ function defaultAvatar() {
   return cdnUrl("/assets/kano-avatar.jpg")
 }
 
-/** Minute-aligned Japan clock: every time on the site is Japan time. */
-function JapanClock() {
-  const { t } = useAppSettings()
+/** The time, as each minute starts and when the page is seen again. */
+function useMinute() {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     let timer: number
     const tick = () => {
+      window.clearTimeout(timer)
       setNow(Date.now())
       timer = window.setTimeout(tick, 60000 - (Date.now() % 60000) + 50)
     }
@@ -52,12 +55,25 @@ function JapanClock() {
       document.removeEventListener("visibilitychange", tick)
     }
   }, [])
+  return now
+}
+
+/** Minute-aligned Japan clock: every time on the site is Japan time. */
+function JapanClock() {
+  const { t } = useAppSettings()
+  const now = useMinute()
   return (
     <span className="site-clock" title={t("header.japanTime")}>
       <span className="site-clock-zone">JST</span>
       <time dateTime={new Date(now).toISOString()}>{tokyoClock(now)}</time>
     </span>
   )
+}
+
+/** Her portrait's crown while it is her birthday in Japan. */
+function BrandCrown() {
+  const now = useMinute()
+  return isBirthday(tokyoDay(now)) ? <BirthdayCrown /> : null
 }
 
 function useScrolled() {
@@ -74,10 +90,12 @@ function useScrolled() {
 /** Narrow screens fold the page links into the seal button. */
 function PageMenu({ page }: { page: PublicPage }) {
   const { t } = useAppSettings()
+  const buttonRef = useRef<HTMLButtonElement>(null)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
+          ref={buttonRef}
           type="button"
           className="site-menu-button"
           aria-label={t("header.pages")}
@@ -85,7 +103,17 @@ function PageMenu({ page }: { page: PublicPage }) {
           <KanoSeal />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="site-page-menu">
+      <DropdownMenuContent
+        align="end"
+        className="site-page-menu"
+        // Focus returns to the button without the browser scrolling it into
+        // view, which would move the page under the sticky header. Opening
+        // another page removes the button, and that page takes the focus.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          buttonRef.current?.focus({ preventScroll: true })
+        }}
+      >
         {pages.map((item) => (
           <DropdownMenuItem asChild key={item.id}>
             <a
@@ -119,7 +147,13 @@ export function SiteHeader({
           href="/"
           aria-label={t(page === "board" ? "header.backToTop" : "history.back")}
         >
-          <img src={avatarUrl || defaultAvatar()} alt="" />
+          <FallbackImage
+            src={avatarUrl}
+            alt=""
+            fallback={<FallbackImage src={defaultAvatar()} alt="" />}
+          />
+          {/* The board's profile card already wears one. */}
+          {page === "board" ? null : <BrandCrown />}
           <span className="site-brand-copy">
             <strong>{t("site.name")}</strong>
             <small>{t("header.unofficial")}</small>

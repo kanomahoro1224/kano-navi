@@ -101,6 +101,11 @@ type Signals struct {
 	// latest refresh check, "" when it succeeded or no login is stored; a
 	// code other than bilibili_login_expired opens login_refresh_failed.
 	BilibiliLoginRefresh func(ctx context.Context) (string, error)
+	// BilibiliDynamics reports the dynamics listing's last successful read,
+	// nil before its first, and whether the listing can read: it needs the
+	// login, so it cannot without one or while the login is expired. Nil
+	// without a Bilibili account.
+	BilibiliDynamics func(ctx context.Context) (lastSuccess *string, reads bool, err error)
 	// Secrets reports, by area, whether a stored secret no longer decrypts.
 	Secrets map[string]func(ctx context.Context) (bool, error)
 	// LiveProbe is true when the live-status probe runs in this process;
@@ -124,9 +129,10 @@ const (
 	liveWorkflow = "@live"
 )
 
-// freshSources are the sources with a public freshness time, each read by
-// the source schedule of the same name.
-var freshSources = []string{"x", "youtube", "bilibili", sqlite.ShopSource}
+// freshSources are the sources whose staleness is checked, each read by the
+// source schedule of the same name: those with a public freshness time, the
+// related X accounts and the Bilibili dynamics listing.
+var freshSources = []string{"x", sqlite.XRelatedStep, "youtube", "bilibili", sqlite.BilibiliDynamicsSource, sqlite.ShopSource}
 
 var codePattern = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
 
@@ -185,6 +191,12 @@ func (s *Service) failedStreaks(ctx context.Context, threshold int, now time.Tim
 			return nil, err
 		}
 		enabled[sqlite.SourceScheduleWorkflow(source)] = true
+	}
+	// Close does not report a read that ended early, which would leave the
+	// remaining schedules out as if they were off.
+	if err = rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
 	}
 	if err = rows.Close(); err != nil {
 		return nil, err
@@ -258,11 +270,34 @@ func (s *Service) failedStreaks(ctx context.Context, threshold int, now time.Tim
 
 // staleSources finds enabled source schedules without a successful read for
 // threshold hours. A source never read counts from when its schedule last
-// changed.
+// changed. The related X accounts are checked only while one is configured,
+// and the Bilibili dynamics listing only while the login can read: without
+// them their steps are skipped and read nothing.
 func (s *Service) staleSources(ctx context.Context, threshold int, now time.Time) ([]Finding, error) {
 	fetched, err := s.store.SourceFetchedAt(ctx)
 	if err != nil {
 		return nil, err
+	}
+	readable := map[string]bool{"x": true, "youtube": true, "bilibili": true, sqlite.ShopSource: true}
+	accounts, err := s.store.XRelatedAccounts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(accounts) > 0 {
+		last, lastErr := s.store.SourceLastSuccess(ctx)
+		if lastErr != nil {
+			return nil, lastErr
+		}
+		readable[sqlite.XRelatedStep] = true
+		fetched[sqlite.XRelatedStep] = last[sqlite.XRelatedStep]
+	}
+	if s.signals.BilibiliDynamics != nil {
+		last, reads, dynamicsErr := s.signals.BilibiliDynamics(ctx)
+		if dynamicsErr != nil {
+			return nil, dynamicsErr
+		}
+		readable[sqlite.BilibiliDynamicsSource] = reads
+		fetched[sqlite.BilibiliDynamicsSource] = last
 	}
 	rows, err := s.store.DB().QueryContext(ctx, `SELECT source,updated_at FROM source_schedules WHERE enabled=1`)
 	if err != nil {
@@ -285,7 +320,7 @@ func (s *Service) staleSources(ctx context.Context, threshold int, now time.Time
 	out := []Finding{}
 	for _, source := range freshSources {
 		since, scheduled := changed[source]
-		if !scheduled || s.signals.SkipSources[source] {
+		if !scheduled || !readable[source] || s.signals.SkipSources[source] {
 			continue
 		}
 		detail := map[string]any{}

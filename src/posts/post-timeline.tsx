@@ -8,19 +8,18 @@ import type {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ChevronUp } from "lucide-react"
 
+import { isBirthday } from "@/lib/birthday"
+import { BirthdayMark } from "@/site/birthday-mark"
 import { EmptyNote } from "@/site/site-shell"
 import {
   ArchiveMore,
   ArchiveState,
 } from "@/dashboard/components/archive-dialog"
-import {
-  ARCHIVE_SKELETON,
-  PostSkeleton,
-} from "@/dashboard/components/post-wall"
 import { formatLongDate, formatMonth, formatWeekday } from "@/dashboard/format"
 import { blockSize, groupBlocksByDay } from "./blocks"
 import { PostBlock } from "./post-block"
 import { RepostGroup } from "./repost-group"
+import { TimelineSkeleton } from "./skeletons"
 
 /** How far below the viewport's top a month header still counts as shown. */
 const VISIBLE_MONTH_OFFSET = 140
@@ -85,6 +84,7 @@ export function PostTimeline({
   archive,
   isLoading,
   error,
+  moreFailed,
   onRetry,
   onLoadMore,
   onNewer,
@@ -103,6 +103,8 @@ export function PostTimeline({
   archive: ArchiveSnapshot<PostArchiveItem> | null
   isLoading: boolean
   error: Error | null
+  /** The error is the next page's, which the load button reports. */
+  moreFailed: boolean
   onRetry: () => unknown
   onLoadMore: () => unknown
   onNewer: () => void
@@ -248,7 +250,7 @@ export function PostTimeline({
       ref={listRef}
     >
       <ArchiveState
-        error={error}
+        error={moreFailed ? null : error}
         onRetry={onRetry}
         loading={false}
         empty={false}
@@ -257,22 +259,7 @@ export function PostTimeline({
         locale={locale}
         t={t}
       />
-      {!archive && isLoading ? (
-        <div className="posts-month is-skeleton" aria-hidden="true">
-          <div className="posts-month-head">
-            <span className="posts-skeleton-bar is-month" />
-            <span className="posts-skeleton-bar is-count" />
-          </div>
-          <div className="posts-day">
-            <span className="posts-day-date" />
-            <div className="posts-day-list">
-              {ARCHIVE_SKELETON.slice(0, 4).map((card, index) => (
-                <PostSkeleton key={index} {...card} />
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {!archive && isLoading ? <TimelineSkeleton /> : null}
       {archive && !archive.items.length ? (
         <EmptyNote title={emptyTitle} />
       ) : null}
@@ -323,12 +310,14 @@ export function PostTimeline({
             </h2>
             {days.map(({ day, blocks }) => {
               const date = dayFromKey(day)
+              const longDate = formatLongDate(date, locale)
+              const birthday = isBirthday(day) ? t("birthday.day") : null
               return (
                 <section
                   key={day}
                   className="posts-day"
                   data-day={day}
-                  aria-label={formatLongDate(date, locale)}
+                  aria-label={birthday ? `${longDate} · ${birthday}` : longDate}
                 >
                   <time
                     className="posts-day-date"
@@ -339,6 +328,7 @@ export function PostTimeline({
                     <span className="posts-day-weekday">
                       {formatWeekday(date, locale)}
                     </span>
+                    {birthday ? <BirthdayMark label={birthday} /> : null}
                   </time>
                   <div className="posts-day-list">
                     {blocks.map((block) =>
@@ -374,6 +364,7 @@ export function PostTimeline({
         <ArchiveMore
           hasNext={archive.hasNext}
           isLoading={isLoading}
+          failed={moreFailed}
           label={t("posts.loadMore")}
           onLoadMore={onLoadMore}
           auto={{ failed: Boolean(error), loaded: archive.items.length }}

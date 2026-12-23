@@ -14,3 +14,4 @@ coverage
 *.sqlite
 *.sqlite-*
 backend/bin
+backend/.secrets

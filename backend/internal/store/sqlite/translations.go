@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/yexca/kano-navi/backend/internal/digest"
+	"github.com/yexca/kano-navi/backend/internal/fault"
 	moderncsqlite "modernc.org/sqlite"
 )
 
@@ -1034,7 +1035,7 @@ type TranslationOutcome struct {
 func (s *Store) translationTx(ctx context.Context) (*sql.Tx, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, ErrUnavailable
+		return nil, fault.Wrap(ErrUnavailable, "", err)
 	}
 	if err = fenceSourceWrite(ctx, tx); err != nil {
 		tx.Rollback()
@@ -1165,7 +1166,7 @@ func (s *Store) SaveMachineTranslation(ctx context.Context, result MachineTransl
 		}
 	}
 	if err = tx.Commit(); err != nil {
-		return false, ErrUnavailable
+		return false, fault.Wrap(ErrUnavailable, "", err)
 	}
 	return true, nil
 }
@@ -1202,7 +1203,7 @@ func (s *Store) RecordTranslationOutcome(ctx context.Context, outcome Translatio
 		}
 	}
 	if err = tx.Commit(); err != nil {
-		return ErrUnavailable
+		return fault.Wrap(ErrUnavailable, "", err)
 	}
 	return nil
 }
@@ -1309,7 +1310,7 @@ func (s *Store) platformWrite(ctx context.Context, write func(*sql.Tx, string) (
 		}
 	}
 	if err = tx.Commit(); err != nil {
-		return ErrUnavailable
+		return fault.Wrap(ErrUnavailable, "", err)
 	}
 	return nil
 }
@@ -1326,7 +1327,7 @@ func (s *Store) adminTranslationTx(ctx context.Context, ownerType, ownerID strin
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, o, ErrUnavailable
+		return nil, o, fault.Wrap(ErrUnavailable, "", err)
 	}
 	var exists int
 	if err = tx.QueryRowContext(ctx, fmt.Sprintf(`SELECT COUNT(*) FROM %s WHERE id = ?`, o.table), ownerID).Scan(&exists); err != nil {
@@ -1363,7 +1364,7 @@ func (s *Store) SetManualTranslation(ctx context.Context, ownerType, ownerID, lo
 		return dbErr(err)
 	}
 	if err = tx.Commit(); err != nil {
-		return ErrUnavailable
+		return fault.Wrap(ErrUnavailable, "", err)
 	}
 	return nil
 }
@@ -1390,7 +1391,7 @@ func (s *Store) DeleteManualTranslation(ctx context.Context, ownerType, ownerID,
 		}
 	}
 	if err = tx.Commit(); err != nil {
-		return ErrUnavailable
+		return fault.Wrap(ErrUnavailable, "", err)
 	}
 	return nil
 }

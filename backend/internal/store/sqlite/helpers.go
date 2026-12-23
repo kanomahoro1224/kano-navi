@@ -3,9 +3,11 @@ package sqlite
 import (
 	"fmt"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
+	"github.com/yexca/kano-navi/backend/internal/fault"
 	"github.com/yexca/kano-navi/backend/internal/urlguard"
 )
 
@@ -15,7 +17,11 @@ func dbErr(err error) error {
 	if err == nil {
 		return nil
 	}
-	return fmt.Errorf("%w: query failed", ErrUnavailable)
+	// Only maintenance runs explicitly opt in to driver diagnostics.
+	if os.Getenv("KANO_DEBUG_DB") != "" {
+		return fmt.Errorf("%w: query failed: %v", ErrUnavailable, err)
+	}
+	return fault.Wrap(ErrUnavailable, "query failed", err)
 }
 
 func strPtr(v string) *string { return &v }

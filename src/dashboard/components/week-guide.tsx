@@ -21,7 +21,6 @@ import {
 import { EmptyNote, Placeholder, SectionTitle } from "@/site/site-shell"
 import { ExternalLink, followCardLink } from "@/site/links"
 import { eventDetailText } from "@/lib/event-text"
-import { mediaSrcSet } from "@/lib/media"
 import { useAppSettings } from "@/app-settings"
 import { pickTranslation } from "@/components/translated-text"
 import {
@@ -50,10 +49,12 @@ import {
   visitorIsInJapan,
 } from "../format"
 import { archiveRange } from "../use-dashboard"
-import { emptyRuns } from "../week-days"
+import { emptyRuns, standsAlone } from "../week-days"
 import { ArchiveMore, ArchiveState } from "./archive-dialog"
 import { CalendarSubscribe } from "./calendar-subscribe"
+import { DayNumber } from "./day-number"
 import { EventTagIcon } from "./event-tag"
+import { MediaImage } from "./media-image"
 import { LiveLinks, PlatformLinks } from "./platform-links"
 import { SheetDialog } from "./sheet-dialog"
 import { TranslatedTitle } from "./translated-title"
@@ -371,8 +372,8 @@ function revealNearest(element: HTMLElement) {
  * The month's day details show it `full`, with the whole title, and mark
  * the entry picked in the grid. The week folds every entry but the one the
  * board leads with (see `entryFold`): a `brief` one shows its activity icon,
- * time and provenance over two lines of title, a `past` one, faded, over one
- * line, with the rest in its sheet.
+ * time and provenance over its title, a `past` one the same, faded, with the
+ * rest in its sheet.
  */
 function GuideEvent({
   event,
@@ -521,7 +522,7 @@ function WeekDays({
     return { day, key, items, count: dayCounts[key] ?? items.length }
   })
   const runs = emptyRuns(
-    days.map(({ key, count }) => !count && key !== todayKey),
+    days.map(({ key, count }) => !count && !standsAlone(key, todayKey)),
   )
   return (
     <ol className="guide-days">
@@ -529,7 +530,8 @@ function WeekDays({
         const isToday = key === todayKey
         const isPast = key < todayKey
         const run = runs[index]
-        const last = run > 1 ? days[index + run - 1].day : null
+        const lastIndex = index + run - 1
+        const last = run > 1 ? days[lastIndex].day : null
         return (
           <li
             key={key}
@@ -546,9 +548,7 @@ function WeekDays({
               <span className="guide-day-name" aria-hidden="true">
                 {t("schedule.weekdays")[index]}
               </span>
-              <span className="guide-day-number" aria-hidden="true">
-                {day.getDate()}
-              </span>
+              <DayNumber day={day} weekday={index} />
               {last ? (
                 <span className="guide-day-through">
                   <span className="sr-only">
@@ -558,8 +558,8 @@ function WeekDays({
                     })}
                   </span>
                   <span aria-hidden="true">
-                    – {t("schedule.weekdays")[index + run - 1]}{" "}
-                    <span className="guide-day-number">{last.getDate()}</span>
+                    – {t("schedule.weekdays")[lastIndex]}{" "}
+                    <DayNumber day={last} weekday={lastIndex} />
                   </span>
                 </span>
               ) : null}
@@ -786,6 +786,7 @@ export function ScheduleMonth({
   archive,
   isLoading,
   error,
+  moreFailed,
   onRetry,
   onLoadMore,
   onJump,
@@ -798,6 +799,8 @@ export function ScheduleMonth({
   archive: ArchiveSnapshot<ScheduleEvent> | null
   isLoading: boolean
   error: Error | null
+  /** The error is the next page's, which the load button reports. */
+  moreFailed: boolean
   onRetry: () => unknown
   onLoadMore: () => unknown
   onJump: (month: Date) => void
@@ -807,11 +810,11 @@ export function ScheduleMonth({
   t: Translator
 }) {
   const todayKey = dateKey(new Date(now))
-  const range = archiveRange("schedule", monthStart)
+  const { from, to } = archiveRange("schedule", monthStart)
   const items = archive?.items
   const byDay = useMemo(
-    () => groupByDay(items || [], range),
-    [items, range.from, range.to],
+    () => groupByDay(items || [], { from, to }),
+    [items, from, to],
   )
   const dayCounts = archive?.dayCounts || {}
   const monthPrefix = localDateKey(monthStart).slice(0, 8)
@@ -866,7 +869,7 @@ export function ScheduleMonth({
         />
         <div className="month-side">
           <ArchiveState
-            error={error}
+            error={moreFailed ? null : error}
             onRetry={onRetry}
             loading={false}
             empty={empty}
@@ -947,6 +950,7 @@ export function ScheduleMonth({
           <ArchiveMore
             hasNext={archive.hasNext}
             isLoading={isLoading}
+            failed={moreFailed}
             label={t("schedule.moreInMonth")}
             onLoadMore={onLoadMore}
             t={t}
@@ -1013,9 +1017,11 @@ export function WeekGuide({
   const dataRange = shownRange || range
   const stale = shownRange != null && shownRange.from !== range.from
   const shownWeek = keyToDate(dataRange.from)
+  const weekStartId = dataRange.from
+  const weekEndId = dataRange.to
   const byDay = useMemo(
-    () => groupByDay(events, dataRange),
-    [events, dataRange.from, dataRange.to],
+    () => groupByDay(events, { from: weekStartId, to: weekEndId }),
+    [events, weekStartId, weekEndId],
   )
   const loaded = countEvents(byDay)
   const today = japanToday()
@@ -1023,8 +1029,6 @@ export function WeekGuide({
   const adjacentKey = adjacent.next || adjacent.previous
   const jumpTarget =
     !loaded && !total && adjacentKey ? keyToDate(adjacentKey) : null
-  const weekStartId = dataRange.from
-  const weekEndId = dataRange.to
   const scheduleImage = scheduleImages.find((asset) =>
     asset.url && asset.periodStart && asset.periodEnd
       ? asset.periodStart <= weekEndId && asset.periodEnd >= weekStartId
@@ -1160,12 +1164,11 @@ export function WeekGuide({
                 onClick={() => onOpenImage(scheduleImage)}
                 aria-label={t("schedule.imageView")}
               >
-                <img
-                  src={scheduleImage.url ?? undefined}
-                  srcSet={mediaSrcSet(scheduleImage.url)}
-                  sizes="240px"
+                <MediaImage
+                  item={scheduleImage}
                   alt={scheduleImage.alt || t("schedule.imageAlt")}
-                  loading="lazy"
+                  sizes="240px"
+                  t={t}
                 />
               </button>
               <div className="guide-image-copy">

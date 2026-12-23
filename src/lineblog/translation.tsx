@@ -37,7 +37,7 @@ export function hasTranslation(post: LineblogPost, translation: Translation) {
 }
 
 /**
- * The same mark as a translated video title: AI, lit while the translation
+ * The AI mark of a translated video title as a pill, lit while the translation
  * lines show and off while they are hidden. The menu bar's mark switches
  * every article; an article's own mark switches that article until the menu
  * bar's is used.

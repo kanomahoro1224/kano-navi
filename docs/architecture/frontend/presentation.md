@@ -16,11 +16,19 @@ starts that load), then the pages cross-fade under a fixed header with the
 View Transition API. Back and forward restore each entry's scroll position,
 including after a reload and for the entries the browser adds for fragment
 links within a page; a remembered position wins over the address's fragment.
+Opening another page this way, back and forward included, also moves focus
+into it without scrolling (`src/lib/page-focus.ts`): to the fragment's target
+when the address names one, and otherwise to the page's `<main>`, which
+carries the document title as its label until focus leaves it, so a screen
+reader announces the page and Tab continues from its content. Focus the page
+places itself, such as in a dialog it opens, stays there; a first load and
+moves within one page leave focus alone.
 `/admin`, other paths, modified clicks and links
 with a target load normally; back and forward within `/admin` or another path
 stay with that page, which keeps the browser's own scroll restoration and
-handles its fragment moves (the console's views), and `index.html` applies the saved theme and
-language before the first paint so no load flashes the other theme. History copy and image metadata are
+handles its fragment moves (the console's views), and `index.html` applies the
+[theme and language](request-ownership.md#theme-and-language) before the first
+paint so no load flashes the other theme. History copy and image metadata are
 static; the images are served from `data/journey/` (`/media/journey/<name>`),
 and release milestones show the `/works` covers of the release they name.
 An image still loading keeps its frame under a sweeping sheen and fades in
@@ -63,7 +71,8 @@ with printed sleeves, without the uploads it marks wholly deleted, and no
 newer block. The five
 public pages share `src/site/`: `site-shell.tsx` (header with page navigation and
 Japan clock, footer, skip link, section title, empty and loading states;
-narrow screens show the site name and fold the page links into a menu behind
+at 1020px and below the clock and the unofficial mark are left out, and at
+760px and below the page links fold into a menu behind
 the `kano-seal.tsx` deer seal; the footer is the fan-made and unaffiliated
 line with Notes and Back to top as icons),
 `site-notice.tsx` (the site's one notice, the same on every page, which
@@ -90,10 +99,10 @@ hooks and the request modules beside it (see
 [Japan-time formatters](request-ownership.md), `content.ts` holds static public links, and
 `components/` renders the next-up stage and profile card, the on-sale list
 (`sale-strip.tsx`: the IDs from `projection.sales`, rendered in API order,
-open or soon by each event's `view.state`; the stage passes its
-placement, `side` under the profile card beside a full ticket or `main` under
-a compact one, which sets how many show in place, and the rest open in a
-`sheet-dialog.tsx` sheet), the week guide,
+open or soon by each event's `view.state`; it closes the stage's profile
+column at 981px and above, where two show in place, and follows the ticket
+below that, where three do; the rest open in a `sheet-dialog.tsx` sheet), the
+week guide,
 the post wall, the video shelf, and the link directory, plus
 `archive-dialog.tsx`, the native modal sheet that browses one month of the
 schedule or the video timeline, with `ArchiveMonthBar`, the month controls the
@@ -143,7 +152,9 @@ API](../public-api/snapshot.md): `event.view.state` has eight
 values (`upcoming`, `live`, `ongoing`, `open`, `done`, `pending`,
 `cancelled`, `cancellation_review`); the week keeps a `live` or `ongoing`
 entry and the summary's `nextEvent` whole, folds the others of earlier days
-and `done` ones as past, and folds the rest brief. `video.view.phase` has five (`upcoming`, `live`,
+and `done` ones as past, and folds the rest brief. In the seven columns a day
+with one or two entries raises `--title-lines`, the clamp of its titles
+(`week-guide.css`). `video.view.phase` has five (`upcoming`, `live`,
 `started`, `past`, `cancelled`), and `formCode` has six non-null values
 (`short`, `upcoming`, `stream`, `archive`, `premiere`, `video`). The
 filter offers All plus Streams, Works and Shorts for each kind
@@ -210,3 +221,42 @@ when the response also reports mainland China, the root app shows a
 dismissible Toast offering the site, once per browser session. About's credit
 for the mainland China server site is static copy in `src/about/` and does
 not read this response.
+
+## Kano's Birthday
+
+`src/lib/birthday.ts` owns the date (`isBirthday` on a Japan date key), and
+`src/dashboard/birthday.ts` its scenes and the packaged posts of past
+birthdays, which only the board loads; `components/birthday.tsx` renders them.
+`birthdayScene` names the part of the birthday an instant falls in: `eve` from
+18:00 on December 23, `day`, and `after` on December 25, all in Japan.
+`dashboard-app.tsx` asks it with `useNow`, so a page left open changes within
+half a minute of midnight. `BirthdayLead` stands above the stage in every
+scene, `BirthdayYears` below it on the day only. A lead mounted on the eve
+starts the sleigh's run from where the deer waited. The birthday is never an
+event, so the API, the calendar feed and MCP do not carry it.
+
+The current year's words are the first own post in the snapshot that names her
+birthday that day, and its picture the first photo such a post holds; nothing
+is requested for them. A past year's picture is `/media/<id>` of the image in
+the server's own cache. The [ID](../media-cache/layout-and-model.md) is the
+SHA-256 of the image's address on X, the same on every instance; one that
+never kept the post answers `404`, and the words then stand alone. After each
+birthday, add that year's post to `pastBirthdays`, choosing one X still shows,
+with the media ID of a picture she posted that day.
+
+The candle on the sleigh's cake takes its height from `dayLeft`, the share of
+the Japan day still to come at the same clock.
+`components/birthday-balloons.tsx` owns the balloons over the profile card:
+`useBalloons` holds the ones in flight, up to four bunches, and drops each
+when its rise ends. On the day it also releases a bunch as the sleigh parks
+and every 45 seconds after, unless some are still up, the reader asks for less
+motion or the page is hidden; a flight that came due while hidden starts when
+the page is seen. `ProfilePortrait` is the button that releases them on the
+day, dressed in `birthday-wear.tsx`'s crown and sash, and a plain portrait
+otherwise. `DayNumber` puts the cake on December 24 in every week, and
+`standsAlone` keeps that day out of a folded run of empty days.
+
+Two traces reach the other pages, drawn by `src/site/`: `SiteHeader` puts
+`birthday-crown.tsx`'s crown on its portrait through the Japan day, except on
+the board, whose profile card wears the same drawing, and the posts page puts
+`birthday-mark.tsx`'s cake under the date of every December 24.

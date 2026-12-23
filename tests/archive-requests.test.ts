@@ -215,6 +215,43 @@ test("month archives page by revision, follow the board and cancel on close", as
     )
 
     await t.test(
+      "a failed next page is told apart from a failed refresh",
+      async (context) => {
+        const request = { kind: "videos", monthStart: october }
+        const fixture = await setup(context, {
+          request,
+          revision: 4,
+          snapshotVersion: 1,
+        })
+        try {
+          await fixture.respond(0, fixture.page(1, 4, ["known"], true))
+          await act(async () => void fixture.current().loadMore())
+          await fixture.reject(1)
+          assert.ok(fixture.current().error)
+          assert.equal(fixture.current().moreFailed, true)
+          assert.equal(fixture.ids(), "known")
+          // A refresh that fails belongs to the whole list.
+          await act(async () => void fixture.current().reload())
+          await fixture.reject(2)
+          assert.ok(fixture.current().error)
+          assert.equal(fixture.current().moreFailed, false)
+          // The next page names another revision, and the reread fails.
+          await act(async () => void fixture.current().loadMore())
+          await fixture.respond(3, fixture.page(2, 5, ["newer"]))
+          await fixture.reject(4)
+          assert.equal(fixture.current().moreFailed, true)
+          await act(async () => void fixture.current().loadMore())
+          await fixture.respond(5, fixture.page(2, 4, ["next"]))
+          assert.equal(fixture.current().error, null)
+          assert.equal(fixture.current().moreFailed, false)
+          assert.equal(fixture.ids(), "known,next")
+        } finally {
+          await fixture.unmount()
+        }
+      },
+    )
+
+    await t.test(
       "post archives still follow stored revisions rather than time refreshes",
       async (context) => {
         const request = { kind: "posts", monthStart: october }

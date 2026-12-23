@@ -36,17 +36,16 @@ after its collection in the shop. Each shows when it closes (or opens) in
 Japan time and links to the shop or announcement. The list appears only when
 there is such a sale.
 
-On wide screens it fills the shorter side of the top of the board: beside a
-ticket with artwork, two sales stack under the profile card; under a compact
-date ticket, three run as a row. On narrower screens three follow the profile
-card as a row, and on phones the row scrolls sideways, with the next card
+On wide screens it sits under the profile card, beside the ticket, and shows
+up to two sales side by side. On narrower screens it follows the ticket as a
+row of up to three, and on phones the row scrolls sideways, with the next card
 showing at the edge. When there are more, an All button with the count opens
 every sale in a sheet.
 
 ## Profile Card
 
-Beside the ticket, the profile card shows Kano's banner, avatar, name,
-catchphrase, and one closing row. On its left, three small counts of
+Beside the ticket, the profile card shows Kano's banner, which fades out
+behind her name, then her avatar, name, catchphrase, and one closing row. On its left, three small counts of
 upcoming entries, recent posts and recent videos each name their window on
 hover and open their section of the board: the schedule, the post wall and
 the video shelf. On its right, X, YouTube, bilibili and official shop icons
@@ -55,14 +54,47 @@ read for a day turns amber with a small dot.
 Its links lead to both X accounts by handle and to the YouTube channel and
 bilibili space by their icons.
 
-On phones the card comes first, above the ticket, as a compact identity row:
-a short banner strip with the avatar overlapping its lower left edge, as on
-wider screens, beside the name, and the catchphrase below them in line with
-the links. The role line above the
-name (Virtual Artist · ミリプロSONA) is left out, so the schedule follows
-sooner. The ticket's
-countdown sits with its time, and the latest video card puts its labels above
-the thumbnail and title.
+On narrower screens the card comes first, above the ticket. On tablets the
+banner is the card's background: it fills the right of the card and fades out
+towards the avatar, the name, the links, and the counts and icons at its left,
+without the catchphrase. On phones the avatar sits on the banner's lower left
+edge, beside the name, with the catchphrase and the links below.
+
+On phones the ticket shows its artwork as a thumbnail beside the title, with
+the date, time and countdown under them, and the latest video card puts its
+labels above the thumbnail and title.
+
+## Birthday
+
+On December 24, Japan time, the board celebrates Kano's birthday. A deer in a
+red scarf pulls a sleigh with a strawberry cake along the top of the first
+cards, uncovering a greeting on its way, and parks above them; it runs once
+each time the site loads, and stands parked from the start for readers who
+ask their system for less motion. Selecting it opens the post in which she
+calls pulling Santa's sleigh her once-a-year job. The one candle on the cake
+is tallest at midnight, burns down through the day in Japan, and goes out in
+its last minute.
+
+From 18:00 the evening before, the deer sits at the start of the cards beside
+the packed sleigh, its candle unlit; on a page left open it sets off from
+there at midnight. All through December 25 it sleeps under its scarf at the
+end of the cards, with crumbs where the cake was.
+
+On the day her avatar wears the paper crown and the 本日の主役 ("star of the
+day") sash of a Japanese birthday party, and balloons rise over the profile
+card, like the ones X shows on a profile's birthday and Kano has posted from
+hers: once as the board opens, then every 45 seconds. Selecting her avatar,
+or the hopping slice of cake beside her name, lets up more. For readers who
+ask their system for less motion none rises unasked; those they ask for
+appear in place, and leave when selected again. On every other page the avatar
+at the top left, which leads back to the board, wears the crown that day.
+
+Under the first cards, a row of years holds what she wrote on each birthday
+since 2013, newest first, with its time in Japan and a link to the post. Above
+the words is a picture she posted that day, where there is one: a gift, the
+announcement of her birthday stream, or X's balloons over her own profile.
+The current year waits with a dashed dot and an empty frame until she posts
+about her birthday.
 
 ## Links
 

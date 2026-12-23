@@ -112,17 +112,66 @@ debounce and queue rules.
 
 ## Push Device Registration: `/api/push/device`
 
-`POST /api/push/device` upserts one HarmonyOS device for Huawei Push Kit
-delivery: the token, a device id, optional platform, locale and app version,
-and the switches `enabled`, `live`, `video` and `post`, which default to on
-when the App omits them. A registration retires the same device's previous
-token, so a rotated token cannot deliver a second copy of every update, and
-repeating one is harmless. The route answers `{ "ok": true }`; a missing or
-oversized token or device id answers `400`, and a read-only snapshot answers
-`503 push_unavailable`. It carries no session because a fresh install has none;
-the token it stores is what a delivery targets. See
-[Configuration](../../operations/configuration/environment.md#huawei-push-and-bambino-ingest) for the service account that
-lets the process send and [Data model](../data-model/sqlite-snapshot.md) for `push_devices`.
+`POST /api/push/device` registers an installation by its random `deviceId`
+(1–128 characters). HarmonyOS requires a Huawei `token`. For
+`platform: "android"`, `token` and `fcmToken` are independently optional.
+Omitting both enables polling alone on a new installation. Each supplied
+token replaces its own previous value and accepts up to 4096 characters.
+Metadata includes `locale` and `appVersion`. The switches `enabled`, `live`,
+`video` and `post` each default to true. Send all four when updating preferences.
+To unsubscribe an Android installation, send only `deviceId`, `platform`
+and `enabled: false` to the server the user originally selected.
+
+The route accepts up to 12 KiB and answers `{ "ok": true }`. Invalid input
+returns `400` and a read-only snapshot returns `503 push_unavailable`.
+The device routes have no session. Use HTTPS and keep identifiers, request
+bodies and poll query strings out of access logs. See
+[Configuration](../../operations/configuration/environment.md#huawei-push-and-bambino-ingest)
+for the provider settings.
+
+## Android long polling
+
+`GET /api/push/events?since=0&deviceId=example` reads an enabled Android
+installation's next page. The initial cursor is zero. Registration and
+re-enabling start delivery at the queue head. A refresh preserves that boundary.
+Each page scans up to 32 records in order and filters by locale and category.
+With no changes the handler holds the request for up to 25 seconds and
+returns an empty array. Set reverse proxy timeouts above 30 seconds.
+
+```json
+{
+  "seq": 0,
+  "events": [],
+  "resync": false,
+  "settings": { "live": true, "video": true, "post": true }
+}
+```
+
+Each item carries sanitized update fields, a unique `event_id`, its own
+`seq` and a `data` map of strings. FCM and Android Huawei Push Kit carry
+the same map directly, including `title`, `body`, `route`, `url`, `notifyId`,
+`category`, `event_id` and `seq`. The dispatcher renders the same notification
+for HarmonyOS. Deduplicate across transports by `event_id` and replace shade
+entries by `notifyId`. Direct messages never advance the polling cursor.
+
+Bilibili live changes have no backing post or video row. For each nonempty
+source event ID and change kind, the queue stores a single notification.
+Retries while that entry is retained do not advance the cursor or trigger
+another vendor send. A stream start and end remain separate events.
+
+Huawei Android v2 also sends a notification for system display in the
+background. Its `notify_id` matches HarmonyOS v3's `notifyId`. A tap opens
+the launcher activity with the data fields as extras. The system can
+display a notification without running the app, so a dismissed message
+may leave no local record for replay detection.
+
+Record each cursor after handling its event. Save the page cursor after
+handling every returned item, including when filtering produces an empty page.
+An interrupted page can be replayed. An expired or future cursor returns
+`resync: true` and the current head. Invalid parameters return `400`,
+an unavailable installation returns `404`, the concurrent poll limit returns
+`429` and an unavailable queue or store returns `503`. Responses use
+`Cache-Control: no-store`. See [queue storage](../data-model/sqlite-snapshot.md).
 
 ## Browser Notifications: `/api/push/web/*`
 

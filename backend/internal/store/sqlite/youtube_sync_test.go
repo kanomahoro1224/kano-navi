@@ -445,6 +445,43 @@ func TestYoutubeWritesKeepWhoCanWatch(t *testing.T) {
 	}
 }
 
+// A Data API answer cannot tell a members-only video from a public one, so
+// its public or unlisted keeps a stored members verdict and the members entry,
+// even for a video the run did not load; a watch page that says public
+// replaces it.
+func TestDataAPIAnswerKeepsAStoredMembersVerdict(t *testing.T) {
+	s, _ := openLiveStore(t)
+	ctx := context.Background()
+	write := func(v ytsource.Video) {
+		t.Helper()
+		result := ytsource.Result{Videos: []ytsource.Video{v}, NextCursor: v.ID, NextCursorTime: "2026-01-01T00:00:00Z"}
+		if err := s.WriteYoutubeRecent(ctx, liveChannel, result); err != nil {
+			t.Fatal(err)
+		}
+	}
+	members := liveVideo("BBBBBBBBBBB", "2026-01-03T10:00:00Z", false)
+	members.Availability = ytsource.AvailabilityMembers
+	write(members)
+	verdict := func() (string, string) {
+		t.Helper()
+		return liveText(t, s, `SELECT availability FROM videos WHERE id='BBBBBBBBBBB'`), liveText(t, s, `SELECT event_type FROM events WHERE id='youtube-BBBBBBBBBBB'`)
+	}
+	for _, privacy := range []string{ytsource.AvailabilityPublic, ytsource.AvailabilityUnlisted} {
+		answer := members
+		answer.Availability, answer.MembersUnknown = privacy, true
+		write(answer)
+		if availability, event := verdict(); availability != "members" || event != "member" {
+			t.Fatalf("%s answer=%s,%s", privacy, availability, event)
+		}
+	}
+	page := members
+	page.Availability = ytsource.AvailabilityPublic
+	write(page)
+	if availability, event := verdict(); availability != "public" || event != "stream" {
+		t.Fatalf("watch page=%s,%s", availability, event)
+	}
+}
+
 func TestReservationRestoresAnAutomaticallyRetiredEvent(t *testing.T) {
 	p := testutil.NewSnapshot(t)
 	s, err := OpenWorkflowCore(p, true)

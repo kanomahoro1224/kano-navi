@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import path from "node:path"
-import test, { type TestContext } from "node:test"
-import { act, createElement } from "react"
-import { render, type Rendered } from "./dom.ts"
+import test from "node:test"
+import { act } from "react"
 import { createServer } from "vite"
+import { dashboardFixture, projection, snapshot } from "./dashboard-hook.ts"
 
 test("dashboard hook recovers, coordinates requests and releases its resources", async (t) => {
   // Load the actual hook with its normal frontend imports, without the runtime
@@ -21,189 +21,7 @@ test("dashboard hook recovers, coordinates requests and releases its resources",
     )
     // Keep Vite's real watcher/optimizer timers outside the mocked clock.
     await vite.close()
-    const setup = async (
-      context: TestContext,
-      controlCalendar = false,
-      withStream = false,
-      storage?: Map<string, string>,
-    ) => {
-      context.mock.timers.enable({
-        apis: ["Date", "setTimeout"],
-        now: new Date("2025-01-01T00:00:00Z"),
-      })
-      const doc = Object.assign(new EventTarget(), {
-        visibilityState: "visible",
-      })
-      const win = Object.assign(new EventTarget(), {
-        setTimeout,
-        clearTimeout,
-        // A browser without storage, unless a test gives it some.
-        localStorage: storage && {
-          getItem: (key: string) => storage.get(key) ?? null,
-          setItem: (key: string, value: string) => storage.set(key, value),
-        },
-      })
-      const previous = {
-        window: globalThis.window,
-        document: globalThis.document,
-        act: (globalThis as any).IS_REACT_ACT_ENVIRONMENT,
-        EventSource: (globalThis as any).EventSource,
-      }
-      // Without an EventSource the hook polls, as it does when the stream
-      // is unavailable.
-      const streams: FakeEventSource[] = []
-      class FakeEventSource {
-        static CONNECTING = 0
-        static OPEN = 1
-        static CLOSED = 2
-        readyState = 0
-        onmessage: ((event: { data: string }) => void) | null = null
-        onerror: (() => void) | null = null
-        url: string
-        constructor(url: string) {
-          this.url = url
-          streams.push(this)
-        }
-        close() {
-          this.readyState = 2
-        }
-        async emit(revision: number) {
-          this.readyState = 1
-          await act(async () => this.onmessage?.({ data: String(revision) }))
-        }
-        async fail(refused = false) {
-          this.readyState = refused ? 2 : 0
-          await act(async () => this.onerror?.())
-        }
-      }
-      if (withStream) context.mock.method(Math, "random", () => 0.5)
-      Object.assign(globalThis, {
-        window: win,
-        document: doc,
-        IS_REACT_ACT_ENVIRONMENT: true,
-        EventSource: withStream ? FakeEventSource : undefined,
-      })
-      const requests: {
-        url: string
-        signal: AbortSignal
-        resolve: (response: Response) => void
-        reject: (error: Error) => void
-      }[] = []
-      const calendarRequests: typeof requests = []
-      let calendarRevision = 0
-      context.mock.method(
-        globalThis,
-        "fetch",
-        (url: RequestInfo | URL, options: { signal: AbortSignal }) => {
-          if (String(url).startsWith("/api/calendar") && controlCalendar)
-            return new Promise<Response>((resolve, reject) =>
-              calendarRequests.push({
-                url: String(url),
-                signal: options.signal,
-                resolve,
-                reject,
-              }),
-            )
-          if (String(url).startsWith("/api/calendar"))
-            return Promise.resolve({
-              ok: true,
-              status: 200,
-              json: async () => ({
-                events: [],
-                scheduleImages: [],
-                adjacent: { previous: null, next: null },
-                total: 0,
-                page: 1,
-                hasNext: false,
-                revision: calendarRevision,
-                dayCounts: {},
-              }),
-            } as Response)
-          return new Promise<Response>((resolve, reject) =>
-            requests.push({
-              url: String(url),
-              signal: options.signal,
-              resolve,
-              reject,
-            }),
-          )
-        },
-      )
-      let value: ReturnType<typeof useDashboard>
-      let root: Rendered
-      function Probe() {
-        value = useDashboard(Date.parse("2025-01-01T00:00:00Z"))
-        return null
-      }
-      await act(async () => {
-        root = render(createElement(Probe))
-      })
-      const tick = async (ms: number) =>
-        act(async () => context.mock.timers.tick(ms))
-      const respond = async (index: number, payload: any) => {
-        if (payload.meta?.revision != null)
-          calendarRevision = payload.meta.revision
-        return act(async () =>
-          requests[index].resolve({
-            ok: true,
-            status: 200,
-            json: async () => payload,
-          } as Response),
-        )
-      }
-      const reject = async (index: number) =>
-        act(async () => requests[index].reject(new Error("Synthetic outage")))
-      const respondCalendar = async (index: number, payload: any) =>
-        act(async () =>
-          calendarRequests[index].resolve({
-            ok: true,
-            status: 200,
-            json: async () => payload,
-          } as Response),
-        )
-      const unmount = async () => {
-        await act(async () => root.unmount())
-        Object.assign(globalThis, {
-          window: previous.window,
-          document: previous.document,
-          IS_REACT_ACT_ENVIRONMENT: previous.act,
-          EventSource: previous.EventSource,
-        })
-      }
-      return {
-        requests,
-        calendarRequests,
-        streams,
-        respondCalendar,
-        doc,
-        win,
-        tick,
-        respond,
-        reject,
-        unmount,
-        current: () => value,
-      }
-    }
-    const projection = (nextTransitionAt: string | null = null) => ({
-      version: 1,
-      nextTransitionAt,
-      focus: { eventIds: [], videoIds: [] },
-      spotlight: null,
-      sales: [],
-      shelf: {
-        leadId: null,
-        leadIsFeatured: false,
-        reservations: [],
-        works: [],
-        archives: [],
-        shorts: [],
-      },
-    })
-    const snapshot = (revision: number) => ({
-      profile: { displayName: `Snapshot ${revision}` },
-      projection: projection(),
-      meta: { revision },
-    })
+    const setup = dashboardFixture(useDashboard)
     const calendarPage = (
       page: number,
       liveStatus: string | null,
@@ -676,6 +494,71 @@ test("dashboard hook recovers, coordinates requests and releases its resources",
     )
 
     await t.test(
+      "stream reconnects resending a revision keep failed snapshot reads on the backoff",
+      async (context) => {
+        const fixture = await setup(context, false, true)
+        const unavailable = async (index: number) =>
+          act(async () =>
+            fixture.requests[index].resolve({
+              ok: false,
+              status: 503,
+              json: async () => ({}),
+            } as Response),
+          )
+        // A proxy that drops the stream every three seconds; each reconnect
+        // resends the server's current revision.
+        const reconnectFor = async (ms: number, revision: number) => {
+          for (let left = ms; left > 0; left -= 3000) {
+            await fixture.tick(Math.min(3000, left))
+            await fixture.streams[0].fail()
+            await fixture.streams[0].emit(revision)
+          }
+        }
+        try {
+          await unavailable(0)
+          await fixture.streams[0].emit(1)
+          await reconnectFor(7999, 1)
+          assert.equal(fixture.requests.length, 1)
+          await fixture.tick(1)
+          assert.equal(fixture.requests[1].url, "/api/dashboard?days=3")
+          await unavailable(1)
+          await reconnectFor(15999, 1)
+          assert.equal(fixture.requests.length, 2)
+          await fixture.tick(1)
+          assert.equal(fixture.requests[2].url, "/api/dashboard?days=3")
+          await unavailable(2)
+          // A change pushed during the backoff waits for its read too, and
+          // is read once a read succeeds behind it.
+          await reconnectFor(31999, 2)
+          assert.equal(fixture.requests.length, 3)
+          await fixture.tick(1)
+          assert.equal(fixture.requests[3].url, "/api/dashboard?days=3")
+          await fixture.respond(3, snapshot(1))
+          await fixture.tick(1499)
+          assert.equal(fixture.requests.length, 4)
+          await fixture.tick(1)
+          assert.equal(fixture.requests[4].url, "/api/dashboard?days=3")
+          await fixture.respond(4, snapshot(2))
+          // Recovered, a pushed change reads after the usual jitter.
+          await fixture.streams[0].emit(3)
+          await fixture.tick(1499)
+          assert.equal(fixture.requests.length, 5)
+          await fixture.tick(1)
+          assert.equal(fixture.requests[5].url, "/api/dashboard?days=3")
+          await fixture.respond(5, snapshot(3))
+          assert.equal(
+            fixture.current().dashboard.profile.displayName,
+            "Snapshot 3",
+          )
+          assert.equal(fixture.streams.length, 1)
+          assert.ok(urls(fixture).every((url) => !url.includes("revision")))
+        } finally {
+          await fixture.unmount()
+        }
+      },
+    )
+
+    await t.test(
       "a hidden page closes the stream; a visible one reconnects and checks once",
       async (context) => {
         const fixture = await setup(context, false, true)
@@ -779,13 +662,23 @@ test("dashboard hook recovers, coordinates requests and releases its resources",
         try {
           await fixture.respond(0, unsupported(1))
           assert.ok(fixture.current().error)
+          assert.equal(fixture.current().isUnavailable, true)
           assert.notEqual(
             fixture.current().dashboard.profile.displayName,
             "Snapshot 1",
           )
+          // The retry under way does not bring the loading placeholders back.
           await fixture.tick(8000)
+          assert.equal(fixture.current().isUnavailable, true)
+          assert.equal(fixture.current().isLoading, false)
           await fixture.respond(1, snapshot(1))
           assert.equal(fixture.current().error, null)
+          assert.equal(fixture.current().isUnavailable, false)
+          // A profile without a cached avatar keeps the site's portrait.
+          assert.equal(
+            fixture.current().dashboard.profile.avatarUrl,
+            "/assets/kano-avatar.jpg",
+          )
           assert.equal(
             fixture.current().dashboard.profile.displayName,
             "Snapshot 1",
@@ -794,6 +687,7 @@ test("dashboard hook recovers, coordinates requests and releases its resources",
           await act(async () => void fixture.current().reload())
           await fixture.respond(2, missing)
           assert.ok(fixture.current().error)
+          assert.equal(fixture.current().isUnavailable, false)
           assert.equal(
             fixture.current().dashboard.profile.displayName,
             "Snapshot 1",

@@ -471,10 +471,18 @@ export function videoTagLabel(video: Video, t: Translator) {
   )
 }
 
-/** Strip the trailing 【鹿乃まほろ/ミリプロ】 credit that every title repeats. */
+/**
+ * The 【鹿乃まほろ/ミリプロ】 credit that every title repeats, also as
+ * translations write it: 【Kano Mahoro/MILLIPRO】, [Kano Mahoro / MiriPro] or
+ * 【鹿乃真寻/MiliPro】. A credit naming anyone else stays.
+ */
+const ownCredit =
+  /\s*[【[]\s*(?:鹿乃[^\s/／】\]]{0,6}|Kano\s+Mahoro|Mahoro\s+Kano)\s*[/／]\s*(?:ミリプロ|Mi[lr][a-z]*\s*Pro(?:ject|duction)?)\s*[】\]]\s*/giu
+
+/** Strip the credit that every title repeats. */
 export function cleanVideoTitle(title: string | null | undefined) {
   return String(title || "")
-    .replace(/\s*【\s*鹿乃まほろ\s*[/／]\s*ミリプロ\s*】\s*/gu, " ")
+    .replace(ownCredit, " ")
     .trim()
 }
 

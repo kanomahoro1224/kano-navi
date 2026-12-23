@@ -14,7 +14,8 @@ var (
 	ErrTooManyAttempts    = errors.New("too_many_attempts")
 )
 
-// limitedLocked reports an address that has used up its failed logins.
+// limitedLocked reports a client (see clientKey) that has used up its failed
+// logins.
 func (a *Auth) limitedLocked(address string, now time.Time) bool {
 	current := a.attempts[address]
 	return current.count >= 5 && current.resetAt.After(now)
@@ -73,7 +74,7 @@ func (a *Auth) VerifyChange(r *http.Request, password, code string, withCode boo
 		return nil
 	}
 	now := a.cfg.Now()
-	address := remoteAddress(r)
+	address := a.clientKey(r)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.purgeLocked(now)

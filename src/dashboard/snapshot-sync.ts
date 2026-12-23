@@ -87,7 +87,8 @@ export function startSnapshotSync(handlers: SnapshotSyncHandlers) {
   let streamErrors = 0
   let pollUntil = 0
   let pushTimer: number | undefined
-  // A change pushed during a snapshot read is checked when the read ends.
+  // A change pushed during a snapshot read is checked when the read ends;
+  // one pushed while reads fail waits for the backoff's read to succeed.
   let pushedRevision: number | null = null
   let pushPending = false
 
@@ -127,6 +128,14 @@ export function startSnapshotSync(handlers: SnapshotSyncHandlers) {
     if (pushTimer !== undefined) window.clearTimeout(pushTimer)
     pushTimer = undefined
   }
+  // While reads fail, a pushed change starts no read of its own: the stream
+  // resends the same revision on every reconnect, which would otherwise
+  // bypass the backoff. The backoff's next read is a snapshot read, and the
+  // change is compared again once a read succeeds.
+  const holdPush = () => {
+    pushPending = true
+    needsSnapshot = true
+  }
   // Every open board hears a change at once; a random delay spreads their
   // snapshot reads.
   const pushSnapshot = () => {
@@ -135,14 +144,17 @@ export function startSnapshotSync(handlers: SnapshotSyncHandlers) {
       pushTimer = undefined
       if (!active || document.visibilityState === "hidden") return
       if (flight?.kind === "snapshot") pushPending = true
+      else if (failures) holdPush()
       else void start("snapshot")
     }, Math.random() * PUSH_JITTER_MS)
   }
   const onPushedRevision = (value: number) => {
     pushedRevision = value
     if (flight?.kind === "snapshot") pushPending = true
-    else if (revision == null || value !== revision) pushSnapshot()
-    else calendar.followRevision(value)
+    else if (revision != null && value === revision)
+      calendar.followRevision(value)
+    else if (failures) holdPush()
+    else pushSnapshot()
   }
   const closeStream = () => {
     stream?.close()
@@ -250,7 +262,8 @@ export function startSnapshotSync(handlers: SnapshotSyncHandlers) {
           flight = null
           if (changed) void start("snapshot")
           else schedule()
-          if (kind === "snapshot" && pushPending) {
+          // After a failed read the pending change waits for the backoff.
+          if (kind === "snapshot" && pushPending && failures === 0) {
             pushPending = false
             if (pushedRevision != null && pushedRevision !== revision)
               pushSnapshot()

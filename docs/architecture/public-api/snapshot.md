@@ -40,7 +40,9 @@ video lists its merged Bilibili uploads in `alternates` as `{source, url}`.
 A Bilibili upload is never upcoming or live; its `kind` is `upload` or
 `stream` (a live replay, shown as a stream archive).
 The summary contains `nextEvent`, `nextStream`, `latestVideo`, `latestPost`,
-and counts; `latestPost` survives an empty requested window. `nextEvent` is
+and counts; `latestPost` is the newest own post and survives an empty
+requested window, and it is `null` when no own account has a post, even
+while the list holds promoted posts. `nextEvent` is
 never a sale period. `nextStream` is a video confirmed on air when there is
 one, otherwise the first focus video by start; a waiting room without a
 start is `nextStream` only when no scheduled video leads. `latestVideo` is
@@ -135,6 +137,14 @@ a small revision hint without external work, and
 [`/api/dashboard/events`](#revision-stream) pushes the same number as it
 changes. Timestamps are parseable ISO 8601 strings; display and date-window
 boundaries use Asia/Tokyo.
+
+Every read that reports a `revision` (the dashboard's `meta.revision`, the
+calendar, the post and video archives and their months, and the Works
+uploads) reads it before any of its content. Its queries are separate
+statements, so a write that commits during the read can reach the content
+but never the reported revision: the content is never older than its
+revision, and at worst the client reloads once more when the newer revision
+arrives.
 
 `/api/dashboard`, `/api/calendar`, `/api/posts`, `/api/posts/months`,
 `/api/videos`, `/api/videos/months`, `/api/works/uploads` and the

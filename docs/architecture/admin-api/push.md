@@ -1,6 +1,6 @@
 # Push Delivery
 
-Admin API endpoints for Huawei Push Kit devices and browser Web Push subscriptions.
+Admin API endpoints for app installations and browser Web Push subscriptions.
 
 | Method and path                   | Body                                 | Result                                                                                    |
 | --------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -13,11 +13,11 @@ Admin API endpoints for Huawei Push Kit devices and browser Web Push subscriptio
 
 The App panel reports the AGC service account loaded from
 `HUAWEI_PUSH_SERVICE_ACCOUNT` at startup; `configured` is false when that
-variable is empty. Device rows carry a masked token only, and a row exists per
-App install. A test goes to one device or to every device whose master switch
-is on; a token Huawei rejects is retired in the same request. Removing a
-device deletes its row, and the App registers again the next time its push
-switch is turned on.
+variable is empty. Each row represents an installation. The panel exposes
+only a masked Huawei token, which can be empty for Android. The console's
+Huawei v3 test targets enabled HarmonyOS devices. Android receives content
+through the [dispatcher and polling API](../public-api/feeds-and-endpoints.md#android-long-polling).
+Removing a device deletes its row. An enabled app can register again.
 
 The browser panel is its own view, because the two transports share only
 wording and category names. It reports whether a VAPID pair is loaded, how many

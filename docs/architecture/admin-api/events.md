@@ -44,7 +44,10 @@ falls on it in Japan, and a deadline (`endsOn` equal to `startsOn`) may have
 `endsAt` without `startsAt`. A sale's `endsAt` requires `endsOn`. Saving
 another type clears it. Every write is manual: it locks the event against
 automatic extraction, and a delete is a durable tombstone. Confirming keeps
-the stored values unless the body overrides them.
+the stored values unless the body overrides them; it reads them in the
+transaction that saves the confirmation, and a missing or deleted event
+answers `404 event_not_found`, so a confirmation never restores a tombstone.
+A `PUT` of a deleted event restores it, still locked.
 
 `platforms` are the entry's [announced platforms](../data-model/events.md#event-platforms):
 an array of `youtube`, `bilibili` and `other`, each at most once, both

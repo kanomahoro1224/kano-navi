@@ -17,12 +17,17 @@ reservation refresh, keep the merge. `merge_source` names the owner:
   merge points at a merged event. Deleting an event, or retiring it
   automatically when its last source evidence goes, releases the rule merges
   into it in the same transaction, so a duplicate older than the
-  reconciler's window is shown again.
+  reconciler's window is shown again. When a retired event returns, the
+  reconciler merges such a duplicate into it again if both are in its
+  window.
 - `manual`: an operator decision (`merge_reason` `manual`), which the rules
   never change. `merge_source = manual` with a null `merged_into` is an undone
-  merge; the reconciler never merges that event again. Deleting the target
-  undoes an operator merge into it (`merge_reason` `unmerged_from:<id>`), so
-  no entry stays hidden behind a tombstone.
+  merge; the reconciler never merges that event again. Deleting the target,
+  or retiring it automatically when its last source evidence goes, undoes an
+  operator merge into it (`merge_reason` `unmerged_from:<id>`), so no entry
+  stays hidden behind a tombstone. The undone merge stays undone when a
+  retired target returns: the entry stays shown until the operator merges it
+  again.
 - Any other owner is left untouched by the rules in the same way, and its
   merges stay when their target is deleted.
 
@@ -122,8 +127,14 @@ event identity.
 Every public reader excludes merged rows, and the events
 [hidden by their posts](posts.md#events-of-hidden-posts): the dashboard events,
 totals, upcoming counts and summary/spotlight candidates, calendar items,
-totals, pagination, day counts and adjacent dates, and MCP `schedule_list`. The
-operator console lists them with their target and can undo a merge. Startup
+totals, pagination, day counts and adjacent dates, and MCP `schedule_list`. A
+video that a merged duplicate names (by the video's entry, its source item,
+its event sources or its stream URL) is linked to the event the duplicate is
+merged into: the board's linked event, the video's end, its place among the
+active videos and its operator-confirmed cancellation follow that event, and
+a duplicate whose target is deleted links the video to no event. An
+operator-confirmed cancellation of the duplicate itself still names the
+video. The operator console lists them with their target and can undo a merge. Startup
 adds the columns and the partial `events_merged_into_idx` index to existing
 snapshots without rewriting events.
 

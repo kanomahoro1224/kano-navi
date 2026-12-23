@@ -106,10 +106,15 @@ export function useDashboard() {
   } = useWeekCalendar(scope)
   calendarSync.current = { afterSnapshot, followRevision }
 
+  // A failed read with no snapshot to show, kept while later reads retry:
+  // the board says it could not load rather than that there is nothing.
+  const isUnavailable = status.error !== null && dashboard === emptyDashboard
   return {
     dashboard,
     snapshotVersion,
     ...status,
+    isLoading: status.isLoading && !isUnavailable,
+    isUnavailable,
     reload: load,
     ...calendar,
   }

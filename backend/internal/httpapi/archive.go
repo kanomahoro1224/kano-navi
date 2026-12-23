@@ -37,7 +37,7 @@ func writeArchiveError(w http.ResponseWriter, err error) {
 	case errors.Is(err, sqlite.ErrInvalidVideoCategory):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_category"}, "")
 	default:
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database_unavailable"}, "")
+		writeUnavailable(w, err, "")
 	}
 }
 

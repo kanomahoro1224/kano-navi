@@ -11,19 +11,21 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import { History, Repeat2, X } from "lucide-react"
 
 import type { TranslatedTextState } from "@/components/translated-text"
+import { FallbackImage } from "@/components/fallback-image"
 import {
   TranslationToggle,
   useTranslatedText,
 } from "@/components/translated-text"
 import { EmptyNote, Placeholder, SectionTitle } from "@/site/site-shell"
 import { BilibiliLogo, ExternalLink, followCardLink } from "@/site/links"
-import { isMediaUrl, mediaSrcSet } from "@/lib/media"
+import { isMediaUrl } from "@/lib/media"
 import {
   formatJapanDay,
   formatJapanTime,
   formatRelative,
   formatStamp,
 } from "../format"
+import { MediaImage } from "./media-image"
 import { usePostWallLayout } from "./post-wall-layout"
 import {
   DeletedMark,
@@ -54,7 +56,8 @@ export {
 /**
  * The wording shown: a translation as text, or the original with its
  * stickers inline at text height, each a cached local picture named by its
- * caption, or the caption itself until the picture is cached.
+ * caption, or the caption itself until the picture is cached or when it fails
+ * to load.
  */
 export function PostWording({
   wording,
@@ -69,13 +72,14 @@ export function PostWording({
       {rich.map((segment, index) => {
         if ("text" in segment) return segment.text
         return segment.url && isMediaUrl(segment.url) ? (
-          <img
+          <FallbackImage
             key={index}
             className="post-sticker"
             src={segment.url}
             alt={segment.emoji}
             title={segment.emoji}
             loading="lazy"
+            fallback={segment.emoji}
           />
         ) : (
           segment.emoji
@@ -338,13 +342,7 @@ function QuoteThumb({
   const rest = media.length - 1
   const content = (
     <>
-      <img
-        src={item.url || undefined}
-        srcSet={mediaSrcSet(item.url, item.width)}
-        sizes="96px"
-        alt={item.alt || ""}
-        loading="lazy"
-      />
+      <MediaImage item={item} sizes="96px" compact t={t} />
       <MediaKindMark kind={item.kind} />
       {rest > 0 ? (
         <span className="post-quote-count" aria-hidden="true">
@@ -626,6 +624,7 @@ export function PostWall({
   accountAvatars,
   windowDays,
   isLoading,
+  isUnavailable = false,
   locale,
   now,
   t,
@@ -641,6 +640,8 @@ export function PostWall({
   accountAvatars?: Record<string, string | null>
   windowDays: number
   isLoading: boolean
+  /** The first read failed and there are no known posts to show. */
+  isUnavailable?: boolean
   locale: Locale
   now: number
   t: Translator
@@ -700,6 +701,8 @@ export function PostWall({
 
       {isLoading ? (
         <Placeholder lines={5} />
+      ) : isUnavailable ? (
+        <EmptyNote title={t("feed.unavailable")} />
       ) : visible.length ? (
         <div
           className={`post-wall${packing ? " is-packed" : ""}`}
@@ -756,46 +759,5 @@ export function PostWall({
         </div>
       )}
     </section>
-  )
-}
-
-/**
- * The cards the post timeline shows while its posts load: their text lines
- * and whether a picture follows, varied so they read as posts of different
- * lengths.
- */
-export const ARCHIVE_SKELETON = [
-  { lines: 3, media: true },
-  { lines: 2, media: false },
-  { lines: 4, media: false },
-  { lines: 2, media: false },
-  { lines: 3, media: true },
-  { lines: 5, media: false },
-  { lines: 3, media: false },
-  { lines: 2, media: true },
-  { lines: 4, media: false },
-]
-
-/** One stand-in card: a name line, text lines and maybe a picture. */
-export function PostSkeleton({
-  lines,
-  media,
-}: {
-  lines: number
-  media: boolean
-}) {
-  return (
-    <div className="post-note is-skeleton" aria-hidden="true">
-      <div className="placeholder">
-        <span style={{ width: "38%" }} />
-        {Array.from({ length: lines }, (_, index) => (
-          <span
-            key={index}
-            style={{ width: index === lines - 1 ? "56%" : "92%" }}
-          />
-        ))}
-      </div>
-      {media ? <span className="post-skeleton-media" /> : null}
-    </div>
   )
 }

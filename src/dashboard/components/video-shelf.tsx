@@ -10,7 +10,6 @@ import {
   ChevronUp,
   Clock3,
   History,
-  ImageOff,
   Play,
   Radio,
 } from "lucide-react"
@@ -25,6 +24,7 @@ import {
   type ReactNode,
 } from "react"
 
+import { FallbackImage } from "@/components/fallback-image"
 import { EmptyNote, Placeholder, SectionTitle } from "@/site/site-shell"
 import { ExternalLink, followCardLink } from "@/site/links"
 import {
@@ -60,6 +60,7 @@ import {
 import { mediaSrcSet } from "@/lib/media"
 import { ArchiveMore, ArchiveState } from "./archive-dialog"
 import { EventTagIcon, VideoAvailabilityChip, VideoTagChip } from "./event-tag"
+import { MissingMedia } from "./media-image"
 import { PlatformBadge, PlatformLinks } from "./platform-links"
 import { TranslatedHeading, TranslatedTitle } from "./translated-title"
 
@@ -92,20 +93,14 @@ function Thumb({
   const closed = videoIsGone(video) && !links.length
   return (
     <span className={`video-thumb${closed ? " is-closed" : ""}`}>
-      {url ? (
-        <img
-          src={url}
-          srcSet={mediaSrcSet(url)}
-          sizes={sizes}
-          alt=""
-          loading="lazy"
-        />
-      ) : (
-        <span className="video-thumb-missing">
-          <ImageOff aria-hidden="true" />
-          <span>{t("media.unavailable")}</span>
-        </span>
-      )}
+      <FallbackImage
+        src={url}
+        srcSet={mediaSrcSet(url)}
+        sizes={sizes}
+        alt=""
+        loading="lazy"
+        fallback={<MissingMedia t={t} />}
+      />
       <PlatformBadge
         platforms={videoPlatforms(video, links)}
         members={video.availability === "members"}
@@ -588,6 +583,7 @@ export function VideoShelf({
   projection,
   focus,
   isLoading,
+  isUnavailable = false,
   onOpenArchive,
   locale,
   now,
@@ -597,6 +593,8 @@ export function VideoShelf({
   projection: Dashboard["projection"]
   focus: Dashboard["focus"]
   isLoading: boolean
+  /** The first read failed and there are no known videos to show. */
+  isUnavailable?: boolean
   onOpenArchive: () => void
   locale: Locale
   now: number
@@ -629,7 +627,12 @@ export function VideoShelf({
   ]
   let body: ReactNode
   if (isLoading) body = <Placeholder lines={4} />
-  else if (!videos.length) body = <EmptyNote title={t("videos.empty")} />
+  else if (!videos.length)
+    body = (
+      <EmptyNote
+        title={t(isUnavailable ? "videos.unavailable" : "videos.empty")}
+      />
+    )
   else if (active === "all") {
     const groups = groupVideos(videos, projection)
     const upcoming = sideReservations(groups.reservations, projection)
@@ -985,6 +988,7 @@ export function VideoTimeline({
   archive,
   isLoading,
   error,
+  moreFailed,
   onRetry,
   onLoadMore,
   monthCounts,
@@ -997,6 +1001,8 @@ export function VideoTimeline({
   archive: ArchiveSnapshot<Video> | null
   isLoading: boolean
   error: Error | null
+  /** The error is the next page's, which the load button reports. */
+  moreFailed: boolean
   onRetry: () => unknown
   onLoadMore: () => unknown
   /** Videos per `YYYY-MM` in the chosen category; null while unknown. */
@@ -1120,7 +1126,7 @@ export function VideoTimeline({
   return (
     <div className="video-timeline" ref={listRef}>
       <ArchiveState
-        error={error}
+        error={moreFailed ? null : error}
         onRetry={onRetry}
         loading={!archive && isLoading}
         empty={Boolean(archive && !archive.items.length)}
@@ -1183,6 +1189,7 @@ export function VideoTimeline({
         <ArchiveMore
           hasNext={archive.hasNext}
           isLoading={isLoading}
+          failed={moreFailed}
           label={t("videos.loadMore")}
           onLoadMore={onLoadMore}
           auto={{ failed: Boolean(error), loaded: archive.items.length }}

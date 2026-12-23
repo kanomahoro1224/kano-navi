@@ -11,7 +11,7 @@ cover, original song, or premiere, with its date, length, and a link for each
 platform. Beside it, upcoming reservations appear as date tickets, soonest
 first, except the one the top of the board already shows as next up; a
 reservation that has started reads as on air, and one made private or
-removed before it airs leaves the list. Earlier works fill the
+removed, before it airs or while on air, leaves the list. Earlier works fill the
 rest of the column: four when nothing is coming up, and five items in all
 beside reservations, with at least one earlier work kept whenever there is
 one. When more than four reservations are waiting, the furthest ones fold

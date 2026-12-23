@@ -97,6 +97,8 @@ type mergeEvent struct {
 	platforms []string
 	inferred  bool
 	locked    bool
+	// gone events are YouTube ones whose video is private or removed.
+	gone bool
 	// held events hold a merge another owner made, such as an operator's;
 	// merging them away would chain that merge behind a hidden event.
 	held bool
@@ -449,7 +451,7 @@ func loadMergeEvents(ctx context.Context, tx *sql.Tx, from, to string) ([]mergeE
 	// period that opened before the window still meets its reminders.
 	rows, err := tx.QueryContext(ctx, `SELECT id,source,title,starts_on,COALESCE(starts_at,''),time_precision,COALESCE(event_type,'event'),COALESCE(tag,''),COALESCE(tag_source,''),provenance,manual_locked,COALESCE(cancellation_status,'none'),COALESCE(merged_into,''),COALESCE(merge_source,''),
 		EXISTS(SELECT 1 FROM events m WHERE m.merged_into=events.id AND m.deleted_at IS NULL AND COALESCE(m.merge_source,'')<>?),
-		COALESCE(ends_on,''),ends_at IS NOT NULL,COALESCE(url,''),platform,platforms,COALESCE(platforms_inferred,0)
+		COALESCE(ends_on,''),ends_at IS NOT NULL,COALESCE(url,''),platform,platforms,COALESCE(platforms_inferred,0),`+goneEventSQL+`
 		FROM events WHERE deleted_at IS NULL AND (starts_on BETWEEN ? AND ? OR (event_type='sale' AND ends_on BETWEEN ? AND ?)) ORDER BY starts_on,id`, MergeSourceRule, from, to, from, to)
 	if err != nil {
 		return nil, err
@@ -461,7 +463,7 @@ func loadMergeEvents(ctx context.Context, tx *sql.Tx, from, to string) ([]mergeE
 		var startsAt, precision string
 		var locked, held, endsTime, inferred int
 		var platform, platforms sql.NullString
-		if err = rows.Scan(&e.id, &e.source, &e.title, &e.startsOn, &startsAt, &precision, &e.eventType, &e.tag, &e.tagSource, &e.provenance, &locked, &e.cancellation, &e.mergedInto, &e.mergeSource, &held, &e.endsOn, &endsTime, &e.url, &platform, &platforms, &inferred); err != nil {
+		if err = rows.Scan(&e.id, &e.source, &e.title, &e.startsOn, &startsAt, &precision, &e.eventType, &e.tag, &e.tagSource, &e.provenance, &locked, &e.cancellation, &e.mergedInto, &e.mergeSource, &held, &e.endsOn, &endsTime, &e.url, &platform, &platforms, &inferred, &e.gone); err != nil {
 			return nil, err
 		}
 		var room bool
@@ -515,19 +517,20 @@ func planMerges(events []mergeEvent) (map[string]string, map[string]string, int)
 			if !s.notice() || !movable(s) {
 				continue
 			}
-			matches := []string{}
+			matches := []mergeEvent{}
 			for _, t := range list {
 				if t.id == s.id || !receivable(t) || t.source != "youtube" || !t.timed() || !noticeCompatible(s, t) {
 					continue
 				}
 				if gap := s.start.Sub(t.start); gap <= mergeStartTolerance && gap >= -mergeStartTolerance {
-					matches = append(matches, t.id)
+					matches = append(matches, t)
 				}
 			}
+			matches = preferWatchable(matches)
 			switch len(matches) {
 			case 0:
 			case 1:
-				desired[s.id], reasons[s.id] = matches[0], mergeReasonYoutube
+				desired[s.id], reasons[s.id] = matches[0].id, mergeReasonYoutube
 			default:
 				ambiguous++
 			}
@@ -562,19 +565,20 @@ func planMerges(events []mergeEvent) (map[string]string, map[string]string, int)
 			if s.source == "youtube" || !s.stream() || !s.timed() || !s.simulcast() || !movable(s) || desired[s.id] != "" {
 				continue
 			}
-			matches := []string{}
+			matches := []mergeEvent{}
 			for _, t := range list {
 				if t.id == s.id || t.source != "youtube" || !receivable(t) || !t.timed() || !t.stream() || !compatible(s, t) {
 					continue
 				}
 				if gap := s.start.Sub(t.start); gap <= mergeStartTolerance && gap >= -mergeStartTolerance {
-					matches = append(matches, t.id)
+					matches = append(matches, t)
 				}
 			}
+			matches = preferWatchable(matches)
 			switch len(matches) {
 			case 0:
 			case 1:
-				desired[s.id], reasons[s.id] = matches[0], mergeReasonSimulcast
+				desired[s.id], reasons[s.id] = matches[0].id, mergeReasonSimulcast
 			default:
 				ambiguous++
 			}
@@ -608,15 +612,16 @@ func planMerges(events []mergeEvent) (map[string]string, map[string]string, int)
 					continue
 				}
 			}
-			matches := []string{}
+			matches := []mergeEvent{}
 			for _, t := range targets {
 				if compatible(s, t) && titlesOverlap(s.title, t.title) {
-					matches = append(matches, t.id)
+					matches = append(matches, t)
 				}
 			}
+			matches = preferWatchable(matches)
 			switch {
 			case len(matches) == 1:
-				desired[s.id], reasons[s.id] = matches[0], mergeReasonTitle
+				desired[s.id], reasons[s.id] = matches[0].id, mergeReasonTitle
 			case len(matches) > 1:
 				ambiguous++
 			// Without a title the only timed stream is the target, unless it

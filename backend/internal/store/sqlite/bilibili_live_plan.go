@@ -440,7 +440,7 @@ func (s *Store) markWithdrawn(ctx context.Context, events []DashboardEvent, stat
 			return dbErr(err)
 		}
 		video.Availability, video.ScheduledAt, video.DurationSeconds = nullString(availability), nullString(scheduled), nullInt(duration)
-		video.LiveStatus, video.aired = liveView(status, checked, cutoff), seenOnAir(status)
+		video.LiveStatus, video.aired = liveView(status, checked, availability, cutoff), seenOnAir(status)
 		if videoWithdrawn(video) {
 			withdrawn[streamIdentity(video.URL)] = true
 		}
@@ -580,18 +580,18 @@ func (s *Store) videoLiveStatuses(ctx context.Context, links []string, now time.
 		return nil, err
 	}
 	cutoff := now.Add(-probe.Freshness())
-	rows, err := s.db.QueryContext(ctx, `SELECT url,live_status,live_checked_at FROM videos WHERE live_status IS NOT NULL AND stream_identity(url) IN (?`+strings.Repeat(",?", len(identities)-1)+`)`, identities...)
+	rows, err := s.db.QueryContext(ctx, `SELECT url,live_status,live_checked_at,COALESCE(manual_availability,availability) FROM videos WHERE live_status IS NOT NULL AND stream_identity(url) IN (?`+strings.Repeat(",?", len(identities)-1)+`)`, identities...)
 	if err != nil {
 		return nil, dbErr(err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var link string
-		var status, checked sql.NullString
-		if err := rows.Scan(&link, &status, &checked); err != nil {
+		var status, checked, availability sql.NullString
+		if err := rows.Scan(&link, &status, &checked, &availability); err != nil {
 			return nil, dbErr(err)
 		}
-		if view := liveView(status, checked, cutoff); view != nil {
+		if view := liveView(status, checked, availability, cutoff); view != nil {
 			out[streamIdentity(link)] = view
 		}
 	}

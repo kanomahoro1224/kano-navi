@@ -115,8 +115,10 @@ A reservation is withdrawn when its video has a start, is `private` or
 `removed` (the operator's availability correction included), has no reported
 length, and no check ever found its broadcast on air or ended. An on-air
 state counts however old it is, since a check keeps it when the video goes
-private, so a broadcast made private after it aired is not withdrawn. The
-board treats it
+private, so a broadcast made private after it aired is not withdrawn: it
+reads as over (`ended`, see
+[Stopped videos](../sources/youtube-live.md#stopped-videos)), even when no
+check saw its end. The board treats a withdrawn one
 as taken down before it aired: the video is `isCancelled` with phase
 `cancelled`, out of the focus and the shelf (`shelfGroup` is empty), and an
 automatic entry linking it, by its own watch link or a merged entry's, reads

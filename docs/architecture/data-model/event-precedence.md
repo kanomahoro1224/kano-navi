@@ -89,7 +89,8 @@ including the [live-status probe](../sources/youtube-live.md#live-status-probe).
 final: a later check that reports the broadcast upcoming or live, or names no
 state, leaves `live_status` `ended`, `is_upcoming` 0 and the reservation
 event's status `ended`. The dashboard projects only a sanitized `liveStatus`: `ended` always, `live` and
-`upcoming` while younger than two probe intervals. Startup adds the columns
+`upcoming` while younger than two probe intervals, and `ended` for a `live`
+video that is private or removed. Startup adds the columns
 empty to existing snapshots.
 
 Selected profile-media rows have additive `active_sha256` and

@@ -93,7 +93,7 @@ func (s *Store) queryVideos(ctx context.Context, now, liveCutoff time.Time) ([]V
 		if err := rows.Scan(&v.ID, &v.Source, &v.Title, &pub, &sch, &v.URL, &thumb, &kind, &upcoming, &liveStatus, &liveChecked, &duration, &short, &tag, &availability); err != nil {
 			return nil, dbErr(err)
 		}
-		v.LiveStatus = liveView(liveStatus, liveChecked, liveCutoff)
+		v.LiveStatus = liveView(liveStatus, liveChecked, availability, liveCutoff)
 		v.aired = seenOnAir(liveStatus)
 		v.DurationSeconds = nullInt(duration)
 		v.IsShort = nullBool(short)
@@ -146,7 +146,7 @@ func (s *Store) getVideo(ctx context.Context, id string, liveCutoff time.Time) (
 		v.Kind = &kind.String
 	}
 	v.IsUpcoming = up != 0
-	v.LiveStatus = liveView(liveStatus, liveChecked, liveCutoff)
+	v.LiveStatus = liveView(liveStatus, liveChecked, availability, liveCutoff)
 	v.aired = seenOnAir(liveStatus)
 	v.DurationSeconds = nullInt(duration)
 	v.IsShort = nullBool(short)

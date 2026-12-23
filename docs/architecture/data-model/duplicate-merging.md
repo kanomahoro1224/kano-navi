@@ -104,6 +104,12 @@ so no merge points at a merged event.
   unmerged. A sale counts in the window by its close date as well as its
   opening date, and its `merge_reason` is `rule_c:sale_period`. Because the
   target covers the merged sale, the surviving entry shows the whole period.
+- Among several YouTube candidates of Rule B or E, or several title matches of
+  Rule A, those whose video is `private` or `removed` (the operator's
+  availability correction included) yield to the ones that can be watched, so
+  a broadcast taken down and set up again leaves its announcement one target.
+  With no watchable candidate they count as before: an archive made private
+  keeps the announcement merged into it.
 - Several plausible targets leave the event unmerged and are counted as
   `ambiguous`. A cancellation overlay (`llm_suspected` or `manual_confirmed`)
   on either side freezes the current decision.

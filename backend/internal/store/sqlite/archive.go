@@ -352,7 +352,7 @@ func (s *Store) videoArchive(ctx context.Context, start, end, category string, p
 			v.Kind = &kind.String
 		}
 		v.IsUpcoming = upcoming != 0
-		v.LiveStatus = liveView(liveStatus, liveChecked, liveCutoff)
+		v.LiveStatus = liveView(liveStatus, liveChecked, availability, liveCutoff)
 		v.aired = seenOnAir(liveStatus)
 		items = append(items, v)
 	}

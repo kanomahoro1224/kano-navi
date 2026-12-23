@@ -593,8 +593,10 @@ func (s *Store) WriteYoutubeLive(ctx context.Context, result ytsource.ProbeResul
 }
 
 // liveView is the broadcast state the board may trust. A reported end is
-// final; "live" and "upcoming" count only when checked after cutoff.
-func liveView(status, checked sql.NullString, cutoff time.Time) *string {
+// final; "live" and "upcoming" count only when checked after cutoff. A
+// broadcast seen on air whose video is now private or removed is over for
+// visitors, and no later check will see its end, so it reads as ended.
+func liveView(status, checked, availability sql.NullString, cutoff time.Time) *string {
 	if !status.Valid {
 		return nil
 	}
@@ -602,6 +604,9 @@ func liveView(status, checked sql.NullString, cutoff time.Time) *string {
 	case ytsource.LiveStatusEnded:
 		return &status.String
 	case ytsource.LiveStatusLive, ytsource.LiveStatusUpcoming:
+		if status.String == ytsource.LiveStatusLive && gone(nullString(availability)) {
+			return strPtr(ytsource.LiveStatusEnded)
+		}
 		t, err := time.Parse(time.RFC3339Nano, checked.String)
 		if checked.Valid && err == nil && t.After(cutoff) {
 			return &status.String

@@ -16,6 +16,9 @@ type State struct {
 	// FollowUpIDs are videos whose next FollowUpOffsets check is due; they
 	// follow the active reservations.
 	RefreshIDs, FollowUpIDs []string
+	// FormReads is when the watch page of an upcoming broadcast the Data API
+	// could not call a premiere or a stream was last asked (FormReadInterval).
+	FormReads map[string]time.Time
 }
 type Result struct {
 	Videos            []Video
@@ -52,6 +55,9 @@ type Result struct {
 	// none did.
 	Members     int
 	MembersFrom string
+	// FormReads is State.FormReads with this run's reads and without the ones
+	// older than FormReadInterval.
+	FormReads map[string]time.Time
 }
 
 // MembersRead is what one read of the channel's members-only playlist
@@ -211,6 +217,7 @@ func (a *Adapter) FetchUploads(ctx context.Context, state State, list List) (Res
 		return result, &Error{"youtube_invalid_options"}
 	}
 	now := a.Now()
+	result.FormReads = recentFormReads(state.FormReads, now)
 	listed := func(t time.Time) bool { return list.Since.IsZero() || !t.Before(list.Since) }
 	feed, pageIDs, held, listErr := a.listUploads(ctx, &result, state, list)
 	if ctx.Err() != nil {
@@ -320,10 +327,7 @@ func (a *Adapter) FetchUploads(ctx context.Context, state State, list List) (Res
 	calls := min(max((len(result.Queue)+MaxAPIVideos-1)/MaxAPIVideos, 1), MaxAPIDetailCalls)
 	batch := uniqueIDs(append(append([]string{}, result.Queue...), feedIDs...), calls*MaxAPIVideos)
 	fromAPI, unclassified, absent := a.apiDetails(ctx, batch, len(result.Queue), state.Videos, result.Localized, &result.APIRequests, &result.Errors, nil)
-	budget := a.Options.MaxDetailRequests
-	// Once a page asks to sign in, YouTube's bot check covers this host, so no
-	// further page is requested this run.
-	signIn := false
+	pages := &pageReads{adapter: a, result: &result, absent: absent, budget: a.Options.MaxDetailRequests}
 	for _, id := range append([]string{}, result.Queue...) {
 		if err = ctx.Err(); err != nil {
 			return result, err
@@ -333,38 +337,25 @@ func (a *Adapter) FetchUploads(ctx context.Context, state State, list List) (Res
 		// An operator's refresh request reads the watch page while the budget
 		// allows, so it can settle a premiere verdict the API answer only
 		// repeats; that answer stands in when the page fails.
-		if answered && refresh[id] && budget > 0 && !signIn {
+		if answered && refresh[id] && pages.open() {
 			fallback, hasFallback, answered = v, true, false
 		}
-		if !answered && (budget == 0 || signIn) {
+		if !answered && !pages.open() {
 			// Behind the bot check the page would fail too, so what the API
 			// said stands in.
-			if !signIn || !hasFallback {
+			if !pages.signIn || !hasFallback {
 				continue
 			}
 			v, answered = fallback, true
 		}
 		// Rotate before fetching so a permanent failure cannot starve later IDs.
 		result.Queue = append(withoutID(result.Queue, id), id)
-		if !answered {
-			budget--
-			result.Requested++
-			v, err = a.watch(ctx, id)
-			if err != nil {
-				// A page that tells who can watch the video is no error: a
-				// private or members-only video is no reason to stop reading
-				// pages, and a sign-in page of a video the API left out is
-				// private, not the bot check.
-				if availability := FailedAvailability(err, absent[id]); availability != "" {
-					result.Availability[id] = availability
-				} else {
-					result.Errors = append(result.Errors, safeError(err))
-					signIn = safeError(err) == CodeLoginRequired
-				}
-				// The page could not decide, so what the API said still counts.
-				if v, answered = fallback, hasFallback; !answered {
-					continue
-				}
+		if answered {
+			v = pages.settleForm(ctx, v, state.Videos[id], now)
+		} else if v, err = pages.read(ctx, id); err != nil {
+			// The page could not decide, so what the API said still counts.
+			if v, answered = fallback, hasFallback; !answered {
+				continue
 			}
 		}
 		v = completeDetails(v, state.Videos[id], now)

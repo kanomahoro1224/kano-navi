@@ -367,7 +367,7 @@ func (s *SourceSteps) youtubeRecent(ctx context.Context, in StepInput) (AttemptR
 		// Saving only the queue leaves cursors and snapshots alone; a failed
 		// save does not change the step's failure.
 		if len(result.Queue) > 0 {
-			if saveErr := s.Store.SaveYoutubeQueue(ctx, s.Youtube.Options.ChannelID, result.Queue); saveErr != nil {
+			if saveErr := s.Store.SaveYoutubeQueue(ctx, s.Youtube.Options.ChannelID, result); saveErr != nil {
 				oplog.Failure("youtube detail queue not saved", saveErr, "run", in.RunID)
 			}
 		}

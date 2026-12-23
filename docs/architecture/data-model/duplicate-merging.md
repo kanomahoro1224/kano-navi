@@ -53,9 +53,11 @@ after the current Japan date:
   never merges into an X or Bilibili event.
 
 - Rule B also moves an automatic entry of a Bilibili dynamic whose platform
-  is `youtube` (such as 「今晚8点YouTube直播」), under the same constraints. A
-  `stream` or `member` entry whose platforms include both `youtube` and
-  `bilibili` is never a Rule B notice; Rule E moves it.
+  is `youtube` (such as 「今晚8点YouTube直播」), under the same constraints, and
+  a dynamic's `release` that names no platform (such as 「歌ってみた公開」 in a
+  schedule image posted on both X and Bilibili), which merges only into a
+  YouTube release. A `stream` or `member` entry whose platforms include both
+  `youtube` and `bilibili` is never a Rule B notice; Rule E moves it.
 - Rule D (after Rule B): an automatic X `stream`, `member` or `release`
   whose platforms include `bilibili`, with an exact or approximate time,
   merges into the only

@@ -89,7 +89,7 @@ linters:
         text: 'complexity 90 of func `\(\*Adapter\)\.FetchRecent`'
       - path: internal/source/youtube/adapter\.go$
         linters: [gocyclo]
-        text: 'complexity 62 of func `\(\*Adapter\)\.FetchUploads`'
+        text: 'complexity 59 of func `\(\*Adapter\)\.FetchUploads`'
       - path: internal/source/youtube/parse\.go$
         linters: [gocyclo]
         text: "complexity 48 of func `ParseWatch`"

@@ -228,16 +228,20 @@ func (e mergeEvent) ruleOwned() bool { return e.mergeSource == "" || e.mergeSour
 // timed events carry a usable start; anything else is date-only.
 func (e mergeEvent) timed() bool { return e.hasStart }
 
-// notice events are the timed X entries Rule B compares with YouTube: a
+// notice events are the timed entries Rule B compares with YouTube: a
 // stream, a release, or an entry of unnamed type whose exact time is all
 // it says, such as 「このあと20時からはじまります！」.
 func (e mergeEvent) notice() bool {
-	// A Bilibili dynamic's entry of a YouTube stream is a notice as well. A
-	// stream on both platforms is Rule E's.
+	// A Bilibili dynamic's entry of a YouTube stream is a notice as well, and
+	// so is its release that names no platform, such as a line of a schedule
+	// image. A stream on both platforms is Rule E's.
 	if e.stream() && e.bothPlatforms() {
 		return false
 	}
-	return (e.source == "x" && e.platform != "bilibili" || e.source == "bilibili" && e.platform == "youtube") && e.timed() &&
+	unnamed := e.platform == "" || e.platform == PlatformUnknown
+	fromX := e.source == "x" && e.platform != PlatformBilibili
+	fromBilibili := e.source == "bilibili" && (e.platform == PlatformYouTube || e.eventType == "release" && unnamed)
+	return (fromX || fromBilibili) && e.timed() &&
 		(e.stream() || e.eventType == "release" || e.eventType == "event" && e.precision == "exact")
 }
 
@@ -272,7 +276,8 @@ func noticeCompatible(source, target mergeEvent) bool {
 //     time, or an X entry of unnamed type with an exact time, merges into the
 //     only compatible YouTube event on the same date that starts within 30
 //     minutes. A release matches only a release, an unnamed entry only a
-//     stream.
+//     stream. So does a Bilibili dynamic's entry on YouTube, or its release
+//     that names no platform.
 //   - Rule A: a date-only automatic stream merges into the timed stream on the
 //     same date whose normalized title overlaps its own, or, when the day has
 //     exactly one date-only and one timed stream, into that stream. A YouTube

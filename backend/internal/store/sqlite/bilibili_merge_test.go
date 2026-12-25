@@ -74,6 +74,43 @@ func TestXNoticesOfBilibiliStreamsMergeIntoTheDynamic(t *testing.T) {
 	}
 }
 
+// Rule B: one schedule image posted on X and Bilibili lists a cover without
+// its platform. Both entries merge into the YouTube premiere of that time.
+func TestReleasesOfUnnamedPlatformMergeIntoThePremiere(t *testing.T) {
+	start := time.Date(2026, 11, 7, 11, 0, 0, 0, time.UTC)
+	entry := func(id, source, eventType, platform string, offset time.Duration) mergeEvent {
+		return mergeEvent{id: id, source: source, title: "歌ってみた公開", startsOn: "2026-11-07", eventType: eventType, precision: "exact",
+			provenance: "automatic", cancellation: "none", platform: platform, platforms: NormalizePlatforms([]string{platform}),
+			start: start.Add(offset), hasStart: true, startTimeSet: true}
+	}
+	notice := entry("x-schedule-a", "x", "release", PlatformUnknown, 0)
+	dynamic := entry("bilibili-schedule-a", "bilibili", "release", PlatformUnknown, 0)
+	premiere := entry("youtube-AAAAAAAAAAA", "youtube", "release", PlatformYouTube, 10*time.Second)
+	desired, reasons, ambiguous := planMerges([]mergeEvent{dynamic, notice, premiere})
+	for _, id := range []string{notice.id, dynamic.id} {
+		if desired[id] != premiere.id || reasons[id] != mergeReasonYoutube {
+			t.Fatalf("%s: desired=%v reasons=%v", id, desired, reasons)
+		}
+	}
+	if len(desired) != 2 || ambiguous != 0 {
+		t.Fatalf("desired=%v ambiguous=%d", desired, ambiguous)
+	}
+	for _, tc := range []struct {
+		name      string
+		events    []mergeEvent
+		ambiguous int
+	}{
+		{"a release stated on Bilibili", []mergeEvent{entry("bilibili-schedule-b", "bilibili", "release", PlatformBilibili, 0), premiere}, 0},
+		{"a stream at the same time", []mergeEvent{dynamic, entry("youtube-BBBBBBBBBBB", "youtube", "stream", PlatformYouTube, 0)}, 0},
+		{"a premiere at another time", []mergeEvent{dynamic, entry("youtube-CCCCCCCCCCC", "youtube", "release", PlatformYouTube, 40*time.Minute)}, 0},
+		{"two premieres", []mergeEvent{dynamic, premiere, entry("youtube-DDDDDDDDDDD", "youtube", "release", PlatformYouTube, 0)}, 1},
+	} {
+		if desired, _, ambiguous = planMerges(tc.events); len(desired) != 0 || ambiguous != tc.ambiguous {
+			t.Errorf("%s: desired=%v ambiguous=%d", tc.name, desired, ambiguous)
+		}
+	}
+}
+
 func TestBilibiliReleasesPairWithTheirUpload(t *testing.T) {
 	s := biliStore(t)
 	ctx := context.Background()

@@ -53,9 +53,11 @@ after the current Japan date:
   never merges into an X or Bilibili event.
 
 - Rule B also moves an automatic entry of a Bilibili dynamic whose platform
-  is `youtube` (such as 「今晚8点YouTube直播」), under the same constraints. A
-  `stream` or `member` entry whose platforms include both `youtube` and
-  `bilibili` is never a Rule B notice; Rule E moves it.
+  is `youtube` (such as 「今晚8点YouTube直播」), under the same constraints, and
+  a dynamic's `release` that names no platform (such as 「歌ってみた公開」 in a
+  schedule image posted on both X and Bilibili), which merges only into a
+  YouTube release. A `stream` or `member` entry whose platforms include both
+  `youtube` and `bilibili` is never a Rule B notice; Rule E moves it.
 - Rule D (after Rule B): an automatic X `stream`, `member` or `release`
   whose platforms include `bilibili`, with an exact or approximate time,
   merges into the only
@@ -102,6 +104,12 @@ so no merge points at a merged event.
   unmerged. A sale counts in the window by its close date as well as its
   opening date, and its `merge_reason` is `rule_c:sale_period`. Because the
   target covers the merged sale, the surviving entry shows the whole period.
+- Among several YouTube candidates of Rule B or E, or several title matches of
+  Rule A, those whose video is `private` or `removed` (the operator's
+  availability correction included) yield to the ones that can be watched, so
+  a broadcast taken down and set up again leaves its announcement one target.
+  With no watchable candidate they count as before: an archive made private
+  keeps the announcement merged into it.
 - Several plausible targets leave the event unmerged and are counted as
   `ambiguous`. A cancellation overlay (`llm_suspected` or `manual_confirmed`)
   on either side freezes the current decision.

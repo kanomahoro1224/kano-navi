@@ -56,11 +56,9 @@ func (s *Store) YoutubeRecentState(ctx context.Context, channel string) (ytsourc
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return out, fault.Wrap(ErrUnavailable, "", err)
 	}
-	var queue struct {
-		IDs []string `json:"queue"`
-	}
+	var queue youtubeQueue
 	_ = json.Unmarshal([]byte(meta), &queue)
-	out.Queue = queue.IDs
+	out.Queue, out.FormReads = queue.IDs, queue.FormReads
 	// Feed/streams are bounded, but a large history must not be loaded just to
 	// refresh the small active reservation set.
 	rows, err := s.db.QueryContext(ctx, `SELECT id,title,COALESCE(published_at,''),COALESCE(scheduled_at,''),url,COALESCE(thumbnail_url,''),COALESCE(kind,''),is_upcoming,is_premiere,COALESCE(availability,'') FROM videos WHERE source='youtube' ORDER BY is_upcoming DESC,julianday(COALESCE(scheduled_at,published_at)) DESC,id LIMIT 200`)
@@ -144,7 +142,7 @@ func (s *Store) WriteYoutubeRecent(ctx context.Context, channel string, result y
 	if err != nil {
 		return ErrSourceWrite
 	}
-	if err = writeYoutubeQueue(ctx, tx, channel, result.Queue); err != nil {
+	if err = writeYoutubeQueue(ctx, tx, channel, result); err != nil {
 		return err
 	}
 	if len(result.Videos) > 0 || shorts || translated || availability {
@@ -159,8 +157,9 @@ func (s *Store) WriteYoutubeRecent(ctx context.Context, channel string, result y
 }
 
 // SaveYoutubeQueue stores only the rotated detail queue of a run that failed,
-// so its cursor, metadata and snapshots stay as they were.
-func (s *Store) SaveYoutubeQueue(ctx context.Context, channel string, queue []string) error {
+// with its form reads, so its cursor, metadata and snapshots stay as they
+// were.
+func (s *Store) SaveYoutubeQueue(ctx context.Context, channel string, result ytsource.Result) error {
 	if s == nil || !s.workflowWritable {
 		return ErrSourceWrite
 	}
@@ -172,7 +171,7 @@ func (s *Store) SaveYoutubeQueue(ctx context.Context, channel string, queue []st
 	if err = fenceSourceWrite(ctx, tx); err != nil {
 		return err
 	}
-	if err = writeYoutubeQueue(ctx, tx, channel, queue); err != nil {
+	if err = writeYoutubeQueue(ctx, tx, channel, result); err != nil {
 		return err
 	}
 	if tx.Commit() != nil {
@@ -181,8 +180,15 @@ func (s *Store) SaveYoutubeQueue(ctx context.Context, channel string, queue []st
 	return nil
 }
 
-func writeYoutubeQueue(ctx context.Context, tx *sql.Tx, channel string, queue []string) error {
-	encoded, _ := json.Marshal(map[string]any{"queue": queue})
+// youtubeQueue is the metadata of the youtube-details sync state: the
+// rotating detail queue and State.FormReads.
+type youtubeQueue struct {
+	IDs       []string             `json:"queue"`
+	FormReads map[string]time.Time `json:"formReads,omitempty"`
+}
+
+func writeYoutubeQueue(ctx context.Context, tx *sql.Tx, channel string, result ytsource.Result) error {
+	encoded, _ := json.Marshal(youtubeQueue{IDs: result.Queue, FormReads: result.FormReads})
 	if _, err := tx.ExecContext(ctx, `INSERT INTO sync_state(source,account_id,metadata_json) VALUES('youtube-details',?,?) ON CONFLICT(source,account_id) DO UPDATE SET metadata_json=excluded.metadata_json`, channel, string(encoded)); err != nil {
 		return ErrSourceWrite
 	}

@@ -142,12 +142,19 @@ asks the YouTube Data API:
   (ISO 8601 `duration`), and for a
   broadcast the actual start (or the reservation), the actual end and
   `liveBroadcastContent` as `upcoming`/`live`/`ended`. The watch-page budget
-  (the video pages per run setting) then goes to the queued IDs the API left out.
+  (the video pages per run setting) then goes, in queue order, to the queued
+  IDs the API left out and to upcoming broadcasts without a verdict (below).
   An answer for a listed upload outside the queue only refreshes its
   [localized titles](youtube-videos.md#localized-titles).
 - The API has no `isLiveContent`. An upcoming or live broadcast with a length
   is a premiere, since a stream reports `P0D`; one without a length gets no
-  verdict, since a premiere can report `P0D` before it ends too.
+  verdict from the API, since a premiere can report `P0D` before it ends too.
+  For an upcoming one that has no stored verdict either, the recent step asks
+  the watch page whether it is a premiere, at most once every six hours
+  (`ytsource.FormReadInterval`; the times are kept as `formReads` beside the
+  detail queue in the `youtube-details` state). Only the verdict comes from
+  that page: the API answer describes the video, and it stands alone when the
+  page fails or reads as live content.
 - An ended broadcast is classified by the channel's per-format playlists.
   When a queued video is an ended broadcast that has no stored premiere
   verdict, the run reads the newest page of the live playlist (`UULV` and the

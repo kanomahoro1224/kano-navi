@@ -681,19 +681,19 @@ func (s *Store) liveStatusExpiry(ctx context.Context, now time.Time, probe LiveP
 		}
 	}
 	cutoff := now.Add(-probe.Freshness())
-	rows, err := s.db.QueryContext(ctx, `SELECT live_status,live_checked_at FROM videos WHERE live_status IN (?,?) AND julianday(live_checked_at) > julianday(?)`,
+	rows, err := s.db.QueryContext(ctx, `SELECT live_status,live_checked_at,COALESCE(manual_availability,availability) FROM videos WHERE live_status IN (?,?) AND julianday(live_checked_at) > julianday(?)`,
 		ytsource.LiveStatusLive, ytsource.LiveStatusUpcoming, cutoff.UTC().Format(time.RFC3339Nano))
 	if err != nil {
 		return time.Time{}, dbErr(err)
 	}
 	for rows.Next() {
-		var status, checked sql.NullString
-		if err = rows.Scan(&status, &checked); err != nil {
+		var status, checked, availability sql.NullString
+		if err = rows.Scan(&status, &checked, &availability); err != nil {
 			_ = rows.Close()
 			return time.Time{}, dbErr(err)
 		}
 		// Only a state liveView trusts can stop counting.
-		if liveView(status, checked, cutoff) != nil {
+		if view := liveView(status, checked, availability, cutoff); view != nil && *view == status.String {
 			at, _ := time.Parse(time.RFC3339Nano, checked.String)
 			consider(at.Add(probe.Freshness()))
 		}

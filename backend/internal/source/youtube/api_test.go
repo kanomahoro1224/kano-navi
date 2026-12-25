@@ -146,6 +146,9 @@ func TestRecentPrefersTheDataAPIForListingAndDetails(t *testing.T) {
 			case "/watch":
 				id := r.URL.Query().Get("v")
 				watched = append(watched, id)
+				if id == "LLLLLLLLLLL" {
+					return response(200, watchPage(id, `"isLiveContent":true,"isUpcoming":true,"lengthSeconds":"0"`, `{"isLiveNow":false,"startTimestamp":"2026-01-03T13:00:00+00:00"}`)), nil
+				}
 				return response(200, watchPage(id, `"isLiveContent":false,"lengthSeconds":"289"`, `{"isLiveNow":false,"startTimestamp":"2026-01-02T09:00:09+00:00","endTimestamp":"2026-01-02T09:06:55+00:00"}`)), nil
 			}
 		}
@@ -176,8 +179,9 @@ func TestRecentPrefersTheDataAPIForListingAndDetails(t *testing.T) {
 	if len(result.Shorts) != 2 || result.Shorts["OOOOOOOOOOO"] || !result.Shorts["SSSSSSSSSSS"] {
 		t.Fatalf("shorts=%v", result.Shorts)
 	}
-	// Only the finished broadcast nothing had classified needs its page.
-	if strings.Join(watched, ",") != "NNNNNNNNNNN" || result.Requested != 1 || result.Inspected != 5 {
+	// Only the broadcasts the API could not classify need their page: the
+	// waiting room without a length and the finished one nothing had settled.
+	if strings.Join(watched, ",") != "LLLLLLLLLLL,NNNNNNNNNNN" || result.Requested != 2 || result.Inspected != 5 {
 		t.Fatalf("watched=%v requested=%d inspected=%d", watched, result.Requested, result.Inspected)
 	}
 	if result.NextCursor != "OOOOOOOOOOO" || result.NextCursorTime != "2026-01-02T05:00:00Z" {
@@ -193,7 +197,7 @@ func TestRecentPrefersTheDataAPIForListingAndDetails(t *testing.T) {
 	if !premiere.Premiere || !premiere.IsUpcoming || premiere.Kind != KindPremiere || premiere.ScheduledAt != "2026-01-03T12:00:00Z" || premiere.LiveStatus != LiveStatusUpcoming || premiere.DurationSeconds != 0 {
 		t.Fatalf("premiere=%#v", premiere)
 	}
-	if room.Premiere || !room.IsUpcoming || room.Kind != KindStream || room.PublishedAt != "2026-01-02T04:00:00Z" {
+	if room.Premiere || room.PremiereKnown || !room.IsUpcoming || room.Kind != KindStream || room.Title != "waiting room" || room.PublishedAt != "2026-01-02T04:00:00Z" {
 		t.Fatalf("waiting room=%#v", room)
 	}
 	if upload.Kind != KindUpload || upload.ScheduledAt != "" || upload.DurationSeconds != 60 || upload.ThumbnailURL != "https://i.ytimg.com/vi/OOOOOOOOOOO/hqdefault.jpg" {
@@ -249,6 +253,70 @@ func TestPremiereWithoutALengthIsLeftForItsEnd(t *testing.T) {
 			t.Fatalf("%s=%#v ok=%v", id, v, ok)
 		}
 	}
+}
+
+// The API reports no length for these upcoming broadcasts, so their pages are
+// asked whether they are premieres, once per FormReadInterval.
+func TestUpcomingBroadcastWithoutALengthTakesItsVerdictFromThePage(t *testing.T) {
+	const premiere, stream, failing, settled = "PPPPPPPPPPP", "SSSSSSSSSSS", "FFFFFFFFFFF", "KKKKKKKKKKK"
+	var watched []string
+	upcoming := func(id string) string {
+		return `{"id":"` + id + `","snippet":{"title":"??? - cover.","liveBroadcastContent":"upcoming"},"contentDetails":{"duration":"P0D"},"liveStreamingDetails":{"scheduledStartTime":"2026-01-04T11:00:00Z"}}`
+	}
+	c := NewClient(&http.Client{Transport: fakeTransport(func(r *http.Request) (*http.Response, error) {
+		switch r.URL.Path {
+		case "/youtube/v3/playlistItems":
+			return response(200, apiItems()), nil
+		case "/youtube/v3/videos":
+			return response(200, apiItems(upcoming(premiere), upcoming(stream), upcoming(failing), upcoming(settled))), nil
+		case "/watch":
+			id := r.URL.Query().Get("v")
+			watched = append(watched, id)
+			live := map[string]string{premiere: "false", stream: "true"}[id]
+			if live == "" {
+				return response(500, ""), nil
+			}
+			return response(200, watchPage(id, `"isLiveContent":`+live+`,"isUpcoming":true,"lengthSeconds":"0"`, `{"isLiveNow":false,"startTimestamp":"2026-01-04T11:00:00+00:00"}`)), nil
+		}
+		return response(200, ""), nil
+	})})
+	a := NewAdapter(c, Options{ChannelID: syntheticChannel, MaxDetailRequests: 5, APIKey: "synthetic-api-key"})
+	now := syntheticNow()
+	a.Now = func() time.Time { return now }
+	stored := func(id string) Video {
+		return Video{ID: id, Title: "??? - cover.", PublishedAt: "2026-01-01T13:58:38Z", ScheduledAt: "2026-01-04T11:00:00Z", Kind: KindStream, IsUpcoming: true, PremiereKnown: id == settled}
+	}
+	state := State{ActiveIDs: []string{premiere, stream, failing, settled}, Videos: map[string]Video{premiere: stored(premiere), stream: stored(stream), failing: stored(failing), settled: stored(settled)}}
+	run := func(want string) map[string]Video {
+		t.Helper()
+		watched = nil
+		result, err := a.FetchRecent(context.Background(), state, 7)
+		if err != nil || strings.Join(watched, ",") != want || result.Requested != len(watched) || result.Inspected != 4 {
+			t.Fatalf("watched=%v want=%s result=%#v err=%v", watched, want, result, err)
+		}
+		state.FormReads = result.FormReads
+		got := map[string]Video{}
+		for _, v := range result.Videos {
+			got[v.ID] = v
+		}
+		return got
+	}
+	// A stored verdict needs no page. The page's verdict joins the API's
+	// answer, and a page that fails or reads as live content settles nothing.
+	got := run(premiere + "," + stream + "," + failing)
+	if v := got[premiere]; !v.Premiere || !v.PremiereKnown || v.Kind != KindPremiere || v.Title != "??? - cover." || !v.IsUpcoming {
+		t.Fatalf("premiere=%#v", v)
+	}
+	for _, id := range []string{stream, failing} {
+		if v := got[id]; v.Premiere || v.PremiereKnown || v.Kind != KindStream {
+			t.Fatalf("%s=%#v", id, v)
+		}
+	}
+	state.Videos[premiere] = got[premiere]
+	now = now.Add(FormReadInterval - time.Minute)
+	run("")
+	now = now.Add(time.Minute)
+	run(stream + "," + failing)
 }
 
 func TestRefreshRequestReadsThePageOfAClassifiedBroadcast(t *testing.T) {

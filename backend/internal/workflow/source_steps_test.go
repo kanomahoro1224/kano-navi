@@ -194,9 +194,10 @@ func TestYoutubeRecentFailureKeepsTheRotatedQueueOnly(t *testing.T) {
 	}
 	defer s.Close()
 	const channel = "UCAAAAAAAAAAAAAAAAAAAAAA"
+	formRead := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
 	for _, statement := range []string{
 		`INSERT INTO sync_state(source,account_id,cursor_id,cursor_time,last_success_at,metadata_json) VALUES('youtube','` + channel + `','CCCCCCCCCCC','2026-01-01T00:00:00Z','2026-01-01T00:00:00.000Z','{"inspected":4}')`,
-		`INSERT INTO sync_state(source,account_id,metadata_json) VALUES('youtube-details','` + channel + `','{"queue":["AAAAAAAAAAA","BBBBBBBBBBB"]}')`,
+		`INSERT INTO sync_state(source,account_id,metadata_json) VALUES('youtube-details','` + channel + `','{"queue":["AAAAAAAAAAA","BBBBBBBBBBB"],"formReads":{"DDDDDDDDDDD":"` + formRead.Format(time.RFC3339) + `"}}')`,
 	} {
 		if _, err = s.DB().Exec(statement); err != nil {
 			t.Fatal(err)
@@ -230,6 +231,10 @@ func TestYoutubeRecentFailureKeepsTheRotatedQueueOnly(t *testing.T) {
 	var videos int
 	if err = s.DB().QueryRow(`SELECT COUNT(*) FROM videos`).Scan(&videos); err != nil || videos != 0 {
 		t.Fatalf("videos=%d err=%v", videos, err)
+	}
+	// The form reads kept with the queue still hold their next read back.
+	if state, stateErr := s.YoutubeRecentState(context.Background(), channel); stateErr != nil || !state.FormReads["DDDDDDDDDDD"].Equal(formRead) {
+		t.Fatalf("form reads=%v err=%v", state.FormReads, stateErr)
 	}
 }
 

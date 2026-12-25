@@ -95,14 +95,19 @@ Stops are kept in the same `youtube-live` `sync_state` row as the requests,
 with when and why (`unavailable` or `operator`), and are forgotten with them
 after two days. A stop leaves the video's stored broadcast state alone: a
 `live` or `upcoming` result simply ages out of the board's freshness window,
-and the video shows its start-time fallback. Letting a video be asked again
+and the video shows its start-time fallback, unless it is `private` or
+`removed` and was seen on air (below). Letting a video be asked again
 makes it a target again while its start is within the probe's window.
 
 The public dashboard projects `liveStatus` (`live`, `upcoming`, `ended` or
 null) on videos and on the events linked to them. `ended` is final; `live` and
 `upcoming` count only while the check is younger than two probe intervals, so
 stale results fall back to the start-time grace. A fresh `live` video stays
-listed beyond that grace. Run timing is described in
+listed beyond that grace. A stored `live` of a video that is `private` or
+`removed` (the operator's availability correction included) is projected as
+`ended`, fresh or stale: nobody can watch it, and no later check would see its
+end. The stored state stays, so a video made watchable again reads as before.
+Run timing is described in
 [Workflows](../workflows/steps-and-timers.md#live-status-probe).
 
 ## WebSub Push

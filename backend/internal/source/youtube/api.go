@@ -258,7 +258,8 @@ func needsListing(item apiVideo, old Video) bool {
 //   - The API has no isLiveContent. An upcoming or live broadcast with a
 //     length is a premiere, since a stream reports P0D. One without a length
 //     is left unknown: a premiere can report P0D before it ends, and a stream
-//     verdict is settled only once the broadcast is over.
+//     verdict is settled only once the broadcast is over. The recent step asks
+//     the watch page of an upcoming one (settleForm).
 //   - An ended broadcast on the live playlist is a stream, and one on the
 //     long-form playlist a premiere, which replaces a stored stream verdict;
 //     a stored premiere verdict is final.

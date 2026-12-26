@@ -200,10 +200,6 @@ func (a *api) pushTest(w http.ResponseWriter, r *http.Request) {
 		a.pushTestWeb(w, r, body)
 		return
 	}
-	if a.Push == nil || !a.Push.Enabled() {
-		httpx.WriteCode(w, http.StatusServiceUnavailable, "push_unavailable")
-		return
-	}
 	var deviceID string
 	if raw, ok := body["deviceId"]; ok {
 		if err = json.Unmarshal(raw, &deviceID); err != nil {
@@ -214,6 +210,32 @@ func (a *api) pushTest(w http.ResponseWriter, r *http.Request) {
 	devices, err := a.Store.AdminPushDevices(r.Context())
 	if err != nil {
 		httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+		return
+	}
+	if deviceID != "" {
+		for _, device := range devices {
+			if device.DeviceID != deviceID || device.Platform != "android" {
+				continue
+			}
+			switch {
+			case !device.Enabled:
+				httpx.WriteCode(w, http.StatusNotFound, "not_found")
+			case !device.NotifyLive && !device.NotifyVideo && !device.NotifyPost:
+				httpx.WriteCode(w, http.StatusConflict, "push_test_categories_disabled")
+			case a.PushQueue == nil:
+				httpx.WriteCode(w, http.StatusServiceUnavailable, "push_unavailable")
+			case a.PushQueue.TestAndroid(r.Context(), deviceID) != nil:
+				httpx.WriteCode(w, http.StatusServiceUnavailable, "database_unavailable")
+			default:
+				httpx.WriteJSON(w, http.StatusOK, map[string]any{
+					"ok": true, "devices": 1, "stale": 0, "error": "", "queued": true,
+				})
+			}
+			return
+		}
+	}
+	if a.Push == nil || !a.Push.Enabled() {
+		httpx.WriteCode(w, http.StatusServiceUnavailable, "push_unavailable")
 		return
 	}
 	byLocale := map[string][]string{}

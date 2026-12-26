@@ -150,7 +150,7 @@ test("the phone menu names the current section with the counts and opens every g
     const items = [...sheet().querySelectorAll(".adm-nav-item")]
     // Upstream's 15 sections plus the fork's Push and Browser push.
     assert.equal(items.length, 17)
-    assert.ok(items.some((item) => item.textContent === "Push"))
+    assert.ok(items.some((item) => item.textContent === "Feed notifications"))
     assert.ok(items.some((item) => item.textContent === "Browser push"))
     assert.equal(
       sheet().querySelector(".adm-nav-item.is-active span")?.textContent,

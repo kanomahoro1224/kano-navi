@@ -42,6 +42,11 @@ CREATE TABLE assets (
     raw_json TEXT
   , asset_version INTEGER NOT NULL DEFAULT 1, period_start TEXT, period_end TEXT, period_basis TEXT NOT NULL DEFAULT 'legacy', manual_period_start TEXT, manual_period_end TEXT, manual_period_reason TEXT, manual_image_at TEXT);
 
+CREATE TABLE bambino_receipts (
+    subject TEXT PRIMARY KEY,
+    seq INTEGER NOT NULL UNIQUE
+  );
+
 CREATE TABLE bilibili_statuses (
     id TEXT PRIMARY KEY,
     author_mid TEXT NOT NULL,

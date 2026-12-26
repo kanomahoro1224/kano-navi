@@ -177,6 +177,29 @@ func stickerNodes(nodes []richNode) []richNode {
 	return nodes
 }
 
+// TextNodes carries a feed's ordered text and emoji through the same CDN
+// checks, length limit and sticker placement as a Bilibili listing.
+type TextNodes []richNode
+
+func (nodes TextNodes) Wording(title, plain string) string {
+	text := plain
+	if len(nodes) > 0 {
+		text = joinNodes(nodes)
+	}
+	if title != "" && title != text {
+		text = title + "\n" + text
+	}
+	return boundText(text)
+}
+
+func (nodes TextNodes) Stickers() []string {
+	return stickers(stickerNodes(nodes))
+}
+
+func (nodes TextNodes) HasSticker() bool {
+	return hasStickerCaption(nodes)
+}
+
 // stickers lists the distinct pictures of the emoji nodes in order.
 func stickers(nodes []richNode) []string {
 	out := []string{}

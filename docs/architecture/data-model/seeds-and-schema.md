@@ -48,6 +48,11 @@ steps clears a snapshot.
 
 ## Schema Changes
 
+Startup creates `bambino_receipts` when absent. A webhook records its
+archive sequence in the same transaction as the post or video. A retry
+or an earlier update for the same object cannot overwrite newer data.
+Live room changes on Bilibili only advance the room's receipt.
+
 Startup creates `push_events` and adds nullable `fcm_token` and
 `push_since INTEGER NOT NULL DEFAULT 0` to `push_devices` when absent. A
 partial unique index covers non-null FCM tokens. SQLite permits a null

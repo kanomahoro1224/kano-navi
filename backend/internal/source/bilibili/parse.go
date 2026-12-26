@@ -94,15 +94,20 @@ type upload struct {
 	UpMid int64 `json:"upMid"`
 }
 
+// BoundedDescription applies the same limit to uploads from a listing or a webhook.
+func BoundedDescription(value string) string {
+	description := strings.TrimSpace(value)
+	if utf8.RuneCountInString(description) > maxDescription {
+		return string([]rune(description)[:maxDescription])
+	}
+	return description
+}
+
 // video validates one upload; it reports false for an incomplete one.
 func (u upload) video() (Video, bool) {
 	title := strings.TrimSpace(html.UnescapeString(u.Title))
 	if !bvidPattern.MatchString(u.BVID) || title == "" || u.PubDate <= 0 {
 		return Video{}, false
-	}
-	description := strings.TrimSpace(u.Desc)
-	if utf8.RuneCountInString(description) > maxDescription {
-		description = string([]rune(description)[:maxDescription])
 	}
 	owner := u.UpMid
 	if u.Owner != nil {
@@ -114,7 +119,7 @@ func (u upload) video() (Video, bool) {
 		ThumbnailURL:    thumbnail(u.Pic),
 		PublishedAt:     time.Unix(u.PubDate, 0).UTC().Format(time.RFC3339),
 		DurationSeconds: seconds(u.Duration),
-		Description:     description,
+		Description:     BoundedDescription(u.Desc),
 	}, true
 }
 

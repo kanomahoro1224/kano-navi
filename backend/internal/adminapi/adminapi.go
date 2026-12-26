@@ -94,6 +94,8 @@ type Options struct {
 	// Push reports and tests Huawei Push Kit delivery; nil leaves the push
 	// routes answering 503 and the panel showing the feature as off.
 	Push *pushkit.Client
+	// PushQueue delivers per-device tests to Android long-poll clients.
+	PushQueue *pushkit.Queue
 	// WebPush tests and lists browser subscriptions; nil leaves the panel
 	// section off and the web test answering 503.
 	WebPush *pushkit.WebSender

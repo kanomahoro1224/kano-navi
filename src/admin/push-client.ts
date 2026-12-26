@@ -17,11 +17,13 @@ export function pushClient({ get, send, sendSlow, enc }: PushClientDeps) {
     push: () => get<AdminPushState>("/push"),
     /** Sends the test notification to one device, or to every enabled one. */
     testPush: (deviceId?: string) =>
-      sendSlow<{ ok: boolean; devices: number; stale: number; error: string }>(
-        "POST",
-        "/push/test",
-        deviceId ? { deviceId } : {},
-      ),
+      sendSlow<{
+        ok: boolean
+        devices: number
+        stale: number
+        error: string
+        queued?: boolean
+      }>("POST", "/push/test", deviceId ? { deviceId } : {}),
     deletePushDevice: (deviceId: string) =>
       send<null>("DELETE", `/push/devices/${enc(deviceId)}`),
     /** The browser view: subscriptions and the test-mode switch. */

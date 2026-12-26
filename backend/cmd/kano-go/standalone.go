@@ -77,6 +77,14 @@ func failWith(message string, err error, code int) int {
 	return fail(message, code)
 }
 
+func ingestTolerance() time.Duration {
+	seconds, err := strconv.Atoi(strings.TrimSpace(os.Getenv("BAMBINO_INGEST_TOLERANCE_SECONDS")))
+	if err != nil || seconds <= 0 {
+		return 5 * time.Minute
+	}
+	return time.Duration(seconds) * time.Second
+}
+
 func webSenderFromEnv(origin string) (*pushkit.WebSender, error) {
 	// Web Push reaches browsers that subscribed through the site. The VAPID
 	// pair is the sender's identity; an empty pair leaves the feature off and
@@ -224,21 +232,17 @@ func runStandalone(cfg config.Config) int {
 	pushReceipt := pushkit.NewReceiptHandler(store,
 		strings.TrimSpace(os.Getenv("HUAWEI_PUSH_RECEIPT_SECRET")),
 		os.Getenv("HUAWEI_PUSH_RECEIPT_USER"))
-	// BambinoStatus pushes normalized updates to this process. The route only
-	// exists when the shared secret is configured; the ticker re-submits the
-	// post-processing chain when the single-flight queue was busy at ingest.
-	ingestTolerance := 5 * time.Minute
-	if raw := strings.TrimSpace(os.Getenv("BAMBINO_INGEST_TOLERANCE_SECONDS")); raw != "" {
-		if seconds, parseErr := strconv.Atoi(raw); parseErr == nil && seconds > 0 {
-			ingestTolerance = time.Duration(seconds) * time.Second
-		}
+	webhookKey, err := ingest.DecodeWebhookSecret(os.Getenv("BAMBINO_WEBHOOK_SECRET"))
+	if err != nil {
+		return fail("invalid BAMBINO_WEBHOOK_SECRET", 2)
 	}
 	ingestModule := ingest.New(ingest.Options{
-		Store:     store,
-		Jobs:      manager,
-		Notifier:  pushDispatcher,
-		Secret:    os.Getenv("BAMBINO_INGEST_SECRET"),
-		Tolerance: ingestTolerance,
+		Store:      store,
+		Jobs:       manager,
+		Notifier:   pushDispatcher,
+		Secret:     os.Getenv("BAMBINO_INGEST_SECRET"),
+		WebhookKey: webhookKey,
+		Tolerance:  ingestTolerance(),
 	})
 	if ingestModule != nil {
 		catchUpSeconds := 180
@@ -320,6 +324,7 @@ func runStandalone(cfg config.Config) int {
 			FetchMethods:  run.steps.History.Methods,
 			Variants:      run.steps.Variants,
 			Push:          pushClient,
+			PushQueue:     pushQueue,
 			WebPush:       webPush,
 			// The collector holds the Bilibili client, so the console's scan
 			// login goes through its loopback listener. No URL leaves the

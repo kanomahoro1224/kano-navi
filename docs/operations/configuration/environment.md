@@ -47,6 +47,7 @@ Each environment variable and the admin one-time code.
 | `WEB_PUSH_ICON`                           | `/assets/kano-avatar.jpg`           | Avatar shown beside every browser notification                        |
 | `WEB_PUSH_TTL_SECONDS`                    | `86400`                             | How long a push service keeps an undelivered message                  |
 | `WEB_PUSH_ENDPOINT_HOSTS`                 | Built-in allowlist                  | Comma-separated push-service hosts accepted at registration           |
+| `BAMBINO_WEBHOOK_SECRET`                  | Empty                               | Standard Webhooks signing secret for `/api/ingest/bambino`            |
 | `BAMBINO_INGEST_SECRET`                   | Empty                               | HMAC secret for `/internal/ingest/bambino`; empty leaves it absent    |
 | `BAMBINO_INGEST_TOLERANCE_SECONDS`        | `300`                               | Accepted clock skew of an ingest timestamp, in seconds                |
 | `BAMBINO_INGEST_CATCHUP_SECONDS`          | `180`                               | Ticker that re-submits post-processing a busy queue dropped           |
@@ -197,6 +198,21 @@ will post to; `WEB_PUSH_ENDPOINT_HOSTS` replaces the built-in list
 `*.notify.windows.com`, `*.push.samsungosp.com`) for a self-hosted service.
 The site needs HTTPS for any of this; `localhost` is the browser's only
 exception.
+
+For hosted BambinoStatus delivery, set `BS_ARCHIVE_ENABLED=true` and
+`BS_WEBHOOK_ENABLED=true` on the bot and restart it. Enabling a consumer
+alone leaves the service switch unchanged. Select the Webhook scope and the
+creators to follow on X, Bilibili and YouTube. Set its HTTPS receiver URL
+to this site's `/api/ingest/bambino`. Put the issued `whsec_` signing secret
+in `BAMBINO_WEBHOOK_SECRET` on the board server and restart it. The event
+API key is only for reads and cannot authenticate a webhook.
+
+Use the consumer's test action. HTTP 204 confirms the signature without
+writing an event or sending notifications. Saving the receiver URL again
+rotates the signing secret. Update it on the board before testing again.
+After the hosted delivery test passes, stop the local collector and leave
+`BAMBINO_INGEST_SECRET` and `BILI_AUTH_URL` empty. The board's own Bilibili
+sign-in and the hosted bot's sign-in are managed independently.
 
 `BAMBINO_INGEST_SECRET` turns on `/internal/ingest/bambino`, the bridge's entry
 for normalized X updates; the same value must be configured in BambinoStatus,

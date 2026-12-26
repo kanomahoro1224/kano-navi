@@ -31,7 +31,7 @@ type Handler struct {
 	mcp    http.Handler
 	// websub receives YouTube hub verifications and signed notifications.
 	websub http.Handler
-	// ingest receives BambinoStatus' internal event batches.
+	// ingest receives signed BambinoStatus webhooks and collector batches.
 	ingest http.Handler
 	// pushReceipt receives Huawei Push Kit delivery receipts.
 	pushReceipt http.Handler
@@ -69,8 +69,7 @@ type Standalone struct {
 	// WebSub answers the YouTube hub; it reports the route as absent while
 	// push is disabled in /admin.
 	WebSub http.Handler
-	// Ingest receives BambinoStatus' internal event batches; nil leaves the
-	// route absent.
+	// Ingest handles both BambinoStatus routes when configured.
 	Ingest http.Handler
 	// PushReceipt answers Huawei Push Kit delivery receipts; nil leaves the
 	// route absent.
@@ -173,7 +172,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.URL.Path {
-	case "/internal/ingest/bambino":
+	case "/internal/ingest/bambino", "/api/ingest/bambino":
 		if h.ingest == nil {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "ingest_disabled"}, "")
 			return

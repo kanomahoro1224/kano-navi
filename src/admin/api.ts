@@ -98,6 +98,7 @@ const errorKeys: Record<string, string> = {
   bilibili_login_changed: "admin.error.bilibiliLoginChanged",
   bilibili_login_unreadable: "admin.error.bilibiliLoginUnreadable",
   post_not_found: "admin.error.postNotFound",
+  push_test_categories_disabled: "admin.pushKit.testCategoriesDisabled",
 }
 
 /** Operator-facing text for a failed request. Validation messages from the

@@ -12,6 +12,7 @@ import {
   ConfirmButton,
   Empty,
   Facts,
+  FilterSelect,
   Loading,
   PageHeader,
   Panel,
@@ -91,11 +92,18 @@ export function PushView(_: ViewProps) {
   const { api, act } = useAdmin()
   const resource = useResource(() => api.push(), [])
   const [busy, setBusy] = useState("")
-  const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(
-    null,
-  )
+  const [platform, setPlatform] = useState("")
+  const [outcome, setOutcome] = useState<{
+    ok: boolean
+    queued?: boolean
+    text: string
+  } | null>(null)
   const state: AdminPushState | undefined = resource.data
   const enabledDevices = state?.devices.filter((item) => item.enabled) ?? []
+  const devices = state?.devices ?? []
+  const visibleDevices = platform
+    ? devices.filter((device) => device.platform === platform)
+    : devices
 
   const test = async (deviceId?: string) => {
     setBusy(deviceId || "all")
@@ -104,12 +112,15 @@ export function PushView(_: ViewProps) {
     if (!result) return
     setOutcome({
       ok: result.ok,
-      text: result.ok
-        ? t("admin.pushKit.testSent", {
-            count: result.devices,
-            stale: result.stale,
-          })
-        : result.error || t("admin.pushKit.testFailed"),
+      queued: result.queued,
+      text: result.queued
+        ? t("admin.pushKit.testQueuedDetail")
+        : result.ok
+          ? t("admin.pushKit.testSent", {
+              count: result.devices,
+              stale: result.stale,
+            })
+          : result.error || t("admin.pushKit.testFailed"),
     })
     void resource.reload()
   }
@@ -174,23 +185,37 @@ export function PushView(_: ViewProps) {
           </Panel>
           <Panel
             icon={BellRing}
-            title={t("admin.pushKit.devices", { count: state.devices.length })}
+            title={t("admin.pushKit.devices", { count: visibleDevices.length })}
+            actions={
+              <FilterSelect
+                label={t("admin.pushKit.deviceType")}
+                value={platform}
+                onChange={setPlatform}
+                options={[
+                  { value: "", label: t("admin.pushKit.allDeviceTypes") },
+                  { value: "android", label: "Android" },
+                  { value: "harmonyos", label: "HarmonyOS" },
+                ]}
+              />
+            }
           >
             {outcome ? (
               <Callout
                 tone={outcome.ok ? "leaf" : "danger"}
                 title={
-                  outcome.ok
-                    ? t("admin.pushKit.testSucceeded")
-                    : t("admin.pushKit.testFailed")
+                  outcome.queued
+                    ? t("admin.pushKit.testQueued")
+                    : outcome.ok
+                      ? t("admin.pushKit.testSucceeded")
+                      : t("admin.pushKit.testFailed")
                 }
               >
                 {outcome.text}
               </Callout>
             ) : null}
-            {state.devices.length ? (
+            {visibleDevices.length ? (
               <ul className="adm-push-devices">
-                {state.devices.map((device) => (
+                {visibleDevices.map((device) => (
                   <DeviceRow
                     key={device.deviceId}
                     device={device}
@@ -200,6 +225,11 @@ export function PushView(_: ViewProps) {
                   />
                 ))}
               </ul>
+            ) : platform ? (
+              <Empty
+                icon={BellRing}
+                title={t("admin.pushKit.noMatchingDevices")}
+              />
             ) : (
               <Empty icon={BellRing} title={t("admin.pushKit.noDevices")}>
                 {t("admin.pushKit.noDevicesHint")}

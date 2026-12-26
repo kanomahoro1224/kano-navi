@@ -203,7 +203,7 @@ func number(v any) int {
 
 // Media kinds: what one of a status's images shows. A video's or GIF's image
 // is its thumbnail; the MP4 file it plays is recorded beside it (see
-// videoFileURL) and never replaces it.
+// VideoFileURL) and never replaces it.
 const (
 	MediaPhoto = "photo"
 	MediaVideo = "video"
@@ -254,11 +254,11 @@ func itemVideos(items []mediaItem) []string {
 	return out
 }
 
-// videoFileURL is a video's or GIF's MP4 file on X's video CDN
+// VideoFileURL is a video's or GIF's MP4 file on X's video CDN
 // (https://video.twimg.com/...mp4) without its query, which only tags the
 // variant, or "" for any other address: a playlist (.m3u8), another host or
 // scheme, or one with credentials.
-func videoFileURL(raw string) string {
+func VideoFileURL(raw string) string {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Scheme != "https" || strings.ToLower(u.Host) != "video.twimg.com" || u.User != nil ||
 		u.Opaque != "" || !strings.HasPrefix(u.Path, "/") || strings.ToLower(path.Ext(u.Path)) != ".mp4" {
@@ -277,7 +277,7 @@ func bestVideoVariant(variants []any) string {
 		if kind := firstString(v, "content_type", "contentType"); kind != "" && !strings.EqualFold(kind, "video/mp4") {
 			continue
 		}
-		u := videoFileURL(stringValue(v["url"]))
+		u := VideoFileURL(stringValue(v["url"]))
 		if u == "" {
 			continue
 		}
@@ -328,7 +328,7 @@ func mediaItems(payload map[string]any) []mediaItem {
 						kind = mediaKind(stringValue(kinds[i]))
 					}
 					if i < len(videos) {
-						video = videoFileURL(stringValue(videos[i]))
+						video = VideoFileURL(stringValue(videos[i]))
 					}
 					add(stringValue(v), kind, video)
 				}
@@ -370,7 +370,7 @@ func extendedMedia(payload map[string]any) []mediaItem {
 		kind := mediaKind(stringValue(m["type"]))
 		u, video := firstString(m, "url", "media_url"), ""
 		if kind == MediaVideo || kind == MediaGIF {
-			u, video = stringValue(m["thumbnail_url"]), videoFileURL(stringValue(m["url"]))
+			u, video = stringValue(m["thumbnail_url"]), VideoFileURL(stringValue(m["url"]))
 		}
 		if u != "" {
 			out = append(out, mediaItem{url: u, kind: kind, video: video})
@@ -413,7 +413,7 @@ func fxMedia(media map[string]any) []mediaItem {
 		case MediaVideo, MediaGIF:
 			video := bestVideoVariant(list(m["variants"]))
 			if video == "" {
-				video = videoFileURL(stringValue(m["url"]))
+				video = VideoFileURL(stringValue(m["url"]))
 			}
 			out = append(out, mediaItem{url: stringValue(m["thumbnail_url"]), kind: kind, video: video})
 		}

@@ -27,6 +27,7 @@ own transaction, and the selected profile media is reconciled with its files
 | --------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `profiles`                  | Name, bio, avatar, banner, and official entry points                                                   |
 | `profile_media`             | Avatar and banner candidates, their downloads, and the operator's selected file                        |
+| `bambino_receipts`          | Last signed archive sequence per post, upload or Bilibili live room                                    |
 | `push_devices`              | Installation ID, platform, Huawei and FCM tokens, locale, switches and polling start cursor            |
 | `push_events`               | Latest 1024 dispatcher updates with unique event IDs, sequence numbers and localized notification text |
 | `push_pending`              | X posts whose non-Japanese notifications wait for the translation step                                 |

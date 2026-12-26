@@ -45,6 +45,8 @@ func WithQueue(queue *Queue) Option {
 type publication struct {
 	Update
 	Messages map[string]Notification
+	// Older readers skip test rows because Messages is empty.
+	TestDeviceID string `json:",omitempty"`
 }
 
 func publish(ctx context.Context, q *Queue, updates []Update, allow func(Update, string) bool, body func(Update, string) string) ([]publication, error) {
@@ -103,15 +105,33 @@ func publish(ctx context.Context, q *Queue, updates []Update, allow func(Update,
 			}
 		}
 		if fresh {
-			q.mu.Lock()
-			if q.changed != nil {
-				close(q.changed)
-				q.changed = make(chan struct{})
-			}
-			q.mu.Unlock()
+			q.wake()
 		}
 	}
 	return items, nil
+}
+
+func (q *Queue) wake() {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.changed != nil {
+		close(q.changed)
+		q.changed = make(chan struct{})
+	}
+}
+
+// TestAndroid enqueues a notification for one registered Android device,
+// including devices that rely on polling and have no vendor token.
+func (q *Queue) TestAndroid(ctx context.Context, deviceID string) error {
+	payload, err := json.Marshal(publication{TestDeviceID: deviceID})
+	if err != nil {
+		return err
+	}
+	if err := q.store.AppendPushEvents(ctx, []sqlite.PushEvent{{ID: rand.Text(), Payload: payload}}); err != nil {
+		return err
+	}
+	q.wake()
+	return nil
 }
 
 // FCM requires string data values. Huawei and polling carry the same keys.
@@ -163,6 +183,19 @@ func (q *Queue) Wait(ctx context.Context, deviceID string, since int64, hold tim
 			var item publication
 			if err := json.Unmarshal(row.Payload, &item); err != nil {
 				return PollResult{}, err
+			}
+			if item.TestDeviceID != "" {
+				if item.TestDeviceID == deviceID {
+					for _, category := range []Category{CategoryPost, CategoryVideo, CategoryLive} {
+						if accepts(page.Device, category) {
+							message := androidTestNotification(locale)
+							message.Seq, message.EventID = row.Seq, row.ID
+							result.Events = append(result.Events, PollEvent{item.Update, message.data(category), row.ID, row.Seq})
+							break
+						}
+					}
+				}
+				continue
 			}
 			message, ok := item.Messages[locale]
 			if !ok || !accepts(page.Device, item.Category()) {

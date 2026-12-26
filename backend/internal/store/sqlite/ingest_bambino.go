@@ -18,13 +18,16 @@ var ErrIngestConflict = errors.New("ingest post belongs to another account")
 
 // BambinoQuote is the quoted status carried by an ingest event.
 type BambinoQuote struct {
-	ID           string
-	AuthorHandle string
-	AuthorName   string
-	Text         string
-	PublishedAt  string
-	URL          string
-	MediaURLs    []string
+	ID             string
+	Unavailable    bool
+	AuthorHandle   string
+	AuthorName     string
+	Text           string
+	PublishedAt    string
+	URL            string
+	MediaURLs      []string
+	MediaKinds     []string
+	MediaVideoURLs []string
 }
 
 // BambinoRepost is the original status a repost event carries.
@@ -39,20 +42,26 @@ type BambinoRepost struct {
 
 // BambinoPost is one normalized DynamicUpdate from BambinoStatus.
 type BambinoPost struct {
-	ID string
+	Sequence int64
+	ID       string
 	// Source is 'x' or 'bilibili'; empty means x, the only writer before
 	// Bilibili dynamics were accepted here.
-	Source        string
-	AccountHandle string
-	Text          string
-	PublishedAt   string
-	URL           string
-	Likes         int
-	Reposts       int
-	Replies       int
-	MediaURLs     []string
-	Quote         *BambinoQuote
-	Repost        *BambinoRepost
+	Source         string
+	AccountHandle  string
+	Text           string
+	PublishedAt    string
+	URL            string
+	Likes          int
+	Reposts        int
+	Replies        int
+	MediaURLs      []string
+	MediaAlt       string
+	Stickers       []string
+	QuoteStickers  []string
+	MediaKinds     []string
+	MediaVideoURLs []string
+	Quote          *BambinoQuote
+	Repost         *BambinoRepost
 	// RawJSON is the stored raw_json document. It must include ingest_hash,
 	// search_text and media_urls for the schedule and archive readers.
 	RawJSON string
@@ -93,6 +102,7 @@ type BambinoIngestResult struct {
 // 'bilibili' or 'youtube'; the two share the videos table but never the same
 // id, and a row keeps the source it was written with.
 type BambinoVideo struct {
+	Sequence        int64
 	ID              string
 	Source          string
 	Title           string
@@ -113,6 +123,7 @@ type BambinoVideo struct {
 
 type bambinoQuoteJSON struct {
 	ID           string `json:"id"`
+	Unavailable  bool   `json:"unavailable,omitempty"`
 	AuthorHandle string `json:"authorHandle,omitempty"`
 	AuthorName   string `json:"authorName,omitempty"`
 	Text         string `json:"text,omitempty"`
@@ -131,6 +142,7 @@ type bambinoRepostJSON struct {
 
 type ingestHashJSON struct {
 	IngestHash string `json:"ingest_hash"`
+	Sequence   int64  `json:"bambino_seq"`
 }
 
 // IngestBambinoPost upserts one event and bumps the dashboard revision when
@@ -144,14 +156,22 @@ func (s *Store) IngestBambinoPost(ctx context.Context, p BambinoPost) (BambinoIn
 	}
 	defer tx.Rollback()
 
+	if fresh, claimErr := claimBambino(ctx, tx, p.Source+":post:"+p.ID, p.Sequence); claimErr != nil || !fresh {
+		return BambinoIngestResult{Duplicate: !fresh}, claimErr
+	}
 	var storedRaw, storedAccount sql.NullString
-	lookup := tx.QueryRowContext(ctx, `SELECT raw_json,account_handle FROM posts WHERE id=?`, p.ID)
-	switch err = lookup.Scan(&storedRaw, &storedAccount); {
+	var likes, reposts, replies int
+	lookup := tx.QueryRowContext(ctx, `SELECT raw_json,account_handle,COALESCE(likes,0),COALESCE(reposts,0),COALESCE(replies,0) FROM posts WHERE id=?`, p.ID)
+	switch err = lookup.Scan(&storedRaw, &storedAccount, &likes, &reposts, &replies); {
 	case err == nil:
 		if storedAccount.Valid && p.AccountHandle != "" && !strings.EqualFold(storedAccount.String, p.AccountHandle) {
 			return BambinoIngestResult{}, ErrIngestConflict
 		}
-		if p.IngestHash != "" && ingestHashOf(storedRaw.String) == p.IngestHash {
+		if p.Sequence > 0 {
+			// EventOut carries no engagement counts.
+			p.Likes, p.Reposts, p.Replies = likes, reposts, replies
+		}
+		if sameBambinoEvent(storedRaw.String, p.IngestHash, p.Sequence, true) {
 			now := ISOTime(time.Now())
 			kind := strings.TrimSpace(p.UpstreamKind)
 			replyID := strings.TrimSpace(p.ReplyToStatusID)
@@ -195,11 +215,7 @@ func (s *Store) IngestBambinoPost(ctx context.Context, p BambinoPost) (BambinoIn
 					return BambinoIngestResult{Duplicate: true, Revision: revision}, nil
 				}
 			}
-			revision, revErr := revisionTx(ctx, tx)
-			if revErr != nil {
-				return BambinoIngestResult{}, revErr
-			}
-			return BambinoIngestResult{Duplicate: true, Revision: revision}, nil
+			return commitBambinoDuplicate(ctx, tx)
 		}
 	case errors.Is(err, sql.ErrNoRows):
 	default:
@@ -216,6 +232,7 @@ func (s *Store) IngestBambinoPost(ctx context.Context, p BambinoPost) (BambinoIn
 	if p.Quote != nil {
 		body, marshalErr := json.Marshal(bambinoQuoteJSON{
 			ID:           p.Quote.ID,
+			Unavailable:  p.Quote.Unavailable,
 			AuthorHandle: p.Quote.AuthorHandle,
 			AuthorName:   p.Quote.AuthorName,
 			Text:         p.Quote.Text,
@@ -250,7 +267,7 @@ func (s *Store) IngestBambinoPost(ctx context.Context, p BambinoPost) (BambinoIn
 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 ON CONFLICT(id) DO UPDATE SET account_handle=excluded.account_handle,type=excluded.type,label=excluded.label,text=excluded.text,published_at=excluded.published_at,url=excluded.url,likes=excluded.likes,reposts=excluded.reposts,replies=excluded.replies,media_url=excluded.media_url,media_alt=excluded.media_alt,raw_json=excluded.raw_json,quote_json=excluded.quote_json,repost_json=excluded.repost_json,upstream_kind=COALESCE(NULLIF(excluded.upstream_kind,''), posts.upstream_kind),reply_to_status_id=COALESCE(excluded.reply_to_status_id,posts.reply_to_status_id),reply_to_handle=COALESCE(excluded.reply_to_handle,posts.reply_to_handle),conversation_id=COALESCE(excluded.conversation_id,posts.conversation_id)
 WHERE lower(posts.account_handle)=lower(excluded.account_handle) OR posts.account_handle IS NULL`,
-		p.ID, p.Source, nullable(p.AccountHandle), postType, label, p.Text, p.PublishedAt, p.URL, p.Likes, p.Reposts, p.Replies, nullable(media), nil, nullable(p.RawJSON), nullable(quote), nullable(repost), nullable(strings.TrimSpace(p.UpstreamKind)), nullable(replyID), nullable(replyHandle), nullable(convID))
+		p.ID, p.Source, nullable(p.AccountHandle), postType, label, p.Text, p.PublishedAt, p.URL, p.Likes, p.Reposts, p.Replies, nullable(media), nullable(p.MediaAlt), nullable(p.RawJSON), nullable(quote), nullable(repost), nullable(strings.TrimSpace(p.UpstreamKind)), nullable(replyID), nullable(replyHandle), nullable(convID))
 	if err != nil {
 		return BambinoIngestResult{}, dbErr(err)
 	}
@@ -311,14 +328,30 @@ func replaceBambinoPostMedia(ctx context.Context, tx *sql.Tx, p BambinoPost, now
 	if _, err := tx.ExecContext(ctx, `DELETE FROM media_links WHERE owner_type='post' AND owner_id=?`, p.ID); err != nil {
 		return err
 	}
+	if p.Source == "bilibili" {
+		if err := linkBilibiliMedia(ctx, tx, p.ID, rolePostEmoji, p.Stickers, now); err != nil {
+			return err
+		}
+		if err := linkBilibiliMedia(ctx, tx, p.ID, roleQuoteEmoji, p.QuoteStickers, now); err != nil {
+			return err
+		}
+	}
 	for i, url := range p.MediaURLs {
-		if err := replaceMediaLink(ctx, tx, p.Source, url, "post", p.ID, "post-image", i, now); err != nil {
+		kind := kindAt(p.MediaKinds, i)
+		if err := replaceMediaLinkKind(ctx, tx, p.Source, url, "post", p.ID, "post-image", i, kind, now); err != nil {
+			return err
+		}
+		if err := writeVideoFile(ctx, tx, p.ID, rolePostVideo, kindAt(p.MediaVideoURLs, i), kind, i, now); err != nil {
 			return err
 		}
 	}
 	if p.Quote != nil {
 		for i, url := range p.Quote.MediaURLs {
-			if err := replaceMediaLink(ctx, tx, p.Source, url, "post", p.ID, roleQuoteImage, i, now); err != nil {
+			kind := kindAt(p.Quote.MediaKinds, i)
+			if err := replaceMediaLinkKind(ctx, tx, p.Source, url, "post", p.ID, roleQuoteImage, i, kind, now); err != nil {
+				return err
+			}
+			if err := writeVideoFile(ctx, tx, p.ID, roleQuoteVideo, kindAt(p.Quote.MediaVideoURLs, i), kind, i, now); err != nil {
 				return err
 			}
 		}
@@ -350,19 +383,19 @@ func (s *Store) IngestBambinoVideo(ctx context.Context, v BambinoVideo) (Bambino
 	}
 	defer tx.Rollback()
 
+	if fresh, claimErr := claimBambino(ctx, tx, v.Source+":video:"+v.ID, v.Sequence); claimErr != nil || !fresh {
+		return BambinoIngestResult{Duplicate: !fresh}, claimErr
+	}
 	var storedRaw, storedSource sql.NullString
-	lookup := tx.QueryRowContext(ctx, `SELECT raw_json,source FROM videos WHERE id=?`, v.ID)
-	switch err = lookup.Scan(&storedRaw, &storedSource); {
+	var liveStatus string
+	lookup := tx.QueryRowContext(ctx, `SELECT raw_json,source,COALESCE(live_status,'') FROM videos WHERE id=?`, v.ID)
+	switch err = lookup.Scan(&storedRaw, &storedSource, &liveStatus); {
 	case err == nil:
 		if storedSource.Valid && storedSource.String != v.Source {
 			return BambinoIngestResult{}, ErrIngestConflict
 		}
-		if v.IngestHash != "" && ingestHashOf(storedRaw.String) == v.IngestHash {
-			revision, revErr := revisionTx(ctx, tx)
-			if revErr != nil {
-				return BambinoIngestResult{}, revErr
-			}
-			return BambinoIngestResult{Duplicate: true, Revision: revision}, nil
+		if sameBambinoEvent(storedRaw.String, v.IngestHash, v.Sequence, liveStatus == v.LiveStatus) {
+			return commitBambinoDuplicate(ctx, tx)
 		}
 	case errors.Is(err, sql.ErrNoRows):
 	default:
@@ -443,15 +476,15 @@ func revisionTx(ctx context.Context, tx *sql.Tx) (int64, error) {
 	return revision, nil
 }
 
-func ingestHashOf(raw string) string {
-	if raw == "" {
-		return ""
-	}
+// The collector and the hosted bot can timestamp the same transition
+// differently. Across transports, match the post or video stage. Within
+// one transport, keep accepting content edits as before.
+func sameBambinoEvent(raw, hash string, seq int64, sameStage bool) bool {
 	var doc ingestHashJSON
-	if json.Unmarshal([]byte(raw), &doc) != nil {
-		return ""
+	if hash == "" || raw == "" || json.Unmarshal([]byte(raw), &doc) != nil || doc.IngestHash == "" {
+		return false
 	}
-	return doc.IngestHash
+	return doc.IngestHash == hash || (sameStage && (doc.Sequence > 0) != (seq > 0))
 }
 
 func nonEmptyURLs(urls []string) []string {

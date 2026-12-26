@@ -1,6 +1,4 @@
-// Package ingest accepts BambinoStatus' normalized updates and stores them as
-// kano posts. It is an internal service endpoint, authenticated by an HMAC
-// shared with the bridge, not by the operator session.
+// Package ingest accepts signed BambinoStatus webhooks and collector batches.
 package ingest
 
 import (
@@ -33,12 +31,13 @@ const (
 	Chain = "media,schedule,translate"
 )
 
-// Module serves POST /internal/ingest/bambino.
+// Module keeps the two endpoints' signing keys separate.
 type Module struct {
 	store     *sqlite.Store
 	jobs      *jobs.QueueManager
 	notifier  *push.Dispatcher
 	secret    []byte
+	webhook   []byte
 	tolerance time.Duration
 	now       func() time.Time
 }
@@ -47,18 +46,21 @@ type Module struct {
 // submission; the catch-up ticker still needs it to drain pending work. A nil
 // Notifier leaves push off.
 type Options struct {
-	Store     *sqlite.Store
-	Jobs      *jobs.QueueManager
-	Notifier  *push.Dispatcher
-	Secret    string
-	Tolerance time.Duration
-	Now       func() time.Time
+	Store      *sqlite.Store
+	Jobs       *jobs.QueueManager
+	Notifier   *push.Dispatcher
+	Secret     string
+	WebhookKey []byte
+	Tolerance  time.Duration
+	Now        func() time.Time
 }
 
-// New returns nil when the shared secret is empty, so the route stays absent
-// instead of accepting unauthenticated writes.
+// New enables only the routes with a configured key.
 func New(options Options) *Module {
-	if strings.TrimSpace(options.Secret) == "" || options.Store == nil {
+	if strings.TrimSpace(options.Secret) == "" {
+		options.Secret = ""
+	}
+	if (options.Secret == "" && len(options.WebhookKey) == 0) || options.Store == nil {
 		return nil
 	}
 	if options.Tolerance <= 0 {
@@ -72,12 +74,18 @@ func New(options Options) *Module {
 		jobs:      options.Jobs,
 		notifier:  options.Notifier,
 		secret:    []byte(options.Secret),
+		webhook:   options.WebhookKey,
 		tolerance: options.Tolerance,
 		now:       options.Now,
 	}
 }
 
 func (m *Module) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	webhook := r.URL.Path == "/api/ingest/bambino"
+	if m == nil || (webhook && len(m.webhook) == 0) || (!webhook && len(m.secret) == 0) {
+		writeError(w, http.StatusNotFound, "ingest_disabled", "")
+		return
+	}
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
 		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "")
@@ -86,6 +94,10 @@ func (m *Module) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBodyBytes))
 	if err != nil {
 		writeError(w, http.StatusRequestEntityTooLarge, "body_too_large", "")
+		return
+	}
+	if webhook {
+		m.serveWebhook(w, r, body)
 		return
 	}
 	if err = m.verify(r, body); err != nil {
@@ -112,6 +124,9 @@ func (m *Module) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// news, and a rejected event never became a row to announce.
 	fresh := make([]eventRequest, 0, len(batch.Events))
 	for index, event := range batch.Events {
+		if len(m.webhook) > 0 {
+			event = alignCollectorDynamic(event)
+		}
 		result, reject := m.ingest(r.Context(), event)
 		if reject != nil {
 			reject.Index = index
@@ -134,8 +149,7 @@ func (m *Module) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if response.Accepted > 0 {
-		response.RunID = m.submit(r.Context(), "bambino-ingest")
-		m.notify(fresh)
+		response.RunID = m.process(r.Context(), fresh)
 	}
 	response.OK = len(response.Rejected) == 0 && !retryable
 	if retryable {
@@ -147,6 +161,12 @@ func (m *Module) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, response)
+}
+
+func (m *Module) process(ctx context.Context, events []eventRequest) string {
+	runID := m.submit(ctx, "bambino-ingest")
+	m.notify(events)
+	return runID
 }
 
 // notify hands the accepted events to the push dispatcher. Delivery runs off
@@ -263,6 +283,13 @@ func (m *Module) ingest(ctx context.Context, event eventRequest) (sqlite.Bambino
 		// of their own — a live room is not an upload — so they are accepted
 		// for the notification alone and store nothing.
 		if bilibiliLiveKinds[kind] {
+			if event.sequence > 0 {
+				fresh, err := m.store.AcceptBambinoLive(ctx, event.Author.ExternalID, event.sequence)
+				if err != nil {
+					return sqlite.BambinoIngestResult{}, reject("storage_unavailable", "storage unavailable")
+				}
+				return sqlite.BambinoIngestResult{Duplicate: !fresh}, nil
+			}
 			return sqlite.BambinoIngestResult{}, nil
 		}
 		if videoKinds[kind] {
@@ -282,6 +309,7 @@ func (m *Module) ingestPost(ctx context.Context, event eventRequest) (sqlite.Bam
 		return sqlite.BambinoIngestResult{}, reject
 	}
 	post.IngestHash = contentHash
+	post.Sequence = event.sequence
 	result, err := m.store.IngestBambinoPost(ctx, post)
 	if err == nil {
 		return result, nil
@@ -298,11 +326,25 @@ func (m *Module) ingestPost(ctx context.Context, event eventRequest) (sqlite.Bam
 }
 
 func (m *Module) ingestVideo(ctx context.Context, event eventRequest) (sqlite.BambinoIngestResult, *rejection) {
+	// The ended stream may have disappeared from the channel's listings.
+	// Preserve its known title, or use the actual video ID when we joined late.
+	if event.Platform == "youtube" && event.Kind == "live_end" && youtubeIDPattern.MatchString(event.ID) &&
+		strings.TrimSpace(event.Title) == "" && strings.TrimSpace(event.Text) == "" {
+		videos, err := m.store.StoredYoutubeVideos(ctx, []string{event.ID})
+		if err != nil {
+			return sqlite.BambinoIngestResult{}, reject("storage_unavailable", "storage unavailable")
+		}
+		event.Title = videos[event.ID].Title
+		if strings.TrimSpace(event.Title) == "" {
+			event.Title = event.ID
+		}
+	}
 	video, contentHash, reject := normalizeVideo(event, m.now())
 	if reject != nil {
 		return sqlite.BambinoIngestResult{}, reject
 	}
 	video.IngestHash = contentHash
+	video.Sequence = event.sequence
 	result, err := m.store.IngestBambinoVideo(ctx, video)
 	if err == nil {
 		return result, nil
@@ -368,7 +410,7 @@ func normalize(event eventRequest, now time.Time) (sqlite.BambinoPost, string, *
 	}
 	// A Bilibili dynamic id is the decimal number its page URL carries; any
 	// other shape means the collector sent something else.
-	if source == "bilibili" && !bilibiliPostIDPattern.MatchString(event.ID) {
+	if source == "bilibili" && !bilibiliPostIDPattern.MatchString(strings.TrimPrefix(event.ID, bilisource.PostPrefix)) {
 		return sqlite.BambinoPost{}, "", reject("invalid_event", "id must be a Bilibili dynamic id")
 	}
 	published, err := time.Parse(time.RFC3339, strings.TrimSpace(event.PublishedAt))
@@ -395,7 +437,7 @@ func normalize(event eventRequest, now time.Time) (sqlite.BambinoPost, string, *
 	}
 
 	text := event.Text
-	media := mediaURLs(event.Media)
+	items := event.Media
 	var quote *sqlite.BambinoQuote
 	var repost *sqlite.BambinoRepost
 	switch kind {
@@ -407,11 +449,17 @@ func normalize(event eventRequest, now time.Time) (sqlite.BambinoPost, string, *
 	case "repost":
 		if event.Retweet != nil && strings.TrimSpace(event.Retweet.ID) != "" {
 			text = event.Retweet.Text
-			media = mediaURLs(event.Retweet.Media)
+			items = event.Retweet.Media
 			repost = repostOf(event.Retweet)
+			if event.sequence > 0 && event.Quote != nil {
+				quote = quoteOf(event.Quote)
+			}
+		} else if event.bilibili != nil && event.bilibili.ReferenceUnavailable {
+			quote = &sqlite.BambinoQuote{URL: event.URL, Unavailable: true}
 		}
 	}
-	if strings.TrimSpace(text) == "" && len(media) == 0 && quote == nil {
+	media, kinds, files, alt := mediaSlots(items)
+	if strings.TrimSpace(text) == "" && len(media) == 0 && quote == nil && (event.bilibili == nil || !event.bilibili.Nodes.HasSticker()) {
 		return sqlite.BambinoPost{}, "", reject("invalid_event", "text, media or quote is required")
 	}
 	if !validMedia(media) || (quote != nil && !validMedia(quote.MediaURLs)) {
@@ -445,7 +493,9 @@ func normalize(event eventRequest, now time.Time) (sqlite.BambinoPost, string, *
 		"media_urls":  media,
 		"bambino":     rawEvent,
 		"ingest_hash": contentHash,
+		"bambino_seq": event.sequence,
 	}
+	stickers, quoteStickers := event.addPostDetails(raw)
 	rawBody, err := json.Marshal(raw)
 	if err != nil {
 		return sqlite.BambinoPost{}, "", reject("invalid_event", "raw payload")
@@ -469,6 +519,11 @@ func normalize(event eventRequest, now time.Time) (sqlite.BambinoPost, string, *
 		Reposts:         max(0, event.Metrics.Reposts),
 		Replies:         max(0, event.Metrics.Replies),
 		MediaURLs:       media,
+		MediaAlt:        alt,
+		Stickers:        stickers,
+		QuoteStickers:   quoteStickers,
+		MediaKinds:      kinds,
+		MediaVideoURLs:  files,
 		Quote:           quote,
 		Repost:          repost,
 		RawJSON:         string(rawBody),
@@ -622,12 +677,17 @@ func normalizeVideo(event eventRequest, now time.Time) (sqlite.BambinoVideo, str
 	if thumbnail != "" {
 		mediaURLs = append(mediaURLs, thumbnail)
 	}
-	rawBody, err := json.Marshal(map[string]any{
+	raw := map[string]any{
 		"search_text": title,
 		"media_urls":  mediaURLs,
 		"bambino":     rawEvent,
 		"ingest_hash": contentHash,
-	})
+		"bambino_seq": event.sequence,
+	}
+	if event.bilibili != nil {
+		event.bilibili.addVideoDetails(raw)
+	}
+	rawBody, err := json.Marshal(raw)
 	if err != nil {
 		return sqlite.BambinoVideo{}, "", reject("invalid_event", "raw payload")
 	}
@@ -653,14 +713,17 @@ func quoteOf(nested *nestedRequest) *sqlite.BambinoQuote {
 	if url == "" {
 		url = "https://x.com/" + strings.TrimPrefix(strings.TrimSpace(nested.Author.Handle), "@") + "/status/" + nested.ID
 	}
+	media, kinds, files, _ := mediaSlots(nested.Media)
 	return &sqlite.BambinoQuote{
-		ID:           strings.TrimSpace(nested.ID),
-		AuthorHandle: strings.TrimPrefix(strings.TrimSpace(nested.Author.Handle), "@"),
-		AuthorName:   nested.Author.DisplayName,
-		Text:         nested.Text,
-		PublishedAt:  nested.PublishedAt,
-		URL:          strings.ReplaceAll(url, "twitter.com", "x.com"),
-		MediaURLs:    mediaURLs(nested.Media),
+		ID:             strings.TrimSpace(nested.ID),
+		AuthorHandle:   strings.TrimPrefix(strings.TrimSpace(nested.Author.Handle), "@"),
+		AuthorName:     nested.Author.DisplayName,
+		Text:           nested.Text,
+		PublishedAt:    nested.PublishedAt,
+		URL:            strings.ReplaceAll(url, "twitter.com", "x.com"),
+		MediaURLs:      media,
+		MediaKinds:     kinds,
+		MediaVideoURLs: files,
 	}
 }
 
@@ -679,14 +742,19 @@ func repostOf(nested *nestedRequest) *sqlite.BambinoRepost {
 	}
 }
 
-func mediaURLs(items []mediaRequest) []string {
-	out := make([]string, 0, len(items))
+func mediaSlots(items []mediaRequest) (urls, kinds, files []string, firstAlt string) {
+	urls = make([]string, 0, len(items))
 	for _, item := range items {
 		if url := strings.TrimSpace(item.URL); url != "" {
-			out = append(out, url)
+			if len(urls) == 0 {
+				firstAlt = item.altText
+			}
+			urls = append(urls, url)
+			kinds = append(kinds, item.Type)
+			files = append(files, item.fileURL)
 		}
 	}
-	return out
+	return urls, kinds, files, firstAlt
 }
 
 func validMedia(urls []string) bool {

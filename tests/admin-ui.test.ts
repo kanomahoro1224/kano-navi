@@ -295,7 +295,7 @@ test("the real admin Site route saves visitor-region settings and makes image co
       [...system!.querySelectorAll(".adm-nav-item")].map(
         (item) => item.textContent,
       ),
-      ["Proxies", "Site", "Works", "Push", "Browser push"],
+      ["Proxies", "Site", "Works", "Feed notifications", "Browser push"],
     )
     await click(
       [...root!.container.querySelectorAll(".adm-nav-item")].find(

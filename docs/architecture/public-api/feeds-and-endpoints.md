@@ -190,6 +190,48 @@ length or a malformed body with `400`. `POST /api/push/web/unsubscribe` takes
 the endpoint alone; knowing it is the capability. A read-only snapshot answers
 `503`.
 
+## BambinoStatus Webhook
+
+`POST /api/ingest/bambino` accepts Standard Webhooks deliveries up to 2 MiB.
+The board decodes the signing secret and checks the v1 HMAC-SHA256 over
+`webhook-id.webhook-timestamp.raw-body` before parsing JSON. The timestamp
+must fall within the configured tolerance. An absent key returns 404 and
+a bad signature returns 401.
+
+Signed `webhook.test` probes return 204 without side effects. For
+`event.created`, the ID must equal `evt_` followed by the archive sequence.
+X posts, quotes and reposts, Bilibili dynamics, uploads and live changes,
+and YouTube uploads, Shorts and streams use the board's ingest and push
+pipeline. The consumer's creator filters define its scope. Unrelated
+platforms and duplicate deliveries return 204. New events return 202.
+Invalid events return 400 or 422 and temporary write failures return 503.
+
+The archive sequence orders changes to each object. The board derives
+object IDs from `key`, using the video's BV ID for a Bilibili upload.
+During a collector handover, a second delivery of the same post or video
+stage on the other route counts as a duplicate even if detection times differ.
+
+- X status links identify the author handle. `reference` supplies the quoted
+  or reposted status, including its publication time and the repost author's
+  avatar when available. A repost can include a nested `reference.quote`.
+  Reply targets and conversation IDs come from `metadata.twitter`. Only
+  reply media whose `source_post_id` matches the direct parent belongs to it.
+  A video or GIF pairs its poster with a validated X MP4, using a fallback
+  file if needed. The first image's alternative text populates the post's
+  media description. Older events can omit these fields.
+- A Bilibili upload uses the BV ID, cover and duration in `metadata.bilibili`
+  or its main video attachment. Conflicting BV IDs are rejected. If both
+  omit the BV ID, a matching dynamic link can still identify a post.
+  The video description and numeric AV ID are independent of the caption.
+  A forward keeps the comment and the referenced dynamic, or marks the
+  original unavailable. Text nodes place stickers in their own post or quote,
+  subject to the same image checks as the Bilibili reader.
+  Live changes use the room link and optional duration for notifications.
+- A YouTube stream can end with an empty title, no thumbnail or no duration.
+  The board preserves the stored title and thumbnail. The ID labels a
+  previously unseen stream with no title. A missing duration uses the
+  localized live-end wording. The scheduled start is optional.
+
 ## Bambino Ingest: `/internal/ingest/bambino`
 
 BambinoStatus posts normalized X updates here so the board can carry a post

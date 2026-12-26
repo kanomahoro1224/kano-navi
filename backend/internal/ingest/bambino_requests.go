@@ -17,6 +17,9 @@ type batchRequest struct {
 }
 
 type eventRequest struct {
+	sequence        int64           // Only the signed event.created envelope sets this.
+	replyMedia      []string        // Only attachments explicitly attributed to the direct parent.
+	bilibili        *feedBilibili   // Optional details from the signed feed.
 	ID              string          `json:"id"`
 	Platform        string          `json:"platform"`
 	Kind            string          `json:"kind"`
@@ -53,6 +56,8 @@ type authorRequest struct {
 }
 
 type mediaRequest struct {
+	altText    string
+	fileURL    string // Validated X MP4 paired with this poster.
 	Type       string `json:"type"`
 	URL        string `json:"url"`
 	PreviewURL string `json:"preview_url"`
@@ -61,6 +66,7 @@ type mediaRequest struct {
 }
 
 type nestedRequest struct {
+	title       string
 	ID          string         `json:"id"`
 	URL         string         `json:"url"`
 	Author      authorRequest  `json:"author"`
@@ -131,6 +137,9 @@ func conversationOf(event eventRequest) string {
 func replyParentOf(event eventRequest) *sqlite.BambinoReplyParent {
 	statusID, handle := replyToOf(event)
 	parent := nestedParentFromRaw(event.Raw)
+	if parent == nil && len(event.replyMedia) > 0 {
+		parent = &sqlite.BambinoReplyParent{}
+	}
 	if parent == nil {
 		return nil
 	}
@@ -143,6 +152,10 @@ func replyParentOf(event eventRequest) *sqlite.BambinoReplyParent {
 	if parent.ID == "" || parent.AuthorHandle == "" {
 		return nil
 	}
+	if event.sequence > 0 && ((statusID != "" && parent.ID != statusID) || (handle != "" && !strings.EqualFold(handle, parent.AuthorHandle))) {
+		return nil
+	}
+	parent.MediaURLs = append(parent.MediaURLs, event.replyMedia...)
 	if strings.TrimSpace(parent.Text) == "" && len(parent.MediaURLs) == 0 && parent.AuthorAvatar == "" {
 		return nil
 	}
@@ -177,7 +190,7 @@ func nestedParentFromRaw(raw json.RawMessage) *sqlite.BambinoReplyParent {
 		}
 		// Skip pure id maps without wording/media/avatar.
 		text := rawReplyString(m, "text", "full_text", "fullText")
-		avatar := rawReplyString(m, "avatar_url", "avatarUrl", "profile_image_url_https", "profileImageUrl")
+		avatar := rawReplyString(m, "author_avatar_url", "avatar_url", "avatarUrl", "profile_image_url_https", "profileImageUrl")
 		id := rawReplyString(m, "status_id", "statusId", "id", "id_str", "post")
 		handle := strings.TrimPrefix(rawReplyString(m, "handle", "screen_name", "screenName", "author_handle"), "@")
 		if author, _ := m["author"].(map[string]any); author != nil {
@@ -196,6 +209,9 @@ func nestedParentFromRaw(raw json.RawMessage) *sqlite.BambinoReplyParent {
 			continue
 		}
 		name := rawReplyString(m, "display_name", "displayName", "name", "author_name")
+		if author, ok := m["author"].(string); ok && name == "" {
+			name = author
+		}
 		if author, _ := m["author"].(map[string]any); author != nil && name == "" {
 			name = rawReplyString(author, "display_name", "displayName", "name")
 		}

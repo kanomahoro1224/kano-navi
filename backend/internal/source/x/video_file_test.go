@@ -87,8 +87,8 @@ func TestVideoFileURLAcceptsOnlyTheVideoCDNsMP4Files(t *testing.T) {
 		"https://video.twimg.com:8443/tweet_video/loop.mp4":   "",
 		"": "",
 	} {
-		if got := videoFileURL(raw); got != want {
-			t.Errorf("videoFileURL(%q)=%q, want %q", raw, got, want)
+		if got := VideoFileURL(raw); got != want {
+			t.Errorf("VideoFileURL(%q)=%q, want %q", raw, got, want)
 		}
 	}
 	stored := map[string]any{"mediaURLs": []any{"https://pbs.twimg.com/media/a.jpg"}, "mediaKinds": []any{"photo"},

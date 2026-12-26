@@ -12,6 +12,21 @@ func TestNotification(locale string) Notification {
 	return Notification{Title: title, Body: body, Route: "recent", Notify: 1}
 }
 
+func androidTestNotification(locale string) Notification {
+	notification := TestNotification(locale)
+	switch locale {
+	case "zh-Hant":
+		notification.Body = "這是傳送到這台裝置的 Android 測試通知。"
+	case "ja":
+		notification.Body = "この端末への Android テスト通知です。"
+	case "en":
+		notification.Body = "This is an Android test notification for this device."
+	default:
+		notification.Body = "这是一条发送到本机的 Android 测试通知。"
+	}
+	return notification
+}
+
 func testWording(locale string) (string, string) {
 	switch locale {
 	case "zh-Hant":

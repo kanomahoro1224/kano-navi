@@ -146,3 +146,51 @@ func toJSON(t *testing.T, value any) string {
 	}
 	return string(raw)
 }
+
+func TestAndroidPushTestQueuesOnlyForSelectedDevice(t *testing.T) {
+	ctx := context.Background()
+	store, err := sqlite.OpenInitialized(filepath.Join(t.TempDir(), "database", "kano.sqlite"), true, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	for _, device := range []sqlite.PushDevice{
+		{DeviceID: "target", Platform: "android", Locale: "zh-Hans", Enabled: true, NotifyVideo: true},
+		{DeviceID: "other", Platform: "android", Enabled: true, NotifyVideo: true, NotifyPost: true},
+		{DeviceID: "muted", Platform: "android", Enabled: true},
+		{DeviceID: "disabled", Platform: "android", NotifyVideo: true},
+	} {
+		if err := store.RegisterPushDevice(ctx, device); err != nil {
+			t.Fatal(err)
+		}
+	}
+	queue := pushkit.NewQueue(store)
+	t.Cleanup(queue.Close)
+	handler := New(Options{Store: store, Auth: newAuth(t, "development", ""), PushQueue: queue})
+	send := func(id string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodPost, "/api/admin/push/test",
+			strings.NewReader(toJSON(t, map[string]string{"deviceId": id})))
+		request.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response
+	}
+	if result := send("target"); result.Code != http.StatusOK || !strings.Contains(result.Body.String(), `"queued":true`) {
+		t.Fatalf("queue response: %d %s", result.Code, result.Body)
+	}
+	if result := send("muted"); result.Code != http.StatusConflict {
+		t.Fatalf("muted response: %d %s", result.Code, result.Body)
+	}
+	if result := send("disabled"); result.Code != http.StatusNotFound {
+		t.Fatalf("disabled response: %d %s", result.Code, result.Body)
+	}
+	target, err := queue.Wait(ctx, "target", 0, 0)
+	if err != nil || len(target.Events) != 1 || target.Events[0].Data["category"] != "video" ||
+		target.Events[0].Data["title"] != "推送测试" || target.Events[0].Data["route"] != "recent" {
+		t.Fatalf("target poll: %+v, %v", target, err)
+	}
+	other, err := queue.Wait(ctx, "other", 0, 0)
+	if err != nil || len(other.Events) != 0 || other.Seq != target.Seq {
+		t.Fatalf("other device poll: %+v, %v", other, err)
+	}
+}
